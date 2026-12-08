@@ -1,14 +1,21 @@
 # MendMap project instructions
 
 ## Product
-MendMap is a local-first household repair and warranty tracker. Its core is
-an item history with warranty status, repair timeline, and a transparent
-repair-versus-replace calculator.
+MendMap is a local-first household repair and warranty tracker. Prioritize
+helping someone prepare a repair request from an incomplete item record.
+Keep item identifiers, purchase details, saved support contacts, and warranty
+dates together. The MVP also includes a repair timeline and a transparent
+repair-versus-replace calculator. See [the MVP plan](docs/plan.md) for field
+choices and warranty-status rules.
 
 ## Constraints
 - Keep the first release small enough to ship within the challenge month.
-- Store app data in the browser only. Do not add accounts, a backend,
-  analytics, receipt uploads, or external integrations without an approved plan.
+- Offer manual entry first for every item field. Keep receipt and warranty
+  import optional and keep confirmed values editable after saving.
+- Store app data in the browser only. The planned receipt and warranty import
+  reads a user-selected file on-device and saves only fields the user confirms.
+  Accounts, a backend, analytics, remote document processing, and external
+  integrations require a separately approved plan.
 - Use fictional demo data only. Never commit secrets, credentials, or personal,
   employer, customer, or medical data.
 - Explain calculator inputs and formulas. Do not present estimates as guarantees.
