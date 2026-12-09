@@ -95,6 +95,28 @@ they choose what to share and submit. MendMap sends no item details itself.
 Accounts, cloud sync, document archiving, server-side uploads or OCR, serial
 numbers, analytics, and external service integrations.
 
+## Approved implementation plan
+
+The collaborator approved this four-week plan on December 9, 2026. Each
+week has a target the collaborator can check with fictional records.
+
+Keep React, TypeScript, Vite, and Oxlint. Store structured records in a
+versioned format in browser `localStorage`. Use JSON for backup and
+validate a restore before replacing saved records. Use Vitest for rules
+and React Testing Library for form and navigation tests. Load the bundled
+PDF reader and OCR assets only when someone selects a file.
+
+| Target | Deliverable | Acceptance check |
+| --- | --- | --- |
+| Week 1 | Manual item entry, dashboard with upcoming warranty dates, and repair-request summary | Save a fictional washing machine by name alone. After reload, open it from the dashboard, add a support phone and a model with a leading zero, and read both in the summary. Verify the warranty status with no date, on the local end date, and the following day. |
+| Week 2 | Repair timeline, cost comparison, validated backup and restore | Add an outcome to an existing repair entry. Enter a replacement price and repair quote in the same currency. Show `replacement price − repair quote` and explain which option has the lower estimated upfront cost or whether the two are equal. Restore a valid backup and verify an invalid backup leaves the records intact. Try a fictional text PDF and a scan on a mobile device to assess extraction accuracy and runtime early. |
+| Week 3 | Optional receipt and warranty import on Add and Edit | Exercise the import criteria below with a text PDF, a scanned PDF, a JPEG, and a PNG. Include conflicting and partially legible fields, a component-only warranty, and cancellation after manual edits. Record mobile runtime and verify document data stays on-device. |
+| Week 4 | Accessibility review and release preparation | Complete the core flows by keyboard and at a narrow viewport. Check labels, focus, contrast, and validation. Record actual test, lint, and production build results. Update the README and evidence pack with verified behavior. |
+
+Review the next implementation step with the collaborator before changing
+application code. Pushing, publishing, and enabling remote automation each
+require separate approval.
+
 ## Success criteria
 
 - A person can save a name-only item, return to add details, and see “Unknown”

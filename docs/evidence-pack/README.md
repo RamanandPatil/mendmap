@@ -60,10 +60,20 @@ and type any detail the document reader misses. The plan now includes a
 manual-only walkthrough and a partially legible receipt as acceptance cases.
 
 ## Plan
-- Plan and architecture links:
-- Codex capabilities used:
-- Model and reasoning effort actually used:
-- Decisions:
+
+### 2026-12-09 · MVP plan approved
+
+The collaborator approved the four-week plan and the documentation step in
+this chat. The first milestone is a manual repair passport that works with
+an incomplete item record. The later milestones cover repair history,
+cost comparison and backup, then optional on-device document import and
+release preparation. The next approval is for Week 1 implementation.
+[Approved stack, milestones, and acceptance checks](../plan.md#approved-implementation-plan)
+
+Codex inspected the clean working tree at `961ba71`, the starter app,
+package scripts, and existing project documents. It proposed the plan and
+recorded the collaborator's approval here. The session identified Codex
+as GPT-6-based. The exact model variant and reasoning effort were not recorded.
 
 ## Build
 - Features and commit links:
