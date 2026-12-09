@@ -45,6 +45,22 @@ it('saves a name-only item, reopens it after reload, and updates the repair summ
   expect(readItems()).toHaveLength(1)
 })
 
+it('opens a fictional household, accepts sandbox edits and returns to real items', async () => {
+  saveItem({ ...emptyFields, name: 'Household oven' })
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
+  expect(screen.queryByText('Household oven')).toBeNull()
+  expect(screen.getByText('Kitchen kettle')).toBeTruthy()
+  await user.click(screen.getByRole('link', { name: 'Add item' }))
+  await user.type(await screen.findByLabelText('Item name (required)'), 'Demo toaster')
+  await user.click(screen.getByRole('button', { name: 'Save item' }))
+  await screen.findByRole('heading', { name: 'Demo toaster' })
+  await user.click(screen.getByRole('button', { name: 'Exit demo' }))
+  await screen.findByText('Household oven')
+  expect(readItems().map(item => item.name)).toEqual(['Household oven'])
+})
+
 it('lists upcoming end dates in order and keeps elapsed and unknown items in the collection', () => {
   for (const [name, warrantyEnd] of [['Later', '2099-10-01'], ['Sooner', '2099-03-01'],
     ['Elapsed', '2000-01-01'], ['Unknown date', '']]) saveItem({ ...emptyFields, name, warrantyEnd })

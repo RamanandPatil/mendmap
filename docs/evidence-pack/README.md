@@ -179,3 +179,4 @@ behavior, check commands, and remaining milestones. [Project README](../../READM
 | Milestone | Implemented and exercised | Verification |
 | --- | --- | --- |
 | Shell | Shared page frame, surface and action styles, keyboard skip link and main focus target. | 8 Vitest tests passed. Oxlint and production build passed. |
+| Dashboard and demo | Dashboard lists upcoming whole-item dates. Fictional household opens, accepts a new item and exits without changing the household in storage. | 9 Vitest tests passed. Oxlint and production build passed. |

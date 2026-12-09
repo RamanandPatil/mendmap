@@ -14,6 +14,8 @@ A privacy-first household repair and warranty tracker.
    today or later, ordered by soonest date. The period includes its end date
    in local time. A missing date gives “Unknown.” The provider confirms coverage.
 
+Choose **Explore fictional demo** on the dashboard to try the workflows in a temporary sample household. **Exit demo** or reload to return to your own records.
+
 ## Later milestones
 
 The [approved plan](docs/plan.md#approved-implementation-plan) schedules

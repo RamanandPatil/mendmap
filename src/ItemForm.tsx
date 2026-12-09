@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { channels, emptyFields, saveItem, type Fields, type Item } from './items'
 
-export default function ItemForm({ item, onSave }: { item?: Item; onSave: (id: string) => void }) {
+export default function ItemForm({ item, onSave, storage }: { item?: Item; storage?: Storage; onSave: (id: string) => void }) {
   // Keep the record as it was when editing began, including across storage events.
   const [original] = useState(item)
   const [error, setError] = useState('')
@@ -23,7 +23,7 @@ export default function ItemForm({ item, onSave }: { item?: Item; onSave: (id: s
       fields[key] = key === 'model' || key === 'part' ? value : value.trim()
     }
     try {
-      onSave(saveItem(fields, original))
+      onSave(saveItem(fields, original, storage))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save this item.')
     }

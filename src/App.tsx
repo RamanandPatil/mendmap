@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createDemo } from './demo'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
 import { displayDate, localDay, readItems, warrantyStatus, type Item } from './items'
@@ -69,9 +70,9 @@ function Detail({ item, today }: { item: Item; today: string }) {
   </>
 }
 
-function load() {
+function load(storage?: Storage) {
   try {
-    return { items: readItems(), error: '' }
+    return { items: readItems(storage), error: '' }
   } catch {
     return { items: [], error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
   }
@@ -79,19 +80,26 @@ function load() {
 
 export default function App() {
   const [route, setRoute] = useState(() => location.hash)
-  const [store, setStore] = useState(load)
+  const [demo, setDemo] = useState<Storage>()
+  const [store, setStore] = useState(() => load())
+  function switchHousehold() {
+    const next = demo ? undefined : createDemo()
+    setDemo(next)
+    setStore(load(next))
+    location.hash = 'home'
+  }
   const [today, setToday] = useState(localDay)
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     const navigate = () => setRoute(location.hash)
-    const refresh = () => setStore(load())
+    const refresh = () => setStore(load(demo))
     window.addEventListener('hashchange', navigate)
     window.addEventListener('storage', refresh)
     return () => {
       window.removeEventListener('hashchange', navigate)
       window.removeEventListener('storage', refresh)
     }
-  }, [])
+  }, [demo])
   useEffect(() => {
     const refresh = () => setToday(localDay())
     const midnight = new Date()
@@ -108,21 +116,23 @@ export default function App() {
   const [screen, id] = route.slice(1).split('/')
   const item = store.items.find(entry => entry.id === id)
   function saved(id: string) {
-    setStore(load())
+    setStore(load(demo))
     location.hash = 'item/' + id
   }
   let page: ReactNode
   if (store.error) {
     page = <><h1 tabIndex={-1}>Browser storage</h1><p role="alert">{store.error}</p>
-      <button onClick={() => setStore(load())}>Retry</button></>
+      <button onClick={() => setStore(load(demo))}>Retry</button></>
   } else if (screen === 'add' || (screen === 'edit' && item)) {
-    page = <ItemForm key={route} item={screen === 'edit' ? item : undefined} onSave={saved} />
+    page = <ItemForm key={route} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
   } else if (screen === 'item' && item) {
     page = <Detail item={item} today={today} />
   } else if (!screen || screen === 'home') {
-    page = <Dashboard items={store.items} today={today} />
+    page = <><Dashboard items={store.items} today={today} />
+      {!demo && <button className="secondary demo-start" onClick={switchHousehold}>Explore fictional demo</button>}</>
   } else {
     page = <><h1 tabIndex={-1}>Page unavailable</h1><a href="#home">Return to dashboard</a></>
   }
-  return <Shell mainRef={main}>{page}</Shell>
+  return <Shell mainRef={main} demo={Boolean(demo)}>{demo && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
+    <button className="secondary" onClick={switchHousehold}>Exit demo</button></aside>}{page}</Shell>
 }

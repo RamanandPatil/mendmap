@@ -63,29 +63,30 @@ function decode(raw: string, id: string): Item {
   return { ...fields, id }
 }
 
-export function readItems(): Item[] {
+export function readItems(storage: Storage = localStorage): Item[] {
   const items: Item[] = []
-  for (const key of Object.keys(localStorage)) {
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index) ?? ''
     if (!key.startsWith(prefix)) continue
-    const raw = localStorage.getItem(key)
+    const raw = storage.getItem(key)
     if (raw !== null) items.push(decode(raw, key.slice(prefix.length)))
   }
   return items.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export function saveItem(fields: Fields, original?: Item) {
+export function saveItem(fields: Fields, original?: Item, storage: Storage = localStorage) {
   const problem = validate(fields)
   if (problem) throw new Error(problem)
   const id = original?.id ?? crypto.randomUUID()
   const key = prefix + id
   try {
     if (original) {
-      const raw = localStorage.getItem(key)
+      const raw = storage.getItem(key)
       if (!raw || JSON.stringify(decode(raw, id)) !== JSON.stringify(original)) {
         throw new Error('conflict')
       }
     }
-    localStorage.setItem(key, JSON.stringify({ version: 1, fields }))
+    storage.setItem(key, JSON.stringify({ version: 1, fields }))
   } catch (error) {
     if (error instanceof Error && error.message === 'conflict') {
       throw new Error('This item changed in another tab. Reopen it to review the latest details.')
