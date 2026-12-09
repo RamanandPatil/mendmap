@@ -18,10 +18,16 @@ From item details, **Archive item** removes the passport from the active collect
 
 Choose **Explore fictional demo** on the dashboard to try the workflows in a temporary sample household. **Exit demo** or reload to return to your own records.
 
+## Warranty terms and repair history
+
+Under **More details**, pair each component or scope with its warranty term. Only a whole-item end date changes the dashboard status. Existing free-text terms open as editable rows with an empty scope.
+
+On the item page, **Log repair** starts a dated entry. **Edit repair** adds a part, reference, outcome, service date or actual cost to the same event. The timeline shows the newest event date first.
+
 ## Later milestones
 
 The [approved plan](docs/plan.md#approved-implementation-plan) schedules
-repair history, a repair-versus-replace calculator, JSON backup and restore,
+a repair-versus-replace calculator, JSON backup and restore,
 and optional on-device receipt and warranty import.
 
 ## Privacy

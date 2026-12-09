@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Timeline from './Timeline'
+import { readCollection, setArchived } from './repository'
 import { createDemo } from './demo'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
-import { displayDate, localDay, readItems, setArchived, warrantyStatus, type Item } from './items'
+import { displayDate, localDay, warrantyStatus, type Item } from './items'
 import './App.css'
 
 function Status({ end, today }: { end: string; today: string }) {
@@ -43,7 +45,7 @@ function Dashboard({ items: allItems, today }: { items: Item[]; today: string })
   </>
 }
 
-function Detail({ item, today, onArchive }: { item: Item; today: string; onArchive: () => void }) {
+function Detail({ item, today, onArchive, children }: { item: Item; today: string; onArchive: () => Promise<void>; children: ReactNode }) {
   const [error, setError] = useState('')
   function fact(label: string, value: ReactNode) {
     return <div><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>
@@ -70,12 +72,16 @@ function Detail({ item, today, onArchive }: { item: Item; today: string; onArchi
       </dl>
       <h3>Warranty</h3><dl>
         {fact('Recorded period', <Status end={item.warrantyEnd} today={today} />)}
-        {fact('Warranty end date', item.warrantyEnd && displayDate(item.warrantyEnd))}
-        {fact('Warranty terms', item.terms)}{fact('Coverage notes', item.coverage)}
-      </dl><p className="hint">The provider confirms whether a repair qualifies for coverage.</p>
+        {fact('Whole-item warranty end date', item.warrantyEnd && displayDate(item.warrantyEnd))}
+        {fact('Coverage notes', item.coverage)}
+      </dl><h4>Component warranty terms</h4>
+      {item.warranties.length ? <ul className="warranties">{item.warranties.map((row, index) => <li key={index}>
+        <dl>{fact('Applies to', row.scope)}{fact('Warranty term', row.term)}</dl></li>)}</ul> : <p>Not recorded</p>}
+      <p className="hint">The provider confirms whether a repair qualifies for coverage.</p>
     </article>
-    <div className="actions"><button className="secondary" onClick={() => {
-      try { onArchive(); setError('') } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update archive status.') }
+    {children}
+    <div className="actions"><button className="secondary" onClick={async () => {
+      try { await onArchive(); setError('') } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update archive status.') }
     }}>{item.archived ? 'Return to collection' : 'Archive item'}</button>
       {error && <p role="alert">{error}</p>}</div>
   </>
@@ -83,9 +89,10 @@ function Detail({ item, today, onArchive }: { item: Item; today: string; onArchi
 
 function load(storage?: Storage) {
   try {
-    return { items: readItems(storage), error: '' }
+    const collection = readCollection(storage)
+    return { ...collection, items: [...collection.items].sort((a, b) => a.name.localeCompare(b.name)), error: '' }
   } catch {
-    return { items: [], error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
+    return { items: [], repairs: [], error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
   }
 }
 
@@ -137,11 +144,11 @@ export default function App() {
   } else if (screen === 'add' || (screen === 'edit' && item)) {
     page = <ItemForm key={route} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
   } else if (screen === 'item' && item) {
-    page = <Detail key={item.id} item={item} today={today} onArchive={() => {
-      setArchived(item, !item.archived, demo)
+    page = <Detail key={item.id} item={item} today={today} onArchive={async () => {
+      await setArchived(item, !item.archived, demo)
       setStore(load(demo))
       location.hash = 'home'
-    }} />
+    }}><Timeline itemId={item.id} repairs={store.repairs} storage={demo} refresh={() => setStore(load(demo))} /></Detail>
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} />
       {!demo && <button className="secondary demo-start" onClick={switchHousehold}>Explore fictional demo</button>}</>

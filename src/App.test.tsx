@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { emptyFields, readItems, saveItem } from './items'
+import { emptyFields } from './items'
+
+import { readItems, saveItem } from './repository'
 
 beforeEach(() => {
   localStorage.clear()
@@ -36,7 +38,7 @@ it('saves a name-only item, reopens it after reload, and updates the repair summ
   await user.type(screen.getByLabelText('Support phone'), '+1 202 555 0146')
   await user.click(screen.getByText('More details'))
   await user.type(screen.getByLabelText('Part number'), 'P-01')
-  await user.type(screen.getByLabelText('Warranty terms'), '10 years on motor')
+  await user.type(screen.getByLabelText('Warranty term 1'), '10 years on motor')
   await user.click(screen.getByRole('button', { name: 'Save item' }))
   await screen.findByText('007-A')
   expect(screen.getByText('P-01')).toBeTruthy()
@@ -46,7 +48,7 @@ it('saves a name-only item, reopens it after reload, and updates the repair summ
 })
 
 it('opens a fictional household, accepts sandbox edits and returns to real items', async () => {
-  saveItem({ ...emptyFields, name: 'Household oven' })
+  await saveItem({ ...emptyFields, name: 'Household oven' })
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
@@ -61,9 +63,9 @@ it('opens a fictional household, accepts sandbox edits and returns to real items
   expect(readItems().map(item => item.name)).toEqual(['Household oven'])
 })
 
-it('lists upcoming end dates in order and keeps elapsed and unknown items in the collection', () => {
+it('lists upcoming end dates in order and keeps elapsed and unknown items in the collection', async () => {
   for (const [name, warrantyEnd] of [['Later', '2099-10-01'], ['Sooner', '2099-03-01'],
-    ['Elapsed', '2000-01-01'], ['Unknown date', '']]) saveItem({ ...emptyFields, name, warrantyEnd })
+    ['Elapsed', '2000-01-01'], ['Unknown date', '']]) await saveItem({ ...emptyFields, name, warrantyEnd })
   render(<App />)
   const upcoming = screen.getByRole('heading', { name: 'Upcoming warranty dates' }).parentElement!
   expect(within(upcoming).getAllByRole('link').map(el => el.textContent)).toEqual(['Sooner', 'Later'])
@@ -72,7 +74,7 @@ it('lists upcoming end dates in order and keeps elapsed and unknown items in the
 })
 
 it('archives an item, reopens its details, and returns it to upcoming dates', async () => {
-  const id = saveItem({ ...emptyFields, name: 'Fictional oven', warrantyEnd: '2099-04-01', model: '00-OV' })
+  const id = await saveItem({ ...emptyFields, name: 'Fictional oven', warrantyEnd: '2099-04-01', model: '00-OV' })
   history.replaceState(null, '', '/#item/' + id)
   const user = userEvent.setup()
   render(<App />)

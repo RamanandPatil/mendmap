@@ -1,0 +1,12 @@
+export const precision = { INR: 2, USD: 2, EUR: 2, GBP: 2, JPY: 0, KWD: 3 } as const
+export type Currency = keyof typeof precision
+export const currencies = Object.keys(precision) as Currency[]
+
+export function minorUnits(value: string, currency: Currency) {
+  if (value.length > 24 || !/^\d+(\.\d+)?$/.test(value)) return null
+  const [whole, fraction = ''] = value.split('.')
+  const digits = precision[currency]
+  if (fraction.length > digits) return null
+  const amount = Number(whole + fraction.padEnd(digits, '0'))
+  return Number.isSafeInteger(amount) && amount <= 999_999_999_999 ? amount : null
+}

@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { channels, emptyFields, saveItem, type Fields, type Item } from './items'
+import { channels, emptyFields, type Fields, type Item } from './items'
+
+import WarrantyFields from './WarrantyFields'
+import { saveItem } from './repository'
 
 export default function ItemForm({ item, onSave, storage }: { item?: Item; storage?: Storage; onSave: (id: string) => void }) {
   // Keep the record as it was when editing began, including across storage events.
   const [original] = useState(item)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const cancel = original ? '#item/' + original.id : '#home'
 
   function field(key: keyof Fields, label: string, type = 'text') {
@@ -14,7 +18,7 @@ export default function ItemForm({ item, onSave, storage }: { item?: Item; stora
   function note(key: keyof Fields, label: string) {
     return <label>{label}<textarea name={key} rows={2} defaultValue={original?.[key] ?? ''} /></label>
   }
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const fields = { ...emptyFields }
@@ -22,9 +26,14 @@ export default function ItemForm({ item, onSave, storage }: { item?: Item; stora
       const value = String(data.get(key) ?? '')
       fields[key] = key === 'model' || key === 'part' ? value : value.trim()
     }
+    const terms = data.getAll('term')
+    const warranties = data.getAll('scope').map((value, index) => ({ scope: String(value), term: String(terms[index]) }))
+      .filter(row => row.scope.trim() || row.term.trim())
+    setSaving(true)
     try {
-      onSave(saveItem(fields, original, storage))
+      onSave(await saveItem(fields, original, storage, original?.archived, warranties))
     } catch (cause) {
+      setSaving(false)
       setError(cause instanceof Error ? cause.message : 'Could not save this item.')
     }
   }
@@ -44,17 +53,17 @@ export default function ItemForm({ item, onSave, storage }: { item?: Item; stora
         <label>Purchase channel<select name="channel" defaultValue={original?.channel}>
           <option value="">Not recorded</option>{channels.map(c => <option key={c}>{c}</option>)}
         </select></label>
-        {field('seller', 'Seller')}{field('warrantyEnd', 'Warranty end date', 'date')}
+        {field('seller', 'Seller')}{field('warrantyEnd', 'Whole-item warranty end date', 'date')}
         {field('phone', 'Support phone', 'tel')}
       </div>
       <details className="more"><summary>More details</summary><div className="fields">
         {field('brand', 'Brand')}{field('part', 'Part number')}
-        {note('terms', 'Warranty terms')}{note('coverage', 'Coverage notes')}
+        {note('coverage', 'Coverage notes')}
         {field('email', 'Support email', 'email')}{field('website', 'Support website', 'url')}
         {field('serviceUrl', 'Direct service link', 'url')}{note('note', 'Support note')}
-      </div></details>
+      </div><WarrantyFields initial={original?.warranties ?? []} /></details>
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="actions"><button type="submit">Save item</button><a href={cancel}>Cancel</a></div>
+      <div className="actions"><button type="submit" disabled={saving}>Save item</button><a href={cancel}>Cancel</a></div>
     </form>
   </>
 }
