@@ -2,12 +2,24 @@
 
 ## Problem and working audience
 
-In one reported washing-machine repair, gathering the details needed to
-request service meant searching email, SMS, and bills. The person making
-the request was also unsure whether the warranty period had elapsed.
-The working audience is the household member arranging a repair.
-The frequency of this problem and the details other providers request
-remain open questions. [Recorded observation](evidence-pack/README.md#understand)
+**MVP goal.** A household member can prepare a service call from one
+incomplete item record. They can find the saved support route, read out the
+model and purchase facts, identify the warranty term for the affected part,
+and see which details they still need.
+
+In Interview 01 the participant found the model on a rear sticker, recovered
+the purchase date from messages and transactions, and reported that the PCB
+repair was covered under a one-year term. The ten-year term on the panel
+applied to the motor. In hindsight they would start the record at purchase
+or by installation, while the technician could explain the machine. This
+one account sets the design priority. Actual uptake and time saved remain
+open questions. [Approved problem brief](problem-brief.md)
+
+**Starting point.** Week 1 already supplies manual Add/Edit, a dashboard,
+and an item summary. The proposed refinement pairs each warranty duration
+with its scope. The remaining release consists of one repair timeline per
+item, one upfront-cost comparison, JSON backup/restore, and optional
+on-device document assistance. [Week 1 evidence](evidence-pack/README.md#build) · [Architecture and data model](architecture.md)
 
 ## First MVP workflow
 
@@ -23,6 +35,13 @@ remain open questions. [Recorded observation](evidence-pack/README.md#understand
    recorded” for missing facts and offer only the contact actions they saved.
 4. When the machine breaks, start a dated repair entry. Return to that same
    entry after contacting support or after service to add the outcome.
+5. When quoted a price, open the calculator, enter the repair quote and
+   replacement price in the same currency, and read the difference alongside
+   the inputs. Close it to return to the item.
+6. From the dashboard, open Backup. Download a JSON copy. To restore,
+   choose a MendMap backup, review the incoming item and repair counts,
+   then confirm replacement or cancel. Keep document selection on the item
+   form so a receipt cannot be mistaken for a household backup.
 
 ### What to capture, and when
 
@@ -45,7 +64,7 @@ model, document, or support number must never block starting a record.
 | --- | --- | --- |
 | Item identification | Item name, brand, model number, part number if relevant | Keep model and part separate. Store identifiers as text to preserve letters, punctuation, and leading zeroes. |
 | Purchase | Purchase date, purchase channel (online, in store, or other), optional seller | Support may ask how the item was bought. A blank channel means the person has not recorded it. |
-| Warranty | Recorded end date, optional stated term and coverage notes | Show the date beside its status. Use “Within recorded period” through the end date, “Recorded period elapsed” after it, and “Unknown” when absent. Compare local calendar dates. A term such as “10 years on motor” belongs in the terms with its scope intact. The provider confirms whether the repair qualifies. |
+| Warranty | Whole-item end date, optional repeatable pairs of “Applies to” and “Warranty term,” plus coverage notes | Keep each term beside its free-text scope on Add, Edit, and the call summary. Keep partial details editable. Label the whole-item date separately. Show “Within recorded period” through that local end date, “Recorded period elapsed” after it, and “Unknown” when absent. The provider confirms eligibility. |
 | Contact | Support phone, support email, support website, direct chat or ticket URL | Keep the general site and direct service link separate. Display the saved number or address for reading or copying. Open a saved web link only on user action and accept only HTTP(S) web URLs. |
 | Other request details | Optional short support note | Allow an item-specific instruction, such as where to find the part label. Keep personal details and credentials out of notes. |
 
@@ -92,8 +111,28 @@ they choose what to share and submit. MendMap sends no item details itself.
   items for demos.
 
 ## Out of scope for the first release
-Accounts, cloud sync, document archiving, server-side uploads or OCR, serial
-numbers, analytics, and external service integrations.
+
+- Accounts, shared households, cloud sync, analytics, and remote document processing.
+- Document archiving, automatic provider lookup, ticket submission, and warranty notifications.
+- A dedicated serial-number field remains deferred in this proposal. The
+  interview identified it as useful, while the reported call used model and
+  part numbers. Revisit it after the core call workflow. All included fields stay editable.
+- Coverage adjudication, component catalogs, inferred expiry dates, price
+  feeds, depreciation forecasts, and calculator recommendations about safety.
+- Installable/offline-launch PWA, native apps, and new design-system dependencies.
+
+## Visual direction and accessibility
+
+Keep the existing warm paper background, dark green actions, serif headings,
+and plain sans-serif form labels. Use one primary action per screen. Put the
+collection beside upcoming dates on wide screens and first in reading order
+on phones. On the item page, show contacts first, then identifiers, purchase
+details and warranty terms. Stack each term with its scope on narrow screens
+so the association survives wrapping. Keep repair history below the call summary.
+
+Use visible labels, native controls, logical headings, and a visible keyboard
+focus indicator. Name repeated warranty inputs by row, announce save/import
+results, and associate errors with their fields. Show date and status in text.
 
 ## Approved implementation plan
 
@@ -113,6 +152,13 @@ PDF reader and OCR assets only when someone selects a file.
 | Week 3 | Optional receipt and warranty import on Add and Edit | Exercise the import criteria below with a text PDF, a scanned PDF, a JPEG, and a PNG. Include conflicting and partially legible fields, a component-only warranty, and cancellation after manual edits. Record mobile runtime and verify document data stays on-device. |
 | Week 4 | Accessibility review and release preparation | Complete the core flows by keyboard and at a narrow viewport. Check labels, focus, contrast, and validation. Record actual test, lint, and production build results. Update the README and evidence pack with verified behavior. |
 
+The Week 1 row is the delivered baseline. At the start of Week 2, add the
+scoped warranty fields to its existing form and summary. Time-box the
+mobile document-reader trial to one working day that week. If a bundled
+reader stalls, blocks manual entry, or cannot recover a usable field from
+the legible scan, bring the failing case and measured runtime to scope review before
+investing further. Preserve manual entry and reserve Week 4 for verification.
+
 Review the next implementation step with the collaborator before changing
 application code. Pushing, publishing, and enabling remote automation each
 require separate approval.
@@ -127,6 +173,17 @@ require separate approval.
   model and part numbers, purchase date and channel, and check the recorded
   warranty period without opening a second record.
 - A person can log a repair outcome and compare user-entered costs.
+- Enter “10 years / motor only” and “1 year / all other parts” on one
+  fictional washer. After reload, identify the control board's one-year
+  term from the summary. The whole-item date stays “Unknown” and no
+  upcoming date is generated. Edit either pair independently.
+- Open a Week 1 record with old warranty text. Its original wording and
+  identifiers survive editing and a backup round trip.
+- Record two repairs for one item. Add the outcome and actual cost to the
+  earlier repair, reload, and verify the later entry is intact. For the
+  calculator, repair 80 and replacement 300 give a 220 difference in the
+  entered currency. Also check zero, equal and reversed prices, and a
+  blank or invalid amount. Show a result only for two valid amounts.
 - With a fictional text PDF, scanned PDF, and receipt or warranty photo,
   verify that recognizable fields appear for review and that only confirmed
   values reach the item record. Include a conflicting model number and a
@@ -137,8 +194,16 @@ require separate approval.
   a person can accept the seller, type the missing model, save, and later
   correct either value on Edit item. If a model was entered before import,
   the illegible model leaves that value intact.
-- Data remains available after reload and can be exported and restored.
-- Core flows work on mobile and by keyboard.
+- Export fictional items with scoped terms and repairs, restore into an
+  empty browser profile, and compare all saved fields and IDs. In a populated
+  profile, try cancellation, duplicate IDs, an unsupported version, a broken
+  repair reference, invalid dates or URLs, and a simulated storage failure.
+  Each leaves the starting collection intact. [Backup contract and failure handling](architecture.md#backup-and-restore)
+- Complete Add/Edit, call preparation, timeline, comparison, import review,
+  and backup confirmation using only the keyboard. Check focus after navigation
+  and errors, screen-reader labels and announcements, text contrast (4.5:1
+  for normal text), and reflow at 320 CSS pixels with no horizontal scrolling.
+  Verify OCR cancel and manual recovery on a physical phone.
 
 ## Next validation step
 

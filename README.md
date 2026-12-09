@@ -34,6 +34,12 @@ Run `npm test` for the item and form tests, `npm run lint` for lint checks,
 and `npm run build` for TypeScript checks and a production build.
 
 ## Project evidence
-The [Understand-stage evidence](docs/evidence-pack/README.md#understand)
-records the washing-machine repair that informed this priority. The
-[MVP plan](docs/plan.md) describes the proposed workflow and open questions.
+The [problem brief](docs/problem-brief.md) defines the working audience,
+interview questions, anonymous feedback template, and proposed usefulness checks.
+
+The [first walkthrough interview](docs/evidence-pack/README.md#interview-01--washing-machine-repair)
+records how the collaborator found the model and purchase date, which warranty
+covered the control board, and why they would have saved the details by installation. The
+[MVP plan](docs/plan.md) defines the proposed workflows and release checks.
+The [architecture](docs/architecture.md) describes the data model, local storage,
+and validation for document import and backup restore.

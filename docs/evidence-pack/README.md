@@ -5,11 +5,11 @@ do not reconstruct or invent it later.
 
 ## Understand
 
-### 2026-12-08 · Preparing a washing-machine repair request
+### Interview 01 · Washing-machine repair
 
-**Source.** One firsthand account shared by the project collaborator in this
-chat on December 8. This entry paraphrases the account. The incident date
-was unspecified.
+The collaborator walked through a past repair in this chat on December 8,
+2026, and on December 9 asked to count that account as the first interview.
+This paraphrase records the steps they recalled. The incident date is unknown.
 
 **Reported experience.** When the washing machine malfunctioned, the person
 needed to raise a repair request. They lacked the support phone number and
@@ -17,12 +17,33 @@ had difficulty finding the exact model and purchase date. They searched
 email, SMS, and bills. After finding the number, they contacted support and
 provided the part number, model number, purchase date, and how the machine
 was bought. They were unsure whether the warranty period had elapsed. A
-service visit followed and the machine was repaired. The account leaves the
-actual warranty outcome and cost unspecified.
+service visit followed and the machine was repaired.
+
+**Follow-up on finding the details.** The participant identified the model
+or serial number and the purchase date as the hardest details to retrieve.
+They found the model number on a sticker on a back corner of the machine.
+They recovered the purchase date by searching email, SMS, and transaction
+history around the month they vaguely remembered.
+
+**Follow-up on coverage.** The participant reported that the repair was
+covered. A panel sticker displayed a ten-year warranty. They later learned
+that this term applied only to the motor. Other parts, including the PCB
+control board involved in this repair, had a one-year warranty.
 
 **Suggestions from the collaborator.** Save purchase details and the model
 number alongside support email and website. Consider a direct link to chat
 or ticket creation. The phone was the contact method used in this episode.
+In the follow-up, the participant prioritized saving model and serial
+numbers, purchase date, support routes, and each warranty term alongside
+a free-text description of what it covers. Examples included the whole
+machine, the motor only, or all parts except the motor. They wanted to
+update support details when they change and keep every field editable in
+the first release. They would revisit edit restrictions after more cases.
+
+**Follow-up on timing.** Looking back, the participant would have preferred
+to save the details at purchase, or by installation at the latest. They
+identified installation as a practical opportunity because the technician
+would have been there to explain the machine and how to use it.
 
 **Design decision.** Prioritize a local repair-request summary on the item
 page. Allow partial records and make missing warranty information explicit.
@@ -59,6 +80,15 @@ The user must be able to correct a suggested value before or after saving
 and type any detail the document reader misses. The plan now includes a
 manual-only walkthrough and a partially legible receipt as acceptance cases.
 
+### 2026-12-09 · Understand-stage problem brief
+
+The [problem brief](../problem-brief.md) draws on the December 8 account
+and distinguishes the collaborator's feature requests from that experience.
+It adds a short interview guide, a blank anonymous feedback entry, and a
+fictional repair-preparation task for a later usability check. Interview 01
+is complete and sufficient for this round of Understand. The fictional task remains untried
+with the participant.
+
 ## Plan
 
 ### 2026-12-09 · MVP plan approved
@@ -74,6 +104,16 @@ Codex inspected the clean working tree at `961ba71`, the starter app,
 package scripts, and existing project documents. It proposed the plan and
 recorded the collaborator's approval here. The session identified Codex
 as GPT-6-based. The exact model variant and reasoning effort were not recorded.
+
+### 2026-12-09 · Plan review using the completed interview
+
+The revised plan proposes editable warranty terms paired with their scope.
+Its primary acceptance case is preparing a call for a fictional control-board
+fault when the motor and other parts have different terms. The architecture
+describes the existing Week 1 baseline and proposes the storage upgrade,
+backup validation, and on-device document review for later work. This stage
+produced documentation. The new checks are proposed acceptance criteria.
+[MVP plan](../plan.md) · [Architecture](../architecture.md)
 
 ## Build
 
