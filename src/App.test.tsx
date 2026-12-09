@@ -11,6 +11,13 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+it('provides a keyboard skip target without changing the route', async () => {
+  render(<App />)
+  await userEvent.click(screen.getByRole('link', { name: 'Skip to content' }))
+  expect(document.activeElement).toBe(screen.getByRole('main'))
+  expect(location.hash).toBe('')
+})
+
 it('saves a name-only item, reopens it after reload, and updates the repair summary', async () => {
   const user = userEvent.setup()
   const first = render(<App />)

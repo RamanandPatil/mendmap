@@ -3,10 +3,17 @@
   color: #243b32;
   background: #f6f5ef;
   font-synthesis: none;
+  --surface: #fffef9;
+  --sage: #edf1e7;
+  --radius: .8rem;
   --green: #235342;
   --muted: #52665b;
   --line: #d1d8cc;
 }
+.skip { position: absolute; left: 1rem; top: -6rem; z-index: 1; background: white; padding: .75rem; }
+.skip:focus { top: .5rem; }
+button.secondary { background: var(--surface); color: var(--green); border-color: var(--line); }
+button.secondary:hover { background: var(--sage); }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; }
 a { color: var(--green); text-underline-offset: .22em; }

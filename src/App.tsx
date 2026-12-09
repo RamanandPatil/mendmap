@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Shell from './Shell'
 import ItemForm from './ItemForm'
 import { displayDate, localDay, readItems, warrantyStatus, type Item } from './items'
 import './App.css'
@@ -123,7 +124,5 @@ export default function App() {
   } else {
     page = <><h1 tabIndex={-1}>Page unavailable</h1><a href="#home">Return to dashboard</a></>
   }
-  return <><header><div className="bar"><a className="brand" href="#home"><span className="mark" aria-hidden="true">m</span>MendMap</a>
-    <span className="local">Stored in this browser</span></div></header>
-    <main ref={main}>{page}</main></>
+  return <Shell mainRef={main}>{page}</Shell>
 }

@@ -11,7 +11,7 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .hint, .upcoming p, .empty p { color: var(--muted); }
 .hint { margin-top: .6rem; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.sheet { background: #fffef9; border: 1px solid var(--line); border-radius: .8rem; padding: clamp(1.15rem, 3vw, 2rem); }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.15rem, 3vw, 2rem); }
 .collection > h2 { display: flex; align-items: center; gap: .7rem; padding-bottom: 1.15rem; border-bottom: 1px solid var(--line); }
 .count { font: 600 .82rem "Segoe UI", sans-serif; background: #e8ede3; color: var(--green); border-radius: 2rem; padding: .2rem .55rem; }
 .empty { display: grid; justify-items: center; text-align: center; padding: 3rem .5rem 2.6rem; }
@@ -22,7 +22,7 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .paper::before { transform: rotate(-12deg) translate(-.5rem, -.12rem); background: #d9dfc9; }
 .paper::after { transform: rotate(5deg); background: #f3f2df; }
 .paper i { position: absolute; z-index: 1; inset: 1.4rem .75rem; transform: rotate(5deg); border-top: 3px solid #627b65; background: repeating-linear-gradient(transparent 0 7px, #a3ae95 7px 8px); }
-.upcoming { background: #edf1e7; }
+.upcoming { background: var(--sage); }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .upcoming li:last-child, .records li:last-child { border: 0; padding-bottom: 0; }

@@ -173,3 +173,9 @@ behavior, check commands, and remaining milestones. [Project README](../../READM
 - What it runs:
 - Actual verification:
 - Model and reasoning effort actually used:
+
+## Local MVP milestone checks · 2026-12-09
+
+| Milestone | Implemented and exercised | Verification |
+| --- | --- | --- |
+| Shell | Shared page frame, surface and action styles, keyboard skip link and main focus target. | 8 Vitest tests passed. Oxlint and production build passed. |
