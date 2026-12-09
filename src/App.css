@@ -40,6 +40,11 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .term-row, .section-head { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; }
 .term-row label { flex: 1 1 11rem; min-width: 0; }
 .section-head { align-items: center; justify-content: space-between; }
+.calculator { margin-top: 1.5rem; max-width: 52rem; }
+.calculator-link { margin-top: 1rem; }
+.cost-result { margin-top: 1.5rem; padding: 1.2rem; background: var(--sage); border-radius: var(--radius); }
+.cost-result h3 { margin: 0 0 .5rem; }
+.equation { font-variant-numeric: tabular-nums; margin-bottom: .4rem; }
 .timeline { margin-top: 1.25rem; }
 .events { list-style: none; padding: 0; }
 .events li, .repair-editor, .warranties li { padding-block: 1rem; border-top: 1px solid var(--line); }

@@ -2,6 +2,17 @@ export const precision = { INR: 2, USD: 2, EUR: 2, GBP: 2, JPY: 0, KWD: 3 } as c
 export type Currency = keyof typeof precision
 export const currencies = Object.keys(precision) as Currency[]
 
+export function formatMoney(amount: number, currency: Currency) {
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'code' })
+    .format(amount / 10 ** precision[currency])
+}
+
+export function compareCosts(repair: string, replacement: string, currency: Currency) {
+  const quote = minorUnits(repair, currency)
+  const price = minorUnits(replacement, currency)
+  return quote === null || price === null ? null : { quote, price, difference: price - quote }
+}
+
 export function minorUnits(value: string, currency: Currency) {
   if (value.length > 24 || !/^\d+(\.\d+)?$/.test(value)) return null
   const [whole, fraction = ''] = value.split('.')

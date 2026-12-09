@@ -24,10 +24,14 @@ Under **More details**, pair each component or scope with its warranty term. Onl
 
 On the item page, **Log repair** starts a dated entry. **Edit repair** adds a part, reference, outcome, service date or actual cost to the same event. The timeline shows the newest event date first.
 
+## Compare upfront costs
+
+Choose **Compare repair and replacement** from an item. Select one currency for both amounts. The calculator subtracts the repair quote from the replacement price in integer minor units and shows the signed difference. For example, USD 300 minus USD 80 gives USD 220 lower estimated upfront cost for repair. The inputs last only while the calculator is open.
+
 ## Later milestones
 
 The [approved plan](docs/plan.md#approved-implementation-plan) schedules
-a repair-versus-replace calculator, JSON backup and restore,
+JSON backup and restore,
 and optional on-device receipt and warranty import.
 
 ## Privacy

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Calculator from './Calculator'
 import Timeline from './Timeline'
 import { readCollection, setArchived } from './repository'
 import { createDemo } from './demo'
@@ -79,6 +80,7 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
         <dl>{fact('Applies to', row.scope)}{fact('Warranty term', row.term)}</dl></li>)}</ul> : <p>Not recorded</p>}
       <p className="hint">The provider confirms whether a repair qualifies for coverage.</p>
     </article>
+    <div className="calculator-link"><a href={'#compare/' + item.id}>Compare repair and replacement</a></div>
     {children}
     <div className="actions"><button className="secondary" onClick={async () => {
       try { await onArchive(); setError('') } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update archive status.') }
@@ -143,6 +145,8 @@ export default function App() {
       <button onClick={() => setStore(load(demo))}>Retry</button></>
   } else if (screen === 'add' || (screen === 'edit' && item)) {
     page = <ItemForm key={route} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
+  } else if (screen === 'compare' && item) {
+    page = <Calculator key={item.id} item={item} />
   } else if (screen === 'item' && item) {
     page = <Detail key={item.id} item={item} today={today} onArchive={async () => {
       await setArchived(item, !item.archived, demo)
