@@ -2,32 +2,36 @@
 
 A privacy-first household repair and warranty tracker.
 
-MendMap is being designed for the moment a household item breaks. The first
-planned workflow is to open the item, find a support contact, and have the
-model number, purchase details, and recorded warranty end date ready when
-asking for service. The current app is the generated Vite starter.
+## Use a repair passport
 
-## Planned MVP
-- Item list with upcoming warranty dates and a repair-request summary for each item
-- “Enter details manually” is the default. Every item field can be entered and
-  updated without a document. Only the item name is required to save.
-- “Upload documents” is the second option. Choose a receipt or warranty PDF or
-  image, then review and correct suggested values. Unreadable details leave
-  empty fields available for typing. Existing entries are preserved unless
-  the user chooses to replace them.
-- Saved support phone, email, website, and direct chat or ticket link
-- Repair log for the issue, affected part, ticket reference, and eventual outcome
-- Transparent repair-versus-replace calculator
-- Fictional demo data
-- Browser-local storage and validated import/export
+1. Choose **Add item**, enter a recognizable name, and choose **Save item**.
+   All other fields are optional. Open **More details** for fields such as
+   a part number, warranty terms, or a direct service link.
+2. Open the item from the dashboard. **Request a repair** shows saved support
+   contacts first, followed by model and purchase details and the recorded
+   warranty period. Choose **Edit item** whenever another detail turns up.
+3. Check **Upcoming warranty dates** for items whose recorded end date is
+   today or later, ordered by soonest date. The period includes its end date
+   in local time. A missing date gives “Unknown.” The provider confirms coverage.
+
+## Later milestones
+
+The [approved plan](docs/plan.md#approved-implementation-plan) schedules
+repair history, a repair-versus-replace calculator, JSON backup and restore,
+and optional on-device receipt and warranty import.
 
 ## Privacy
-The planned app stores data in this browser only. It has no account or cloud
-sync. Do not enter sensitive information into a public demo.
+The app keeps item records in this browser's local storage. Return using
+the same browser profile and site address to reopen them. Clearing site
+data removes the records. A saved provider link opens when you select it.
+Use fictional details for demonstrations.
 
 ## Run locally
 Install dependencies with `npm install`, then start the Vite development
 server with `npm run dev`.
+
+Run `npm test` for the item and form tests, `npm run lint` for lint checks,
+and `npm run build` for TypeScript checks and a production build.
 
 ## Project evidence
 The [Understand-stage evidence](docs/evidence-pack/README.md#understand)

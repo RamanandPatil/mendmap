@@ -76,16 +76,39 @@ recorded the collaborator's approval here. The session identified Codex
 as GPT-6-based. The exact model variant and reasoning effort were not recorded.
 
 ## Build
-- Features and commit links:
-- Codex capabilities used:
-- Model and reasoning effort actually used:
-- Human changes/review:
+
+### 2026-12-09 · Week 1 manual repair passport
+
+The collaborator approved starting Week 1 in this chat. Codex implemented
+manual Add and Edit, a household dashboard, and a contact-first repair
+summary. Each item has its own versioned browser storage entry. The
+dashboard includes all recorded end dates from today forward, soonest first.
+Local commit `004b852` contains the feature and its tests.
+[Item rules and storage](../../src/items.ts) · [Manual form](../../src/ItemForm.tsx)
+
+For this Build, Test, and Document work, the session identified Codex as
+GPT-6-based. The exact model variant and reasoning effort were not recorded.
 
 ## Test
-- Commands and actual results:
-- Codex capabilities used:
-- Model and reasoning effort actually used:
-- Remaining gaps:
+
+### 2026-12-09 · Week 1 checks
+
+- `npm test` passed all seven tests across two files. Cases include
+  inclusive end dates, missing dates, invalid fields, stale edits,
+  name-only persistence, editing a model with a leading zero, dashboard
+  ordering, and retry after a failed save.
+  [Item tests](../../src/items.test.ts) · [Form and dashboard tests](../../src/App.test.tsx)
+- `npm run lint` passed. The first `npm run build` caught an unsupported
+  test query option. After its removal, TypeScript and the Vite production
+  build passed.
+- Codex exercised the production build in headless Edge at a 360 × 800 CSS
+  pixel viewport, using a temporary browser profile and fictional data.
+  Keyboard navigation reached Add, Save, Edit, More details, and Dashboard.
+  A name-only washing machine survived reload with warranty status “Unknown.”
+  After editing, the summary displayed model `007-A`, part `P-01`, and the
+  saved support phone. The empty and populated dashboard, Add, Edit, and
+  repair summary fit the viewport without horizontal overflow.
+- Physical-device and screen-reader checks remain open.
 
 ## Review
 - Review/PR link:
@@ -93,9 +116,11 @@ as GPT-6-based. The exact model variant and reasoning effort were not recorded.
 - Model and reasoning effort actually used:
 
 ## Document
-- Documentation links:
-- Codex capabilities used:
-- Model and reasoning effort actually used:
+
+### 2026-12-09 · Week 1 usage
+
+Codex updated the project README with the manual workflow, local storage
+behavior, check commands, and remaining milestones. [Project README](../../README.md)
 
 ## Ship
 - Repository and release/live URL:
