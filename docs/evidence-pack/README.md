@@ -183,3 +183,12 @@ behavior, check commands, and remaining milestones. [Project README](../../READM
 | Item lifecycle | Name-only creation and editing, archive with model preserved, exclusion from upcoming dates and return to the collection. | 10 Vitest tests passed. Oxlint and production build passed. |
 | Warranty and repair timeline | Migrated free-text term to an editable row, added a second scope without deriving an end date, created two repairs, updated the earlier outcome and cost, and reopened the timeline. Item and repair edits use one versioned collection. | 12 Vitest tests passed. Oxlint and production build passed. |
 | Cost calculator | Exact decimal precision, signed replacement-minus-repair calculation, lower/equal costs, zero, invalid inputs, currency selection and return to the item without storing quotes. | 14 Vitest tests passed. Oxlint and production build passed. |
+| Browser persistence and JSON backup | Exported and restored a complete fixture. Exercised cancellation, confirmed empty restore, schema and size errors, legacy migration, stale edits and previews, unavailable locks, and quota failure with retry. | 41 Vitest tests in five files passed. Oxlint and TypeScript/Vite production build passed. |
+
+### Production browser checks
+
+Headless Microsoft Edge served the production bundle from a loopback address using a fresh temporary profile and fictional items. Two tabs queued item saves behind a held native Web Lock. Both items appeared after the lock was released. A repair outcome was saved, demo mode opened and exited, and Edge downloaded a JSON backup. A confirmed empty restore cleared the household. Restoring the downloaded file reproduced the original items, repairs and IDs.
+
+At 320 CSS pixels the empty dashboard, Add form, repair editor, timeline, calculator, fictional dashboard and backup preview had no horizontal overflow. This run used desktop browser emulation. Physical phone and screen-reader checks remain open.
+
+The first backup build and UI run caught a Windows module-name collision between the backup page and its file reader. Distinct filenames resolved it. The final verification ran `npm test`, `npm run lint`, `npm run build` and `git diff --check`. The document OCR workflow remains a separate planned milestone.

@@ -28,11 +28,13 @@ On the item page, **Log repair** starts a dated entry. **Edit repair** adds a pa
 
 Choose **Compare repair and replacement** from an item. Select one currency for both amounts. The calculator subtracts the repair quote from the replacement price in integer minor units and shows the signed difference. For example, USD 300 minus USD 80 gives USD 220 lower estimated upfront cost for repair. The inputs last only while the calculator is open.
 
-## Later milestones
+## Back up or restore a household
 
-The [approved plan](docs/plan.md#approved-implementation-plan) schedules
-JSON backup and restore,
-and optional on-device receipt and warranty import.
+Open **Household backup** on the dashboard. **Download JSON backup** exports a readable copy of all items and repairs, including archived items and component terms. To restore, choose a file, compare the incoming and current counts, then choose **Replace household** or **Cancel**. An empty backup can clear the household after confirmation. Demo backups use the temporary household.
+
+MendMap validates the format, version, field types, IDs, relationships, dates, contact links and costs. The same limits apply on save and restore (2 MiB, 2,000 items, 10,000 repairs, 100 warranty rows per item, and 8,192 characters per text field). Writes use Web Locks on localhost or HTTPS. On the first save after upgrading, existing per-item records are migrated together and verified before their old keys are removed. Reload older tabs first.
+
+Optional local receipt and warranty document assistance is a separate milestone in the [approved plan](docs/plan.md#approved-implementation-plan).
 
 ## Privacy
 The app keeps item records in this browser's local storage. Return using
@@ -44,7 +46,7 @@ Use fictional details for demonstrations.
 Install dependencies with `npm install`, then start the Vite development
 server with `npm run dev`.
 
-Run `npm test` for the item and form tests, `npm run lint` for lint checks,
+Run `npm test` for the rules, app workflows, storage and backup tests, `npm run lint` for lint checks,
 and `npm run build` for TypeScript checks and a production build.
 
 ## Project evidence

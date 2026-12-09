@@ -51,4 +51,3 @@ export function validate(fields: Fields) {
   if (fields.email && !/^[^\s@?#,;]+@[^\s@?#,;]+$/.test(fields.email)) return 'Enter a single support email address.'
   return ''
 }
-

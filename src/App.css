@@ -10,7 +10,11 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .page-title { justify-content: space-between; margin-bottom: 2.2rem; }
 .hint, .upcoming p, .empty p { color: var(--muted); }
 .hint { margin-top: .6rem; }
-.demo-start { margin-top: 1.25rem; }
+.dashboard-tools { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; margin-top: 1.75rem; align-items: start; }
+.backup-grid .hint, .restore-review dl { margin-block: .8rem 1.2rem; }
+.restore-review { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; }
+.notice:not(:empty), .legacy-note { background: var(--sage); padding: .7rem 1rem; margin-block: 1rem; border-radius: var(--radius); }
 .demo-banner { background: var(--sage); padding: .85rem 1rem; border-radius: var(--radius); display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.15rem, 3vw, 2rem); }

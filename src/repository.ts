@@ -34,18 +34,34 @@ export function readCollection(storage: Storage = localStorage): Collection {
   return value
 }
 
+export function needsMigration(storage: Storage = localStorage) {
+  return storage.getItem(collectionKey) === null && Object.keys(storage).some(key => key.startsWith(prefix))
+}
+
 export function readItems(storage?: Storage) {
   return readCollection(storage).items.sort((a, b) => a.name.localeCompare(b.name))
 }
 
 async function change(update: (current: Collection) => Collection, demo?: Storage) {
   function write(storage: Storage) {
+    const legacy = storage.getItem(collectionKey) === null
+      ? Object.keys(storage).filter(key => key.startsWith(prefix)).map(key => [key, storage.getItem(key)] as const)
+      : []
     const next = update(readCollection(storage))
     validateCollection(next)
+    const raw = JSON.stringify(next)
     try {
-      storage.setItem(collectionKey, JSON.stringify(next))
+      storage.setItem(collectionKey, raw)
     } catch {
       throw new Error('Could not save to this browser. Check available storage and try again.')
+    }
+    // Only remove verified legacy copies. A cleanup failure cannot undo a committed save.
+    if (legacy.length) {
+      try {
+        if (storage.getItem(collectionKey) === raw) {
+          for (const [key, previous] of legacy) if (storage.getItem(key) === previous) storage.removeItem(key)
+        }
+      } catch { /* The new collection remains authoritative. */ }
     }
   }
   if (demo) return write(demo)
@@ -60,14 +76,24 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
   entries[index] = next
 }
 
+export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage) {
+  return change(current => {
+    if (JSON.stringify(current) !== JSON.stringify(previewed)) {
+      throw new Error('Household changed since preview. Choose the file again to review the latest counts.')
+    }
+    return incoming
+  }, demo)
+}
+
 export async function saveItem(fields: Fields, original?: Item, demo?: Storage,
   archived = original?.archived ?? false, warranties: Warranty[] = original?.warranties ?? []) {
-  const id = original?.id ?? crypto.randomUUID()
+  let savedId = ''
   await change(current => {
-    upsert(current.items, { ...fields, id, archived, warranties }, original)
+    savedId = original?.id ?? crypto.randomUUID()
+    upsert(current.items, { ...fields, id: savedId, archived, warranties }, original)
     return current
   }, demo)
-  return id
+  return savedId
 }
 
 export function setArchived(item: Item, archived: boolean, demo?: Storage) {

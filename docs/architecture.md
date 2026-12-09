@@ -49,11 +49,10 @@ for saved values. Validate email and restrict web links to HTTP(S).
 
 ## Storage and compatibility
 
-Today each item uses a key prefixed with `mendmap.item.` and a version 1
-value containing its fields. For whole-collection restore, use one new
-versioned collection key containing the items and repairs. A single write
-can replace the collection after validation. Keep the collection small by
-excluding attachments, extracted text, and calculator drafts.
+Week 1 used per-item keys prefixed with `mendmap.item.` and version 1 field records.
+The current `mendmap.collection` key holds a version 2 collection tagged `MendMap`,
+with separate arrays for items and their repair entries. A validated restore replaces
+that key in one write. The schema admits only structured item and repair fields.
 
 On first upgrade, ask users with another old app tab open to reload it.
 Read and validate all legacy records before committing the new collection.

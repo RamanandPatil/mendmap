@@ -4,7 +4,7 @@ import { channels, emptyFields, type Fields, type Item } from './items'
 import WarrantyFields from './WarrantyFields'
 import { saveItem } from './repository'
 
-export default function ItemForm({ item, onSave, storage }: { item?: Item; storage?: Storage; onSave: (id: string) => void }) {
+export default function ItemForm({ item, onSave, storage, editing }: { item?: Item; editing: boolean; storage?: Storage; onSave: (id: string) => void }) {
   // Keep the record as it was when editing began, including across storage events.
   const [original] = useState(item)
   const [error, setError] = useState('')
@@ -38,6 +38,7 @@ export default function ItemForm({ item, onSave, storage }: { item?: Item; stora
     }
   }
 
+  if (editing && !original) return <><h1 tabIndex={-1}>Page unavailable</h1><a href="#home">Return to dashboard</a></>
   return <>
     <a className="back" href={cancel}>← {original ? 'Item details' : 'Dashboard'}</a>
     <h1 tabIndex={-1}>{original ? 'Edit item' : 'Add item'}</h1>

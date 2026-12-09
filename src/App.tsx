@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Backup from './BackupPage'
 import Calculator from './Calculator'
 import Timeline from './Timeline'
-import { readCollection, setArchived } from './repository'
+import { needsMigration, readCollection, setArchived } from './repository'
 import { createDemo } from './demo'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
@@ -30,7 +31,7 @@ function Dashboard({ items: allItems, today }: { items: Item[]; today: string })
           <div className="status-line"><Status end={item.warrantyEnd} today={today} />
             {item.warrantyEnd && <time dateTime={item.warrantyEnd}>{displayDate(item.warrantyEnd)}</time>}</div>
         </li>)}</ul> : <div className="empty"><div className="paper" aria-hidden="true"><i /></div>
-          <h3>Your first repair passport</h3><p>Add an item by name. Keep its model, warranty date, and support contacts together here.</p>
+          <h3>{archived.length ? 'No active items' : 'Your first repair passport'}</h3><p>Add an item by name. Keep its model, warranty date, and support contacts together here.</p>
           <a href="#add">Add your first item <span aria-hidden="true">→</span></a></div>}
         {archived.length > 0 && <details className="more"><summary>Archived items ({archived.length})</summary>
           <ul className="records">{archived.map(item => <li key={item.id}><a href={'#item/' + item.id}>{item.name}</a></li>)}</ul>
@@ -92,9 +93,9 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
 function load(storage?: Storage) {
   try {
     const collection = readCollection(storage)
-    return { ...collection, items: [...collection.items].sort((a, b) => a.name.localeCompare(b.name)), error: '' }
+    return { ...collection, legacy: needsMigration(storage), items: [...collection.items].sort((a, b) => a.name.localeCompare(b.name)), error: '' }
   } catch {
-    return { items: [], repairs: [], error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
+    return { items: [], repairs: [], legacy: false, error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
   }
 }
 
@@ -102,7 +103,9 @@ export default function App() {
   const [route, setRoute] = useState(() => location.hash)
   const [demo, setDemo] = useState<Storage>()
   const [store, setStore] = useState(() => load())
+  const [notice, setNotice] = useState({ route: '', text: '' })
   function switchHousehold() {
+    setNotice({ route: '', text: '' })
     const next = demo ? undefined : createDemo()
     setDemo(next)
     setStore(load(next))
@@ -111,7 +114,10 @@ export default function App() {
   const [today, setToday] = useState(localDay)
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
-    const navigate = () => setRoute(location.hash)
+    const navigate = () => {
+      setRoute(location.hash)
+      setNotice(previous => previous.route === location.hash ? previous : { route: '', text: '' })
+    }
     const refresh = () => setStore(load(demo))
     window.addEventListener('hashchange', navigate)
     window.addEventListener('storage', refresh)
@@ -136,6 +142,7 @@ export default function App() {
   const [screen, id] = route.slice(1).split('/')
   const item = store.items.find(entry => entry.id === id)
   function saved(id: string) {
+    setNotice({ route: '#item/' + id, text: 'Item saved.' })
     setStore(load(demo))
     location.hash = 'item/' + id
   }
@@ -143,22 +150,31 @@ export default function App() {
   if (store.error) {
     page = <><h1 tabIndex={-1}>Browser storage</h1><p role="alert">{store.error}</p>
       <button onClick={() => setStore(load(demo))}>Retry</button></>
-  } else if (screen === 'add' || (screen === 'edit' && item)) {
-    page = <ItemForm key={route} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
+  } else if (screen === 'add' || screen === 'edit') {
+    page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
+  } else if (screen === 'backup') {
+    page = <Backup storage={demo} onRestore={() => {
+      setStore(load(demo))
+      setNotice({ route: '#home', text: 'Household backup restored.' })
+      location.hash = 'home'
+    }} />
   } else if (screen === 'compare' && item) {
     page = <Calculator key={item.id} item={item} />
   } else if (screen === 'item' && item) {
     page = <Detail key={item.id} item={item} today={today} onArchive={async () => {
       await setArchived(item, !item.archived, demo)
+      setNotice({ route: '#home', text: item.archived ? 'Item returned to collection.' : 'Item archived.' })
       setStore(load(demo))
       location.hash = 'home'
     }}><Timeline itemId={item.id} repairs={store.repairs} storage={demo} refresh={() => setStore(load(demo))} /></Detail>
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} />
-      {!demo && <button className="secondary demo-start" onClick={switchHousehold}>Explore fictional demo</button>}</>
+      <div className="dashboard-tools"><a href="#backup">Household backup</a>
+      {!demo && <button className="secondary" onClick={switchHousehold}>Explore fictional demo</button>}</div></>
   } else {
     page = <><h1 tabIndex={-1}>Page unavailable</h1><a href="#home">Return to dashboard</a></>
   }
   return <Shell mainRef={main} demo={Boolean(demo)}>{demo && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
-    <button className="secondary" onClick={switchHousehold}>Exit demo</button></aside>}{page}</Shell>
+    <button className="secondary" onClick={switchHousehold}>Exit demo</button></aside>}{store.legacy && <p className="legacy-note">Reload any other open MendMap tabs before saving. Your next save upgrades this household.</p>}
+    {page}<p role="status" className="notice">{route === notice.route && notice.text}</p></Shell>
 }
