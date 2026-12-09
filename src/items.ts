@@ -5,7 +5,7 @@ export const emptyFields = {
 }
 
 export type Fields = typeof emptyFields
-export type Item = Fields & { id: string }
+export type Item = Fields & { id: string; archived: boolean }
 export const channels = ['Online', 'In store', 'Other']
 const prefix = 'mendmap.item.'
 
@@ -60,7 +60,8 @@ function decode(raw: string, id: string): Item {
     fields[key] = value
   }
   if (validate(fields)) throw Error()
-  return { ...fields, id }
+  if (record.archived !== undefined && typeof record.archived !== 'boolean') throw Error()
+  return { ...fields, id, archived: record.archived ?? false }
 }
 
 export function readItems(storage: Storage = localStorage): Item[] {
@@ -74,7 +75,7 @@ export function readItems(storage: Storage = localStorage): Item[] {
   return items.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export function saveItem(fields: Fields, original?: Item, storage: Storage = localStorage) {
+export function saveItem(fields: Fields, original?: Item, storage: Storage = localStorage, archived = original?.archived ?? false) {
   const problem = validate(fields)
   if (problem) throw new Error(problem)
   const id = original?.id ?? crypto.randomUUID()
@@ -86,7 +87,7 @@ export function saveItem(fields: Fields, original?: Item, storage: Storage = loc
         throw new Error('conflict')
       }
     }
-    storage.setItem(key, JSON.stringify({ version: 1, fields }))
+    storage.setItem(key, JSON.stringify({ version: 1, fields, archived }))
   } catch (error) {
     if (error instanceof Error && error.message === 'conflict') {
       throw new Error('This item changed in another tab. Reopen it to review the latest details.')
@@ -94,4 +95,10 @@ export function saveItem(fields: Fields, original?: Item, storage: Storage = loc
     throw new Error('Could not save to this browser. Check available storage and try again.')
   }
   return id
+}
+
+export function setArchived(item: Item, archived: boolean, storage?: Storage) {
+  const fields = { ...emptyFields }
+  for (const key of Object.keys(fields) as (keyof Fields)[]) fields[key] = item[key]
+  return saveItem(fields, item, storage, archived)
 }

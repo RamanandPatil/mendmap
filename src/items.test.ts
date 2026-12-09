@@ -38,7 +38,7 @@ describe('item records', () => {
   it('reads missing optional fields and preserves unrecognized record versions', () => {
     localStorage.setItem('other.app', 'unrelated')
     localStorage.setItem('mendmap.item.old', JSON.stringify({ version: 1, fields: { name: 'Older item' } }))
-    expect(readItems()[0]).toEqual({ ...emptyFields, name: 'Older item', id: 'old' })
+    expect(readItems()[0]).toEqual({ ...emptyFields, name: 'Older item', id: 'old', archived: false })
     const future = JSON.stringify({ version: 2, fields })
     localStorage.setItem('mendmap.item.future', future)
     expect(() => readItems()).toThrow()

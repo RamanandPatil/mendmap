@@ -71,6 +71,22 @@ it('lists upcoming end dates in order and keeps elapsed and unknown items in the
   expect(screen.getByText('Unknown')).toBeTruthy()
 })
 
+it('archives an item, reopens its details, and returns it to upcoming dates', async () => {
+  const id = saveItem({ ...emptyFields, name: 'Fictional oven', warrantyEnd: '2099-04-01', model: '00-OV' })
+  history.replaceState(null, '', '/#item/' + id)
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'Archive item' }))
+  await user.click(await screen.findByText('Archived items (1)'))
+  const dates = screen.getByRole('heading', { name: 'Upcoming warranty dates' }).parentElement!
+  expect(within(dates).queryByRole('link')).toBeNull()
+  await user.click(screen.getByRole('link', { name: 'Fictional oven' }))
+  expect(await screen.findByText('00-OV')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Return to collection' }))
+  await screen.findByRole('heading', { name: 'Household items' })
+  expect(screen.getAllByRole('link', { name: /Fictional oven/ })).toHaveLength(2)
+})
+
 it('keeps a failed save editable and supports retry', async () => {
   history.replaceState(null, '', '/#add')
   const user = userEvent.setup()

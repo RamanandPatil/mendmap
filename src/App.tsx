@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createDemo } from './demo'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
-import { displayDate, localDay, readItems, warrantyStatus, type Item } from './items'
+import { displayDate, localDay, readItems, setArchived, warrantyStatus, type Item } from './items'
 import './App.css'
 
 function Status({ end, today }: { end: string; today: string }) {
@@ -10,7 +10,9 @@ function Status({ end, today }: { end: string; today: string }) {
   return <span className={'status ' + state}>{warrantyStatus(end, today)}</span>
 }
 
-function Dashboard({ items, today }: { items: Item[]; today: string }) {
+function Dashboard({ items: allItems, today }: { items: Item[]; today: string }) {
+  const items = allItems.filter(item => !item.archived)
+  const archived = allItems.filter(item => item.archived)
   const upcoming = items.filter(item => item.warrantyEnd >= today)
     .sort((a, b) => a.warrantyEnd.localeCompare(b.warrantyEnd))
   return <>
@@ -27,6 +29,9 @@ function Dashboard({ items, today }: { items: Item[]; today: string }) {
         </li>)}</ul> : <div className="empty"><div className="paper" aria-hidden="true"><i /></div>
           <h3>Your first repair passport</h3><p>Add an item by name. Keep its model, warranty date, and support contacts together here.</p>
           <a href="#add">Add your first item <span aria-hidden="true">→</span></a></div>}
+        {archived.length > 0 && <details className="more"><summary>Archived items ({archived.length})</summary>
+          <ul className="records">{archived.map(item => <li key={item.id}><a href={'#item/' + item.id}>{item.name}</a></li>)}</ul>
+        </details>}
       </section>
       <section className="sheet upcoming"><h2>Upcoming warranty dates</h2>
         {upcoming.length ? <ul>{upcoming.map(item => <li key={item.id}>
@@ -38,7 +43,8 @@ function Dashboard({ items, today }: { items: Item[]; today: string }) {
   </>
 }
 
-function Detail({ item, today }: { item: Item; today: string }) {
+function Detail({ item, today, onArchive }: { item: Item; today: string; onArchive: () => void }) {
+  const [error, setError] = useState('')
   function fact(label: string, value: ReactNode) {
     return <div><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>
   }
@@ -48,6 +54,7 @@ function Detail({ item, today }: { item: Item; today: string }) {
   return <>
     <a className="back" href="#home">← Dashboard</a>
     <div className="page-title"><h1 tabIndex={-1}>{item.name}</h1><a className="button" href={'#edit/' + item.id}>Edit item</a></div>
+    {item.archived && <p className="archive-label">Archived item</p>}
     <article className="sheet detail"><h2>Request a repair</h2>
       <h3>Support contacts</h3><dl>
         {fact('Phone', contact(item.phone, 'tel:' + encodeURIComponent(item.phone)))}
@@ -67,6 +74,10 @@ function Detail({ item, today }: { item: Item; today: string }) {
         {fact('Warranty terms', item.terms)}{fact('Coverage notes', item.coverage)}
       </dl><p className="hint">The provider confirms whether a repair qualifies for coverage.</p>
     </article>
+    <div className="actions"><button className="secondary" onClick={() => {
+      try { onArchive(); setError('') } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update archive status.') }
+    }}>{item.archived ? 'Return to collection' : 'Archive item'}</button>
+      {error && <p role="alert">{error}</p>}</div>
   </>
 }
 
@@ -126,7 +137,11 @@ export default function App() {
   } else if (screen === 'add' || (screen === 'edit' && item)) {
     page = <ItemForm key={route} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
   } else if (screen === 'item' && item) {
-    page = <Detail item={item} today={today} />
+    page = <Detail key={item.id} item={item} today={today} onArchive={() => {
+      setArchived(item, !item.archived, demo)
+      setStore(load(demo))
+      location.hash = 'home'
+    }} />
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} />
       {!demo && <button className="secondary demo-start" onClick={switchHousehold}>Explore fictional demo</button>}</>
