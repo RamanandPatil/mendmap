@@ -3,6 +3,20 @@
 This pack records the real project lifecycle. Add evidence as each stage happens;
 do not reconstruct or invent it later.
 
+## Hosted release · 2026-12-11
+
+ChatGPT Sites reported a successful owner-private deployment of the Vite production build at [MendMap](https://mendmap.boxypaper32.chatgpt.site). The Sites source commit was `12a5c756f5b4cb270e6ed55d21fef113f60d2344`. The static bundle includes the PDF and OCR assets used for on-device document import.
+
+Later that day, the owner requested public access. Sites confirmed that anyone with the link can open MendMap (access policy revision 2).
+
+All 56 Vitest tests passed. All 20 Playwright tests passed in Microsoft Edge against the packaged production build served locally. These included restoring a backup and reviewing fields extracted from a scanned receipt.
+
+### Expanded fictional demo
+
+The main React app now seeds ten sample items, including one archived fan. The demo dashboard lists dated repair visits and whole-item warranty end dates relative to the visitor's local day. All 57 Vitest tests passed, including rescheduling a sample repair and reopening a fresh demo. An Edge test against the production build edited the dishwasher warranty, checked that its service reminder remained visible, and reloaded into the original saved household. The TypeScript/Vite build and Oxlint passed.
+
+Twenty of the 21 Edge checks passed together. The backup test timed out waiting for the native file chooser and passed on a later isolated run. Sites deployed commit `fde69e44830809372fe9d39fc0efe7cdc397d6d0`; an HTTP request to the public homepage returned 200 and referenced the JavaScript bundle from the tested build.
+
 ## Understand
 
 ### Interview 01 · Washing-machine repair
@@ -130,6 +144,25 @@ For this Build, Test, and Document work, the session identified Codex as
 GPT-6-based. The exact model variant and reasoning effort were not recorded.
 
 ## Test
+
+### 2026-12-10 · Acceptance test stage
+
+Vitest passed 54 of 54 tests. The production Edge suite passed 13 of 17.
+The item and repair forms failed error-focus and description checks. Add and
+Edit both lacked the planned document upload actions. Lint and production
+build passed. The [acceptance matrix](test-matrix.md) records the reproduction
+steps, accessibility results, run history and remaining device checks.
+
+The follow-up fixed field focus and error descriptions, enabled on-device
+receipt and warranty imports, and passed 56 Vitest cases and 20 production
+Edge cases. The [follow-up record](test-matrix.md#follow-up) includes the new
+document fixtures, privacy checks and timings. The touch-enabled WebKit run
+passed 17 of 20 tests, with two keyboard failures and a sibling-tab refresh
+failure after clearing storage.
+
+After the WebKit fixes, the three regressions passed five repetitions each.
+The complete WebKit and Edge suites each passed all 20 cases, and Vitest
+passed all 56. [Latest verification](test-matrix.md#webkit-regression-verification)
 
 ### 2026-12-09 · Week 1 checks
 
