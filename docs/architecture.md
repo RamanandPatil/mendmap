@@ -109,6 +109,15 @@ both a term and its scope together. An ambiguous scope stays unresolved.
 Discard the selected bytes, images, excerpts, and extracted text after review.
 Only fields the user approves can enter a saved record or backup.
 
+The reader uses PDF.js for embedded text and Tesseract.js with bundled English
+data for photos and PDF pages without usable labeled text. It loads the relevant
+worker after file selection. The reader inspects file signatures and limits
+each file to 8 MiB, reads the first three PDF pages, and checks photo dimensions
+before decoding. The OCR input is scaled to at most 2,000 pixels on its longest
+side. A 45-second timeout cancels processing. Extraction recognizes labeled
+values and unambiguous dates in YYYY-MM-DD, leaves competing values for manual
+entry, and requires a whole-item label before proposing an end date.
+
 Keep app records within this browser profile and origin. Explain that losing
 the profile or clearing site data removes access to the records. Bundle
 processing assets locally and omit analytics, external fonts, and request

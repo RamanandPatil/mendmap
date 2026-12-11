@@ -39,15 +39,22 @@ function validWebAddress(value: string) {
   }
 }
 
+export function itemIssue(fields: Fields): { field: keyof Fields; message: string } | undefined {
+  if (!fields.name.trim()) return { field: 'name', message: 'Enter an item name.' }
+  for (const field of ['purchaseDate', 'warrantyEnd'] as const) {
+    if (fields[field] && !validDay(fields[field])) return { field, message: 'Enter a valid calendar date.' }
+  }
+  if (fields.channel && !channels.includes(fields.channel)) return { field: 'channel', message: 'Choose a listed purchase channel.' }
+  for (const field of ['website', 'serviceUrl'] as const) {
+    if (fields[field] && !validWebAddress(fields[field])) return {
+      field, message: 'Enter a support website or direct service link beginning with https:// or http://.',
+    }
+  }
+  if (fields.email && !/^[^\s@?#,;]+@[^\s@?#,;]+$/.test(fields.email)) {
+    return { field: 'email', message: 'Enter a single support email address.' }
+  }
+}
+
 export function validate(fields: Fields) {
-  if (!fields.name.trim()) return 'Enter an item name.'
-  for (const day of [fields.purchaseDate, fields.warrantyEnd]) {
-    if (day && !validDay(day)) return 'Enter a valid calendar date.'
-  }
-  if (fields.channel && !channels.includes(fields.channel)) return 'Choose a listed purchase channel.'
-  if ([fields.website, fields.serviceUrl].some(url => url && !validWebAddress(url))) {
-    return 'Enter a support website or direct service link beginning with https:// or http://.'
-  }
-  if (fields.email && !/^[^\s@?#,;]+@[^\s@?#,;]+$/.test(fields.email)) return 'Enter a single support email address.'
-  return ''
+  return itemIssue(fields)?.message ?? ''
 }

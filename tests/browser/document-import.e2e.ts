@@ -1,0 +1,223 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+function pdf(content: Buffer, objects: Buffer[]) {
+  const entries = [
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    Buffer.from('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 400] /Contents 4 0 R /Resources ' +
+      (objects[0]?.includes('/Subtype /Image') ? '<< /XObject << /Im1 5 0 R >> >>' : '<< /Font << /F1 5 0 R >> >>') + ' >>'),
+    stream('', content), ...objects,
+  ]
+  let data = Buffer.from('%PDF-1.4\n')
+  const offsets = ['0000000000 65535 f \n']
+  for (const [i, entry] of entries.entries()) {
+    offsets.push(String(data.length).padStart(10, '0') + ' 00000 n \n')
+    data = Buffer.concat([data, Buffer.from((i + 1) + ' 0 obj\n'), entry, Buffer.from('\nendobj\n')])
+  }
+  return Buffer.concat([data, Buffer.from('xref\n0 ' + offsets.length + '\n' + offsets.join('') +
+    'trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + data.length + '\n%%EOF\n')])
+}
+
+function stream(dictionary: string, bytes: Buffer) {
+  return Buffer.concat([Buffer.from('<< ' + dictionary + ' /Length ' + bytes.length + ' >>\nstream\n'), bytes, Buffer.from('\nendstream')])
+}
+
+function textPdf(lines: string[]) {
+  return pdf(Buffer.from('BT /F1 22 Tf 28 TL 28 355 Td ' + lines.map(line => '(' + line + ') Tj T*').join(' ') + ' ET'),
+    [Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')])
+}
+
+test('a reader load failure gives recovery instructions and keeps the draft private', async ({ page }) => {
+  await page.route('**/assets/readDocument-*.js', route => route.abort())
+  await page.goto('/#add')
+  await page.getByLabel('Model number').fill('008-DRAFT')
+  const input = page.getByLabel('Upload receipt')
+  await input.setInputFiles('tests/browser/fixtures/fictional-phone-receipt.png')
+  await expect(page.getByRole('alert')).toHaveText(/reader.*manual/i)
+  await expect(page.getByRole('alert')).not.toContainText('http')
+  await expect(input).toBeFocused()
+  await expect(page.getByLabel('Model number')).toHaveValue('008-DRAFT')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
+test('the reading deadline returns focus even if a reader asset is still loading', async ({ page }) => {
+  await page.clock.install()
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/assets/readDocument-*.js', async route => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#add')
+  const input = page.getByLabel('Upload receipt')
+  const loading = page.waitForRequest('**/assets/readDocument-*.js')
+  await input.setInputFiles('tests/browser/fixtures/fictional-phone-receipt.png')
+  await loading
+  try {
+    await page.clock.fastForward(46_000)
+    await expect(page.getByRole('alert')).toContainText('Reading took too long')
+    await expect(input).toBeFocused()
+  } finally {
+    release()
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+async function image(page: Page, format: 'jpeg' | 'png', lines: string[]) {
+  const url = await page.evaluate(({ format, lines }) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 800
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'black'
+    ctx.font = '54px Arial'
+    for (const [i, line] of lines.entries()) ctx.fillText(line, 65, 100 + i * 90)
+    return canvas.toDataURL('image/' + format, .95)
+  }, { format, lines })
+  return Buffer.from(url.split(',')[1], 'base64')
+}
+
+test('reviews a text PDF by keyboard, requires explicit replacement and saves only approved fields', async ({ page, context }) => {
+  const requests: Array<{ url: string; method: string; data: string | null }> = []
+  context.on('request', request => requests.push({ url: request.url(), method: request.method(), data: request.postData() }))
+  await page.goto('/#add')
+  const name = page.getByLabel('Item name (required)')
+  const model = page.getByLabel('Model number', { exact: true })
+  await name.pressSequentially('Sample appliance')
+  await expect(name).toHaveValue('Sample appliance')
+  await model.fill('007-OLD')
+  const input = page.getByLabel('Upload receipt')
+  await page.getByRole('link', { name: 'Cancel', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(input).toBeFocused()
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 })
+  await page.keyboard.press('Space')
+  await (await chooser).setFiles({ name: 'sample.pdf', mimeType: 'application/pdf', buffer: textPdf([
+    'Model number: 0008-NEW', 'Seller: Fictional outlet', 'Brand: Unselected Brand',
+    'Billing address: PRIVATE FIXTURE TOKEN', 'Payment details: DO NOT STORE',
+  ]) })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  await expect(dialog.getByRole('heading')).toBeFocused()
+  await expect(dialog.getByText('007-OLD')).toBeVisible()
+  await expect(dialog.getByText('Model number: 0008-NEW')).toBeVisible()
+  await expect(dialog.getByText(/PRIVATE FIXTURE/)).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByLabel('Suggested model number')).toBeFocused()
+  await page.keyboard.press('Tab')
+  const replace = dialog.getByRole('checkbox', { name: 'Replace current model number' })
+  await expect(replace).toBeFocused()
+  await expect(replace).not.toBeChecked()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByLabel('Suggested seller')).toBeFocused()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('Corrected outlet')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Space')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab')
+  await expect(dialog.getByRole('button', { name: 'Apply selected details' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(input).toBeFocused()
+  await expect(model).toHaveValue('0008-NEW')
+  await expect(page.getByLabel('Seller')).toHaveValue('Corrected outlet')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText('0008-NEW')).toBeVisible()
+  const origin = new URL(page.url()).origin
+  expect(requests.filter(request => new URL(request.url).origin !== origin ||
+    request.method !== 'GET' || request.data !== null || request.url.includes('0008-NEW'))).toEqual([])
+  const raw = await page.evaluate(() => localStorage.getItem('mendmap.collection'))
+  expect(raw).not.toMatch(/PRIVATE FIXTURE TOKEN|Unselected Brand|DO NOT STORE|007-OLD/)
+  await page.getByRole('link', { name: '← Dashboard' }).click()
+  await page.getByRole('link', { name: 'Household backup' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download JSON backup' }).click()
+  const chunks: Buffer[] = []
+  for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
+  expect(Buffer.concat(chunks).toString()).toBe(raw)
+})
+
+test('JPEG, PNG and scanned PDF use bundled OCR assets and preserve manual and component data', async ({ page, context }) => {
+  test.setTimeout(100_000)
+  const requests: Array<{ url: string; method: string; body: string | null }> = []
+  context.on('request', request => requests.push({ url: request.url(), method: request.method(), body: request.postData() }))
+  await page.goto('/#add')
+  const name = page.getByLabel('Item name (required)')
+  await name.pressSequentially('Sample washer')
+  await expect(name).toHaveValue('Sample washer')
+  await page.getByLabel('Model number').fill('009-KEPT')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByRole('heading', { name: 'Sample washer', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Edit item' }).click()
+  const jpeg = await image(page, 'jpeg', ['Seller: Fictional Market', 'Model number: ???'])
+  const png = await image(page, 'png', ['Brand: Sample Brand'])
+  const scan = await image(page, 'jpeg', ['Applies to: Motor only', 'Warranty term: 10 years', 'Warranty expires: 2036-01-01'])
+  const scannedPdf = pdf(Buffer.from('q 600 0 0 400 0 0 cm /Im1 Do Q'), [
+    stream('/Type /XObject /Subtype /Image /Width 1200 /Height 800 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', scan),
+  ])
+  const cases = [
+    { name: 'sample.jpg', mimeType: 'image/jpeg', buffer: jpeg, choice: 'Use seller', label: 'Upload receipt' },
+    { name: 'sample.png', mimeType: 'image/png', buffer: png, choice: 'Use brand', label: 'Upload receipt' },
+    { name: 'scan.pdf', mimeType: 'application/pdf', buffer: scannedPdf, choice: 'Use component warranty term', label: 'Upload warranty' },
+  ]
+  for (const { label, choice, ...file } of cases) {
+    const start = Date.now()
+    await page.getByLabel(label).setInputFiles(file)
+    const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+    await expect(dialog.getByRole('checkbox', { name: choice })).toBeVisible({ timeout: 48_000 })
+    console.log(file.name, 'review ready in', Date.now() - start, 'ms')
+    await dialog.getByRole('checkbox', { name: choice }).check()
+    await dialog.getByRole('button', { name: 'Apply selected details' }).click()
+  }
+  await expect(page.getByLabel('Model number')).toHaveValue('009-KEPT')
+  await expect(page.getByLabel('Whole-item warranty end date')).toHaveValue('')
+  await expect(page.getByLabel('Seller')).toHaveValue('Fictional Market')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText('Motor only')).toBeVisible()
+  await expect(page.getByText('10 years')).toBeVisible()
+  await expect(page.getByText('Unknown')).toBeVisible()
+  const origin = new URL(page.url()).origin
+  expect(requests.filter(request => new URL(request.url).origin !== origin ||
+    request.method !== 'GET' || request.body !== null)).toEqual([])
+})
+
+test('cancel during processing or review, reject bad files, and keep the manual draft', async ({ page }) => {
+  test.setTimeout(65_000)
+  await page.goto('/#add')
+  const name = page.getByLabel('Item name (required)')
+  await name.pressSequentially('Unsaved sample item')
+  await expect(name).toHaveValue('Unsaved sample item')
+  const model = page.getByLabel('Model number', { exact: true })
+  await model.fill('008-DRAFT')
+  const input = page.getByLabel('Upload receipt')
+  const receipt = { name: 'sample.pdf', mimeType: 'application/pdf', buffer: textPdf(['Model number: 0008-NEW']) }
+  await page.route('**/assets/readDocument-*.js', route => new Promise(resolve => {
+    setTimeout(() => { void route.continue().then(resolve, resolve) }, 800)
+  }))
+  await input.setInputFiles(receipt)
+  await page.getByRole('dialog', { name: 'Reading document' }).getByRole('button', { name: 'Cancel import' }).click()
+  await expect(input).toBeFocused()
+  await expect(name).toHaveValue('Unsaved sample item')
+  await input.setInputFiles(receipt)
+  await expect(page.getByRole('dialog', { name: 'Review document suggestions' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(input).toBeFocused()
+  await expect(name).toHaveValue('Unsaved sample item')
+  await input.setInputFiles({ name: 'other.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsupported') })
+  await expect(page.getByRole('alert')).toContainText('Choose a readable PDF, JPEG or PNG')
+  await input.setInputFiles({ name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\ntruncated') })
+  await expect(page.getByRole('alert')).toContainText('Could not read this PDF')
+  await input.setInputFiles('tests/browser/fixtures/locked-fictional.pdf')
+  await expect(page.getByRole('alert')).toContainText('This PDF is password protected')
+  await input.setInputFiles({ name: 'blank.png', mimeType: 'image/png', buffer: await image(page, 'png', []) })
+  await expect(page.getByRole('alert')).toContainText('No recognizable fields', { timeout: 48_000 })
+  await expect(model).toHaveValue('008-DRAFT')
+  await expect(name).toHaveValue('Unsaved sample item')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
