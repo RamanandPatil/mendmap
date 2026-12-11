@@ -184,9 +184,13 @@ passed all 56. [Latest verification](test-matrix.md#webkit-regression-verificati
 - Physical-device and screen-reader checks remain open.
 
 ## Review
-- Review/PR link:
-- Findings and responses:
-- Model and reasoning effort actually used:
+
+On December 11, Codex reviewed the app and tests against `0da4476`. The owner
+reported completing TalkBack and mobile feature testing on the public site and
+requested a PR for the fixes. The review report lists findings by severity,
+prior issue dispositions, and verification of the review build. The session
+identified Codex as GPT-6-based. The exact variant and reasoning effort were
+not recorded. [Review report](../review.md) · [Draft PR #1](https://github.com/RamanandPatil/mendmap/pull/1)
 
 ## Document
 

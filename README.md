@@ -45,6 +45,8 @@ under the manual form. MendMap reads a PDF or runs English OCR on a scanned
 page, JPEG, or PNG in the browser. Review the excerpts, select the details
 you want to apply, and correct them before saving. An existing value changes
 only when you explicitly select its replacement. Canceling keeps your draft.
+If the reader fails to load or times out, focus returns to the upload control
+and you can continue entering details in the same draft.
 Use manual entry when the document lacks a recognizable label or clearly printed
 value. Dates are suggested in YYYY-MM-DD format. A component term cannot set
 the whole-item end date.
@@ -80,6 +82,9 @@ The test matrix records the original failures, the fixes, and the latest
 production browser and unit test runs. [Test results](docs/evidence-pack/test-matrix.md#webkit-regression-verification)
 
 ## Project evidence
+The Review stage records confirmed defects, fixes, regression checks and the
+owner's public-site mobile test. [Review report](docs/review.md)
+
 The [problem brief](docs/problem-brief.md) defines the working audience,
 interview questions, anonymous feedback template, and proposed usefulness checks.
 

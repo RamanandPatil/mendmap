@@ -1,6 +1,8 @@
 # Test stage · December 10, 2026
 
-See the [latest WebKit regression and full-suite results](#webkit-regression-verification).
+The tables below preserve the results at each stage. The December 11 review
+records the current issue statuses, browser runs and the owner's completed
+TalkBack and mobile feature test on the published site. [Current review](../review.md)
 
 **Initial acceptance run.** All 54 Vitest cases passed. The production browser suite passed 13 of 17 cases and exited with four failures. Two concerned error recovery and two concerned the planned document importer. The acceptance criteria come from the [MVP plan](../plan.md#success-criteria) and [failure and verification requirements](../architecture.md#failure-and-verification).
 
@@ -45,7 +47,7 @@ The first browser run passed 9 of 14 cases. In addition to the four product fail
 3. **Add item.** Inspect the manual form including More details. Both Upload receipt and Upload warranty are missing.
 4. **Edit item.** Repeat with a saved fictional washer. Both upload actions are missing here too.
 
-## Remaining verification gaps
+## Verification gaps at the initial run
 
 - Document imports still need fictional text PDF, scanned PDF, JPEG and PNG trials, including unsupported, encrypted and unreadable files. Conflicts, partial extraction, component-only coverage, correction, cancellation, persistence of confirmed fields only, and document-data network isolation could not be exercised.
 - Physical-phone OCR runtime, cancellation, touch layout and manual recovery remain open. The viewport check used desktop Edge emulation. Screen-reader speech, announcement timing, OS file-picker navigation and other browser engines were not tested.
@@ -125,6 +127,12 @@ check recorded above. Physical-phone OCR and recovery, screen-reader speech
 and native file-picker navigation remain unverified.
 
 ## Physical-phone verification
+
+**Complete on the public site, as reported by the owner on December 11.**
+The observations below are from the earlier USB-forwarded local preview.
+The owner subsequently tested TalkBack and the other features on the published
+site and asked to close mobile verification. The owner did not supply per-flow
+timings or a speech transcript for that pass. [Review and release scope](../review.md)
 
 The tester reported connecting an Android phone by USB, selecting File
 transfer / Android Auto, and seeing a charging indication with USB debugging
