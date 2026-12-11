@@ -41,6 +41,45 @@ async function typeAt(page: Page, label: string, text: string) {
   await page.keyboard.type(text)
 }
 
+async function queueItemSave(page: Page) {
+  await page.goto('/#add')
+  await page.evaluate(() => {
+    void navigator.locks.request('mendmap.collection', () => new Promise<void>(resolve => {
+      window.addEventListener('release-test-lock', () => resolve(), { once: true })
+    }))
+  })
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.length)).toBe(1)
+  await page.getByLabel('Item name (required)').fill('Private sample kettle')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByRole('button', { name: 'Save item' })).toBeDisabled()
+  await page.getByRole('link', { name: '← Dashboard' }).click()
+}
+
+async function releaseItemSave(page: Page) {
+  await page.evaluate(() => window.dispatchEvent(new Event('release-test-lock')))
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mendmap.collection'))).toContain('Private sample kettle')
+}
+
+test('a delayed household save cannot show personal records in the fictional demo', async ({ page }) => {
+  await queueItemSave(page)
+  await page.getByRole('button', { name: 'Explore fictional demo' }).click()
+  await releaseItemSave(page)
+  await expect(page.getByText('Kitchen kettle', { exact: true })).toBeVisible()
+  await expect(page.getByText('Private sample kettle')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Exit demo' }).click()
+  await page.getByRole('link', { name: 'Private sample kettle' }).click()
+  await expect(page.getByRole('heading', { name: 'Private sample kettle' })).toBeVisible()
+  await expect(page).toHaveTitle('Item details · MendMap')
+})
+
+test('a delayed save preserves a new draft on a second visit to Add item', async ({ page }) => {
+  await queueItemSave(page)
+  await page.getByRole('link', { name: 'Add item', exact: true }).click()
+  await page.getByLabel('Item name (required)').fill('Second fictional item')
+  await releaseItemSave(page)
+  await expect(page.getByLabel('Item name (required)')).toHaveValue('Second fictional item')
+})
+
 test('editing a demo warranty updates its reminder and leaves the saved household intact', async ({ page }) => {
   await seed(page, 'home')
   await page.getByRole('button', { name: 'Explore fictional demo' }).click()
@@ -116,9 +155,10 @@ test('cancel and confirm deletion by empty backup, then reload and open the old 
   await seed(page, 'backup')
   const choose = page.getByLabel('Choose backup file')
   async function preview() {
+    await expect(page.getByRole('heading', { name: 'Household backup' })).toBeFocused()
+    const chooser = page.waitForEvent('filechooser', { timeout: 8000 })
     await tabTo(page, choose)
-    const chooser = page.waitForEvent('filechooser')
-    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
     await (await chooser).setFiles({
       name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(emptyCollection())),
     })

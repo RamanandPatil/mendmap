@@ -1,4 +1,5 @@
 import { documentSuggestions, type Suggestion } from './documentSuggestions'
+import { DocumentReadError } from './documentError'
 
 const maxBytes = 8 * 1024 * 1024
 const maxPixels = 24_000_000
@@ -37,14 +38,14 @@ function asImage(canvas: HTMLCanvasElement) {
   return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => {
     canvas.width = canvas.height = 0
     if (blob) resolve(blob)
-    else reject(new Error('Could not read this image.'))
+    else reject(new DocumentReadError('Could not read this image.'))
   }, 'image/png'))
 }
 
 async function readImage(file: File, size: [number, number], signal: AbortSignal) {
   const [width, height] = size
   if (!width || !height || width * height > maxPixels || Math.max(width, height) > 12000) {
-    throw new Error('Choose an image of up to 24 megapixels and 12,000 pixels per side.')
+    throw new DocumentReadError('Choose an image of up to 24 megapixels and 12,000 pixels per side.')
   }
   const bitmap = await createImageBitmap(file)
   try {
@@ -122,9 +123,9 @@ async function readPdf(bytes: Uint8Array, signal: AbortSignal, scan: (image: Blo
   } catch (cause) {
     signal.throwIfAborted()
     if (cause instanceof Error && cause.name === 'PasswordException') {
-      throw new Error('This PDF is password protected. Choose an unlocked copy or enter details manually.')
+      throw new DocumentReadError('This PDF is password protected. Choose an unlocked copy or enter details manually.')
     }
-    throw new Error('Could not read this PDF. Choose another copy or enter details manually.')
+    throw new DocumentReadError('Could not read this PDF. Choose another copy or enter details manually.')
   } finally {
     signal.removeEventListener('abort', destroy)
     await task.destroy().catch(() => {})
@@ -132,7 +133,7 @@ async function readPdf(bytes: Uint8Array, signal: AbortSignal, scan: (image: Blo
 }
 
 export async function readDocument(file: File, signal: AbortSignal): Promise<{ suggestions: Suggestion[]; notes: string }> {
-  if (file.size > maxBytes) throw new Error('Choose a document of 8 MiB or less.')
+  if (file.size > maxBytes) throw new DocumentReadError('Choose a document of 8 MiB or less.')
   const bytes = new Uint8Array(await file.arrayBuffer())
   signal.throwIfAborted()
   let worker: Worker | undefined
@@ -147,7 +148,7 @@ export async function readDocument(file: File, signal: AbortSignal): Promise<{ s
         signal.removeEventListener('abort', abort)
         engine.terminate()
         worker = undefined
-        reject(new Error('Could not read the scan. Enter details manually or try a clearer copy.'))
+        reject(new DocumentReadError('Could not read the scan. Enter details manually or try a clearer copy.'))
       }
       signal.addEventListener('abort', abort, { once: true })
       engine.onerror = fail
@@ -169,7 +170,7 @@ export async function readDocument(file: File, signal: AbortSignal): Promise<{ s
       const image = await readImage(file, size, signal)
       return { suggestions: documentSuggestions(await scan(image)), notes: '' }
     }
-    throw new Error('Choose a readable PDF, JPEG or PNG file, or enter details manually.')
+    throw new DocumentReadError('Choose a readable PDF, JPEG or PNG file, or enter details manually.')
   } finally {
     worker?.terminate()
   }

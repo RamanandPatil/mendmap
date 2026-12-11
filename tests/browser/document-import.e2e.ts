@@ -28,6 +28,42 @@ function textPdf(lines: string[]) {
     [Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')])
 }
 
+test('a reader load failure gives recovery instructions and keeps the draft private', async ({ page }) => {
+  await page.route('**/assets/readDocument-*.js', route => route.abort())
+  await page.goto('/#add')
+  await page.getByLabel('Model number').fill('008-DRAFT')
+  const input = page.getByLabel('Upload receipt')
+  await input.setInputFiles('tests/browser/fixtures/fictional-phone-receipt.png')
+  await expect(page.getByRole('alert')).toHaveText(/reader.*manual/i)
+  await expect(page.getByRole('alert')).not.toContainText('http')
+  await expect(input).toBeFocused()
+  await expect(page.getByLabel('Model number')).toHaveValue('008-DRAFT')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
+test('the reading deadline returns focus even if a reader asset is still loading', async ({ page }) => {
+  await page.clock.install()
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/assets/readDocument-*.js', async route => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#add')
+  const input = page.getByLabel('Upload receipt')
+  const loading = page.waitForRequest('**/assets/readDocument-*.js')
+  await input.setInputFiles('tests/browser/fixtures/fictional-phone-receipt.png')
+  await loading
+  try {
+    await page.clock.fastForward(46_000)
+    await expect(page.getByRole('alert')).toContainText('Reading took too long')
+    await expect(input).toBeFocused()
+  } finally {
+    release()
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 async function image(page: Page, format: 'jpeg' | 'png', lines: string[]) {
   const url = await page.evaluate(({ format, lines }) => {
     const canvas = document.createElement('canvas')

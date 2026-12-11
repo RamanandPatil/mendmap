@@ -129,14 +129,16 @@ function load(storage?: Storage) {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(() => location.hash)
-  const [demo, setDemo] = useState<Storage>()
+  const [view, setView] = useState<{ route: string; demo?: Storage }>(() => ({ route: location.hash }))
+  const activeView = useRef(view)
+  const { route, demo } = view
   const [store, setStore] = useState(() => load())
   const [notice, setNotice] = useState({ route: '', text: '' })
   function switchHousehold() {
     setNotice({ route: '', text: '' })
     const next = demo ? undefined : createDemo()
-    setDemo(next)
+    activeView.current = { route: '#home', demo: next }
+    setView(activeView.current)
     setStore(load(next))
     location.hash = 'home'
   }
@@ -144,7 +146,10 @@ export default function App() {
   const main = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const navigate = () => {
-      setRoute(location.hash)
+      if (activeView.current.route !== location.hash) {
+        activeView.current = { ...activeView.current, route: location.hash }
+        setView(activeView.current)
+      }
       setNotice(previous => previous.route === location.hash ? previous : { route: '', text: '' })
     }
     const refresh = () => setStore(load(demo))
@@ -165,39 +170,39 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', refresh) }
   }, [today])
+  const [screen, id] = route.slice(1).split('/')
+  const item = store.items.find(entry => entry.id === id)
+  const itemDetails = screen === 'item' && Boolean(item)
   useEffect(() => {
     const title = main.current?.querySelector('h1')
     title?.focus()
-    document.title = (title?.textContent ?? 'Dashboard') + ' · MendMap'
-  }, [route, store.error])
-  const [screen, id] = route.slice(1).split('/')
-  const item = store.items.find(entry => entry.id === id)
-  function saved(id: string) {
-    setNotice({ route: '#item/' + id, text: 'Item saved.' })
+    document.title = (itemDetails ? 'Item details' : title?.textContent ?? 'Dashboard') + ' · MendMap'
+  }, [route, store.error, itemDetails])
+  function afterWrite(destination?: string, message = '') {
+    // A Web Lock may be granted after the user leaves this screen or household.
+    if (activeView.current.demo !== demo) return
     setStore(load(demo))
-    location.hash = 'item/' + id
+    if (destination && activeView.current === view && location.hash === route) {
+      setNotice({ route: destination, text: message })
+      location.hash = destination
+    }
   }
   let page: ReactNode
   if (store.error) {
     page = <><h1 tabIndex={-1}>Browser storage</h1><p role="alert">{store.error}</p>
       <button onClick={() => setStore(load(demo))}>Retry</button></>
   } else if (screen === 'add' || screen === 'edit') {
-    page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined} onSave={saved} />
+    page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined}
+      onSave={savedId => afterWrite('#item/' + savedId, 'Item saved.')} />
   } else if (screen === 'backup') {
-    page = <Backup storage={demo} onRestore={() => {
-      setStore(load(demo))
-      setNotice({ route: '#home', text: 'Household backup restored.' })
-      location.hash = 'home'
-    }} />
+    page = <Backup storage={demo} onRestore={() => afterWrite('#home', 'Household backup restored.')} />
   } else if (screen === 'compare' && item) {
     page = <Calculator key={item.id} item={item} />
   } else if (screen === 'item' && item) {
     page = <Detail key={item.id} item={item} today={today} onArchive={async () => {
       await setArchived(item, !item.archived, demo)
-      setNotice({ route: '#home', text: item.archived ? 'Item returned to collection.' : 'Item archived.' })
-      setStore(load(demo))
-      location.hash = 'home'
-    }}><Timeline itemId={item.id} repairs={store.repairs} storage={demo} refresh={() => setStore(load(demo))} /></Detail>
+      afterWrite('#home', item.archived ? 'Item returned to collection.' : 'Item archived.')
+    }}><Timeline itemId={item.id} repairs={store.repairs} storage={demo} refresh={() => afterWrite()} /></Detail>
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} demoRepairs={demo ? store.repairs : undefined} enterDemo={switchHousehold} />
       <div className="dashboard-tools"><Link href="#backup">Household backup</Link></div></>

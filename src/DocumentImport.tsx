@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import type { Fields, Warranty } from './items'
 import type { Suggestion } from './documentSuggestions'
+import { DocumentReadError } from './documentError'
 
 type Review = { suggestions: Suggestion[]; notes: string }
 type Props = {
@@ -45,11 +46,17 @@ export default function DocumentImport({ current, apply, disabled }: Props) {
     setReview(undefined)
     setError('')
     setMessage('')
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)])
+    const { signal } = request
+    const timer = window.setTimeout(() => {
+      close()
+      setError('Reading took too long. Try fewer pages, a smaller image or manual entry.')
+    }, 45_000)
+    signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
     try {
       const { readDocument } = await import('./readDocument')
+      if (signal.aborted) return
       const result = await readDocument(file, signal)
-      signal.throwIfAborted()
+      if (signal.aborted) return
       if (!result.suggestions.length) {
         close()
         setError([result.notes, 'No recognizable fields were found. Try a clearer copy or enter details manually.'].filter(Boolean).join(' '))
@@ -57,11 +64,12 @@ export default function DocumentImport({ current, apply, disabled }: Props) {
       }
       setReview(result)
     } catch (cause) {
-      if (request.signal.aborted) return
-      const timedOut = signal.aborted
+      if (signal.aborted) return
       close()
-      setError(timedOut ? 'Reading took too long. Try fewer pages, a smaller image or manual entry.' :
-        cause instanceof Error ? cause.message : 'Could not read this document. Choose another copy or enter details manually.')
+      setError(cause instanceof DocumentReadError ? cause.message :
+        'The document reader could not finish. Keep your draft and enter details manually, or try again when the app is available.')
+    } finally {
+      window.clearTimeout(timer)
     }
   }
 
