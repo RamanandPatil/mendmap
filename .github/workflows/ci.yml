@@ -1,0 +1,30 @@
+name: CI
+
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Type-check and build for production
+        run: npm run build
+      - name: Prepare ChatGPT Sites release instructions
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+        run: |
+          test -s dist/index.html
+          test -s dist/document-assets/pdf/wasm/openjpeg.wasm
+          test -s dist/document-assets/ocr/worker.min.js
+          test -s dist/document-assets/ocr/eng.traineddata.gz
+          echo "To publish $GITHUB_SHA, follow the [ChatGPT Sites checklist]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/deployment.md#publish-to-chatgpt-sites)." >> "$GITHUB_STEP_SUMMARY"

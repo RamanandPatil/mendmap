@@ -6,6 +6,7 @@ do not reconstruct or invent it later.
 **December 12, 2026.** [MendMap version 3](https://mendmap.boxypaper32.chatgpt.site)
 is public. [Ship](#ship) records the published source, clean build and live
 checks. [Document](#document) covers the guides and screenshots.
+[Automate](#automate) records local checks and both GitHub Actions runs.
 
 ## Hosted release · 2026-12-11
 
@@ -338,10 +339,59 @@ The session identified GPT-6-based Codex. The exact variant and reasoning
 effort were unavailable.
 
 ## Automate
-- Workflow or automation link:
-- What it runs:
-- Actual verification:
-- Model and reasoning effort actually used:
+
+### 2026-12-12 · GitHub Actions checks
+
+The [CI workflow](../../.github/workflows/ci.yml) defines one GitHub-hosted
+`ubuntu-latest` job with Node.js 26 for pushes and pull requests. It requests
+only `contents: read`, disables credential persistence during checkout and
+requires no repository secrets. [Workflow scope](../../README.md#continuous-integration)
+
+**Local verification.** Actionlint 1.7.11 passed with no findings. Both
+`actions/checkout@v6` and `actions/setup-node@v6` returned HTTP 200 for their
+`action.yml` files and declared the inputs used here. Codex ran the commands
+below with `CI=true` in a fresh archive of `2178709` plus the workflow and
+documentation changes on Windows with Node.js 26.14.0 and npm 12.2.3.
+
+| Command | Result |
+| --- | --- |
+| `npm ci` | Installed 132 packages from the lockfile. npm blocked Tesseract's optional OpenCollective postinstall. |
+| `npm run lint` | Oxlint passed. |
+| `npm test` | Vitest passed 57 of 57 tests across seven files. |
+| `npm run build` | TypeScript project checks passed, then Vite produced 220 files in `dist/`. |
+
+The sandbox initially blocked npm registry DNS. With registry access the
+install succeeded, but Oxlint skipped the first copy under the ignored
+`test-results/` directory. The results above come from the complete rerun
+in a temporary directory outside the repository.
+
+**ChatGPT Sites.** For a push to `main`, the final step checks for nonempty
+HTML, OpenJPEG WASM, OCR worker and English language files. It writes the
+commit SHA and a [publishing checklist](../deployment.md#publish-to-chatgpt-sites)
+link to the run summary. In Git Bash with simulated GitHub variables, the
+fresh build produced the expected commit-specific URL. The heading was
+verified locally. A copy missing `eng.traineddata.gz` failed before writing
+the summary.
+
+Read-only Sites metadata confirmed the existing public MendMap URL and
+latest version 3. The available Sites tools expose no GitHub deploy webhook
+for this public Site. An authorized publisher must sync the reviewed source
+to Sites, save a version and deploy it separately.
+
+**Hosted verification.** After the owner requested a pull request, Codex
+pushed `a2c7b96` to `codex/automate-ci` and opened [draft PR #2](https://github.com/RamanandPatil/mendmap/pull/2).
+The [branch push](https://github.com/RamanandPatil/mendmap/actions/runs/49006577264)
+and [pull request](https://github.com/RamanandPatil/mendmap/actions/runs/49006641125)
+both passed on GitHub-hosted Ubuntu. Each job completed checkout, Node setup,
+installation, lint, tests, type checks and the production build.
+
+**Limits.** Both runs skipped the Sites instructions as expected. That step
+has only been tested locally pending a push to `main`. No Site version was
+saved or deployed. Playwright, physical device and screen-reader checks were
+not repeated for these workflow and documentation changes.
+
+The session identified Codex as GPT-6-based. The exact model variant and
+reasoning effort were unavailable.
 
 ## Local MVP milestone checks · 2026-12-09
 
