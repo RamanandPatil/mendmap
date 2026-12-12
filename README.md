@@ -142,6 +142,22 @@ npm run test:browser
 Remove-Item Env:MENDMAP_BROWSER
 ```
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) is configured for pushes and
+pull requests opened, reopened or updated with new commits. One GitHub-hosted
+`ubuntu-latest` job uses Node.js 26 and runs `npm ci`, `npm run lint`,
+`npm test` and `npm run build` in order. The build runs `tsc -b` before
+`vite build`. A failure stops the job.
+
+CI requests read-only repository contents, needs no repository secrets and
+doesn't retain checkout credentials. After a successful build on a push to
+`main`, CI checks the HTML entry point and selected PDF and OCR assets, then
+links the tested commit to the [ChatGPT Sites publishing steps](docs/deployment.md#publish-to-chatgpt-sites)
+in the run summary. Playwright and publication remain separate release steps.
+See the [Automate evidence](docs/evidence-pack/README.md#automate) for local
+results and the status of hosted verification.
+
 ## Deployment
 
 See the [deployment checklist](docs/deployment.md) for the release candidate,

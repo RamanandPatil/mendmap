@@ -7,6 +7,36 @@ Keeping the same HTTPS origin preserves access to browser-local households.
 The [Ship evidence](evidence-pack/README.md#ship) records verification and
 the outstanding physical-device check.
 
+## Publish to ChatGPT Sites
+
+Use this procedure for future releases. The checks marked complete below
+describe version 3. The available Sites tools and [publishing guide](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)
+provide no GitHub deploy webhook for this public Site. GitHub Actions prepares
+release instructions. Publishing requires an authorized Sites session.
+
+1. Open the successful `main` push under **Actions → CI**. Copy the full
+   commit SHA from the run summary. Review that revision and run both
+   [Playwright suites](../README.md#tests-and-checks) against a fresh build.
+2. In Codex with Sites access, use the request below after approving the
+   Sites source push. Replace `<SHA>` with the tested GitHub commit.
+
+   > Use @Sites to prepare a release of the existing MendMap site at
+   > https://mendmap.boxypaper32.chatgpt.site from RamanandPatil/mendmap
+   > commit `<SHA>`. Preserve the public audience and hosting manifest.
+   > Compare the tracked files with the Sites checkout and flag unexpected
+   > differences. Build with `npm ci` and `npm run build`. Sync the approved
+   > source, package the static `dist/` output and save a version for review.
+   > Stop before deploying. Report the Sites source SHA and saved version.
+
+3. Compare the packaged assets with the tested build. Investigate differences
+   before continuing. Keep the previous live version available for rollback.
+   Keep the Sites manifest in the separate Sites checkout and short-lived
+   credentials out of GitHub.
+4. Once publication is approved, ask @Sites to deploy that exact saved
+   version to the existing public URL. Confirm a successful deployment,
+   repeat the [live checks](#verify-after-publication) with fictional data
+   and record both commit IDs, version, URL and results in the evidence pack.
+
 ## Review before publication
 
 - [x] Compare with [main at d5683b9](https://github.com/RamanandPatil/mendmap/commit/d5683b94dc3b9bfc8dc65eb7d483783debea338e).
