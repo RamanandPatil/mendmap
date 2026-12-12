@@ -24,6 +24,9 @@ const fieldLabels: Record<FieldKey, RegExp> = {
   serviceUrl: /^(?:direct service link|service url|support ticket url)$/i,
 }
 
+// PDF text and OCR can join columns. Skip the whole line, including its review excerpt.
+const privateLabel = /\b(?:billing\s+address|bill\s+to|payment\s+(?:details|method|info(?:rmation)?)|(?:credit|debit)\s+card|card\s+(?:number|no|details))\b|\b(?:billing|payment|cvv|cvc)\s*:/i
+
 function recognizable(key: FieldKey, value: string) {
   if (value.length > 180 || !/[\p{L}\p{N}]/u.test(value) || /^(?:unknown|unreadable|illegible|n\/a|not recorded)$/i.test(value)) return false
   if (key === 'model' && !/^[\p{L}\p{N}][\p{L}\p{N} ._/#-]*$/u.test(value)) return false
@@ -53,7 +56,7 @@ export function documentSuggestions(text: string): Suggestion[] {
     if (!match) continue
     const [, label, raw] = match
     const value = raw.trim()
-    if (!value) continue
+    if (!value || privateLabel.test(value)) continue
     const key = (Object.keys(fieldLabels) as FieldKey[]).find(key => fieldLabels[key].test(label.trim()))
     if (key && recognizable(key, value)) {
       const entry = fields.get(key) ?? { values: new Set(), source: source.trim() }
