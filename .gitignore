@@ -11,7 +11,19 @@ node_modules
 dist
 dist-ssr
 test-results/
+playwright-report/
 *.local
+
+# Keep local hosting identity, secrets and household exports out of GitHub
+/.openai/
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+mendmap-*.json
 
 # Editor directories and files
 .vscode/*

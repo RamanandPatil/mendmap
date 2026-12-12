@@ -1,8 +1,51 @@
-# Test stage · December 10, 2026
+# MendMap verification history
+
+## Document stage verification
+
+**December 12, 2026 · Local source `4f8d974`.** Windows, Node.js 26.14.0,
+npm 12.2.3, Vitest 5.1.2 and Vite 8.4.2. The tests used fictional data.
+Browser runs used the local production bundle, one worker, zero retries,
+320 × 700 CSS pixels, Asia/Kolkata, en-US and reduced motion.
+
+| Command or check | Observed result |
+| --- | --- |
+| `npm ci` | Installed 132 packages from the lockfile in a fresh copy of tracked files. npm blocked the optional Tesseract fundraising postinstall. No script approval was needed for the build or OCR tests. |
+| `npm run dev` | Vite started on localhost port 5173 and served the MendMap HTML and development entry point. |
+| `npm test` | 57 passed in seven files in 6.64 s in the checkout. The isolated copy also passed all 57. |
+| `npm run lint` | Oxlint exited 0 in the checkout and the independent clean copy. |
+| `npm run build` | TypeScript and Vite passed in both. Vite transformed 40 modules and copied 209 static items. Inspected the production HTML, JS, CSS, PDF worker, PDF resources, OCR worker, cores and English model in `dist/`. |
+| `npx playwright install chromium` and `npx playwright install webkit` | Both exited 0 with matching browsers already cached. The non-Windows default Chromium run was not exercised. |
+| `npm run test:browser` | Installed Microsoft Edge passed 25/25 in 32.1 s. Playwright launched its own production preview on loopback port 4317. |
+| Same command after `$env:MENDMAP_BROWSER = 'webkit'` | Touch-enabled WebKit passed 25/25 in 39.8 s. `Remove-Item Env:MENDMAP_BROWSER` cleared the override. |
+| `npm run preview` | Localhost port 4173 returned HTTP 200. A separate fresh Edge profile exercised the README examples and captured the [screenshots](README.md#document). |
+| `git diff --check` and `git diff --check main` | Passed for working changes and the branch comparison. |
+| Documentation checks | Resolved 117 relative link and image references across eight Markdown files, including 25 heading anchors. Inspected all five screenshots and matched the six documented npm scripts to `package.json`. |
+
+### Feature checks
+
+| Area | Evidence from the current checkout |
+| --- | --- |
+| Item, warranty and repair | [App](../../src/App.test.tsx), [acceptance](../../src/acceptance.test.tsx), [history](../../src/history.test.tsx) and [browser](../../tests/browser/acceptance.e2e.ts) cases covered name-only entry, editing, contacts, date boundaries, scoped terms, archive and return, timeline updates and the temporary demo. The preview showed nine active demo items and one archived item. Upcoming repairs disappeared on exit. |
+| Cost estimate | [Calculator tests](../../src/calculator.test.tsx) and the preview confirmed the signed difference. The example USD 300 minus USD 80 displayed USD 220 lower estimated upfront cost for repair. |
+| Save and restore | [Backup cases](../../src/backup.test.tsx) exercised round trips, legacy data, stale previews, failed writes and empty replacement. Browser cases covered real locks, late saves, reload, sibling tabs and keyboard confirmation. The additional preview check downloaded a one-item backup, reopened it and canceled without losing the item. |
+| Document review | [Import cases](../../tests/browser/document-import.e2e.ts) exercised text and scanned PDFs, JPEG, PNG, explicit replacement, rejected files, cancellation, reader load failure and timeout. In the README receipt example, selecting only the seller saved “Fictional Market” and model `009-KEEP` survived reload. |
+| Data boundaries | The monitored import cases saw same-origin GET requests without bodies. The PDF case checked that unselected brand and fictional billing and payment markers stayed out of storage and that downloaded JSON matched storage. These observations apply to the tested flows. |
+| Accessibility | Keyboard, focus recovery, reflow and automated accessibility assertions passed. Both engines reported an incomplete axe contrast calculation for the empty dashboard's decorative arrow. The [earlier inspection](../review.md#earlier-issues) records the color check. Emulation cannot verify handset speech or native picker interaction. |
+
+**Run notes.** An initial sandbox temp path contained `#` and broke Vite
+asset resolution. An intermediate copy under ignored test output hid files
+from Oxlint and doubled test discovery in the parent. The totals above use
+the clean reruns. Sandbox Edge launches exited before the tests could run,
+and an earlier preview held Vite's project lock. After stopping those
+processes, both suites ran outside the sandbox, one at a time. No app or
+test changes were needed. No hosted release or physical-device check was
+performed in this run.
+
+## Test stage · December 10, 2026
 
 The tables below preserve the results at each stage. The December 11 review
-records the current issue statuses, browser runs and the owner's completed
-TalkBack and mobile feature test on the published site. [Current review](../review.md)
+records issue dispositions, browser runs and the owner's completed TalkBack
+and mobile feature test on the published site. [Review report](../review.md)
 
 **Initial acceptance run.** All 54 Vitest cases passed. The production browser suite passed 13 of 17 cases and exited with four failures. Two concerned error recovery and two concerned the planned document importer. The acceptance criteria come from the [MVP plan](../plan.md#success-criteria) and [failure and verification requirements](../architecture.md#failure-and-verification).
 

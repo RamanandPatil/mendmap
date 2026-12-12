@@ -1,96 +1,184 @@
 # MendMap
 
-A privacy-first household repair and warranty tracker.
+MendMap is a local-first household repair and warranty tracker.
 
-## Hosted app
+When a washing machine breaks, the model might be on a sticker, the purchase
+date in a message and the support number on a receipt. Even a ten-year
+warranty might cover only the motor. MendMap keeps those details together
+so you can prepare a service call, even if you only know the item's name today.
 
-Anyone with the link can [open MendMap on ChatGPT Sites](https://mendmap.boxypaper32.chatgpt.site) and choose **Explore fictional demo** to try a sample household. Household records stay in the browser that saves them. To move an existing household from a local copy, download its JSON backup, open **Household backup** on the hosted site and review the records before choosing **Replace household**.
+[Open MendMap on ChatGPT Sites](https://mendmap.boxypaper32.chatgpt.site) ·
+[Run locally](#local-setup) · [Release checks](docs/evidence-pack/README.md#ship)
 
-## Use a repair passport
+Choose **Explore fictional demo** and open **Laundry washer**. Find model
+`007-FW` and compare the motor's ten years with the control board's one year.
+**Exit demo** or reload to discard demo edits. The public release predates
+the [latest review fixes](docs/review.md). The instructions and screenshots
+below describe this checkout.
 
-1. Choose **Add item**, enter a recognizable name, and choose **Save item**.
-   All other fields are optional. Open **More details** for fields such as
-   a part number, warranty terms, or a direct service link.
-2. Open the item from the dashboard. **Request a repair** shows saved support
-   contacts first, followed by model and purchase details and the recorded
-   warranty period. Choose **Edit item** whenever another detail turns up.
-3. Check **Upcoming warranty dates** for items whose recorded end date is
-   today or later, ordered by soonest date. The period includes its end date
-   in local time. A missing date gives “Unknown.” The provider confirms coverage.
+## Prepare a repair request
 
-From item details, **Archive item** removes the passport from the active collection and upcoming dates. Open **Archived items** on the dashboard to read its details or choose **Return to collection**.
+1. Choose **Add item**, type a name and select **Save item**. Use **Edit item**
+   as you find more details. Every field supports manual entry. Open **More
+   details** for the part number, service link, coverage notes and component terms.
+2. Open the item from **Your collection**. **Request a repair** shows saved
+   phone, email and web links first, then model and part numbers, purchase
+   details and warranty information. Missing facts read “Not recorded.”
+   You decide what to share with the provider. MendMap never submits a ticket.
+3. Pair each **Warranty term** with **Applies to**. Only the **Whole-item
+   warranty end date** sets status. It stays “Within recorded period” through
+   that local day, then becomes “Recorded period elapsed.” A blank date gives
+   “Unknown.” The provider decides whether a repair qualifies.
+4. Choose **Log repair** and enter the issue and event date. Use **Edit repair**
+   to add a ticket reference, service date, outcome or actual cost to that same
+   event. The timeline shows the newest event first.
 
-Choose **Explore fictional demo** beside **Add item** to open nine active household items and one archived fan. Start with the drawer dishwasher. Its service visit and recorded warranty end date are both today. Open its repair timeline, edit the service date, then return to the dashboard to see the reminder move. The refrigerator has an elapsed whole-item warranty and a separate compressor term. The reading lamp has missing details you can fill in. **Exit demo** or reload to return to your own records. Each new visit starts with fresh sample dates.
+The dashboard lists upcoming whole-item end dates from today onward, soonest
+first. **Archive item** hides a record from the active collection and date
+list while keeping its history. Open **Archived items** and choose **Return
+to collection** to bring it back. The **Upcoming repairs** panel is specific
+to the fictional demo. In your household, check service dates on each timeline.
 
-## Warranty terms and repair history
+## Screenshots
 
-Under **More details**, pair each component or scope with its warranty term. Only a whole-item end date changes the dashboard status. Existing free-text terms open as editable rows with an empty scope.
+These screenshots use fictional records from the local production build.
+Open either image for a larger view. Demo dates change with the local day.
 
-On the item page, **Log repair** starts a dated entry. **Edit repair** adds a part, reference, outcome, service date or actual cost to the same event. The timeline shows the newest event date first.
+| Dashboard with nine active items and one archived item | Laundry washer ready for a support call |
+| --- | --- |
+| [![Demo collection with service visits and upcoming warranty dates](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![Saved support link, model and purchase facts, with separate motor and control board terms](docs/screenshots/repair-summary.png)](docs/screenshots/repair-summary.png) |
+
+[Repair timeline](docs/screenshots/repair-timeline.png) ·
+[Receipt review](docs/screenshots/document-review.png) ·
+[Cost comparison](docs/screenshots/comparison.png)
+
+## Fill gaps from a receipt or warranty
+
+On **Add item** or **Edit item**, choose **Upload receipt** or **Upload warranty**
+below the manual form. Check the source text, correct suggestions and select
+only the fields you want. **Apply selected details** updates the draft.
+**Save item** commits it. Canceling import keeps the existing draft.
+
+Try the [fictional receipt](tests/browser/fixtures/fictional-phone-receipt.png)
+after typing model `009-KEEP`. Check **Use seller** and leave **Replace current
+model number** unchecked. The seller becomes “Fictional Market” and the model
+stays `009-KEEP`.
 
 ## Compare upfront costs
 
-Choose **Compare repair and replacement** from an item. Select one currency for both amounts. The calculator subtracts the repair quote from the replacement price in integer minor units and shows the signed difference. For example, USD 300 minus USD 80 gives USD 220 lower estimated upfront cost for repair. The inputs last only while the calculator is open.
+Open **Compare repair and replacement** on an item. Select one currency and
+enter the total repair quote and replacement price, including expected fees.
+The app calculates **replacement price − repair quote** in integer minor units.
+USD 300 − USD 80 = USD 220, so repair costs an estimated USD 220 less upfront.
+A negative result favors replacement and zero means equal costs. The estimate
+excludes future faults, lifespan and expenses you didn't enter. Leaving the
+calculator clears its inputs.
 
-## Back up or restore a household
+## Privacy and backups
 
-Open **Household backup** on the dashboard. **Download JSON backup** exports a readable copy of all items and repairs, including archived items and component terms. To restore, choose a file, compare the incoming and current counts, then choose **Replace household** or **Cancel**. An empty backup can clear the household after confirmation. Demo backups use the temporary household.
+- Records live in this browser profile's `localStorage` for the exact site
+  origin (scheme, host and port). Development, preview and hosted addresses
+  have separate households. Clearing site data or losing the profile can
+  erase your only copy. Anyone with access to the profile may read it.
+- If you see an upgrade notice, reload other MendMap tabs before saving.
+  The next write migrates older item records. An old free-text term appears
+  as an editable warranty row with a blank scope.
+- MendMap has no account, sync service, analytics or document upload server.
+  It loads reader assets from the app's origin and processes files on-device.
+  Only approved fields can enter the saved item. Source documents, extracted
+  text and review excerpts stay out of storage and backups. Following a
+  saved contact link opens the relevant site or app.
+- From **Household backup**, select **Download JSON backup**. Keep this
+  unencrypted file private. It includes archived items, warranty terms and
+  repairs. Demo exports contain only the temporary household.
+- To move devices or sites, download from the old address first. At the
+  destination, back up any existing household, then use **Choose backup file**
+  and compare counts. **Replace household** overwrites all items and repairs.
+  An empty backup clears them. **Cancel** leaves the current household intact.
 
-MendMap validates the format, version, field types, IDs, relationships, dates, contact links and costs. The same limits apply on save and restore (2 MiB, 2,000 items, 10,000 repairs, 100 warranty rows per item, and 8,192 characters per text field). Writes use Web Locks on localhost or HTTPS. On the first save after upgrading, existing per-item records are migrated together and verified before their old keys are removed. Reload older tabs first.
+## Local setup
 
-## Fill in details from a receipt or warranty
+Use Node.js and npm from the repository root. The verified environment was
+Windows with Node.js 26.14.0 and npm 12.2.3. No API keys or backend are needed.
+Use a checkout path without `#` to avoid Vite asset resolution failures.
 
-On **Add item** or **Edit item**, choose **Upload receipt** or **Upload warranty**
-under the manual form. MendMap reads a PDF or runs English OCR on a scanned
-page, JPEG, or PNG in the browser. Review the excerpts, select the details
-you want to apply, and correct them before saving. An existing value changes
-only when you explicitly select its replacement. Canceling keeps your draft.
-If the reader fails to load or times out, focus returns to the upload control
-and you can continue entering details in the same draft.
-Use manual entry when the document lacks a recognizable label or clearly printed
-value. Dates are suggested in YYYY-MM-DD format. A component term cannot set
-the whole-item end date.
+```sh
+npm ci
+npm run dev
+```
 
-Each file can be up to 8 MiB. MendMap reads up to the first three PDF pages,
-limits photos to 24 megapixels and 12,000 pixels on either side, and stops a
-read after 45 seconds. The app bundles the reader, workers and OCR model.
-Saved records and backups contain approved item fields. Document bytes and
-source excerpts are discarded after review.
+Open the local URL printed by Vite (normally `http://localhost:5173/`).
+Use a browser with local storage and Web Locks on localhost or HTTPS.
+Stop the server with Ctrl+C.
 
-## Privacy
-The app keeps item records in this browser's local storage. Return using
-the same browser profile and site address to reopen them. Clearing site
-data removes the records. A saved provider link opens when you select it.
-Use fictional details for demonstrations.
+## Tests and checks
 
-## Run locally
-Install dependencies with `npm install`, then start the Vite development
-server with `npm run dev`.
+The default browser suite uses installed Microsoft Edge on Windows. On other
+platforms, install Playwright Chromium first with `npx playwright install chromium`.
+Stop any existing Vite preview for this project and leave port 4317 free.
 
-Run `npm test` for the rules, app workflows, storage and backup tests, `npm run lint` for lint checks,
-and `npm run build` for TypeScript checks and a production build.
+```sh
+npm test
+npm run lint
+npm run build
+npm run test:browser
+```
 
-After building, run `npm run test:browser` for keyboard workflows, accessibility,
-320-pixel layouts, persistence and deletion against the production preview.
-The suite starts its own loopback server and uses isolated fictional households.
-It uses installed Microsoft Edge on Windows. On other platforms install the
-Playwright Chromium browser with `npx playwright install chromium` first.
-For the touch-enabled WebKit run, install WebKit with
-`npx playwright install webkit` and set `MENDMAP_BROWSER=webkit` before running
-the same browser test command.
-The test matrix records the original failures, the fixes, and the latest
-production browser and unit test runs. [Test results](docs/evidence-pack/test-matrix.md#webkit-regression-verification)
+Vitest covers rules, forms and storage. Oxlint checks source code. The build
+runs TypeScript and Vite. Playwright starts its own preview of the **last
+build** at `http://127.0.0.1:4317`. Rebuild after edits. The suite uses
+isolated fictional households for keyboard, accessibility, 320 px layout,
+storage, backup and document checks.
 
-## Project evidence
-The Review stage records confirmed defects, fixes, regression checks and the
-owner's public-site mobile test. [Review report](docs/review.md)
+For touch-enabled WebKit emulation, run the following in a fresh PowerShell
+session after building. The last line restores the default browser selection.
 
-The [problem brief](docs/problem-brief.md) defines the working audience,
-interview questions, anonymous feedback template, and proposed usefulness checks.
+```powershell
+npx playwright install webkit
+$env:MENDMAP_BROWSER = 'webkit'
+npm run test:browser
+Remove-Item Env:MENDMAP_BROWSER
+```
 
-The [first walkthrough interview](docs/evidence-pack/README.md#interview-01--washing-machine-repair)
-records how the collaborator found the model and purchase date, which warranty
-covered the control board, and why they would have saved the details by installation. The
-[MVP plan](docs/plan.md) defines the proposed workflows and release checks.
-The [architecture](docs/architecture.md) describes the data model, local storage,
-and validation for document import and backup restore.
+## Deployment
+
+See the [deployment checklist](docs/deployment.md) for the release candidate,
+public repository review, live checks and rollback. The app uses root-relative
+asset paths. A project subdirectory such as `/mendmap/` would need a separate
+build and reader-path verification.
+
+1. Run the setup and checks above. After the browser suite exits, use
+   `npm run preview` to inspect the build locally (normally
+   `http://localhost:4173/`). Stop preview when finished.
+2. For an approved release, configure a static HTTPS host with the repository
+   root as the working directory, `npm ci` as the install step, `npm run build`
+   as the build step and `dist/` as the publish directory. Serve its contents
+   at the site root. Keep `index.html`, `assets/`, `document-assets/pdf/`
+   and `document-assets/ocr/` together. Serve module and worker files as
+   JavaScript. Hash routes need no server-side routing.
+3. On the deployed origin, use a fresh profile and fictional data. Save a
+   name-only item outside demo mode and reload it. Try the receipt above and
+   a labeled text PDF to check both reader paths. Download a backup, review
+   its counts and cancel. Record the URL, version and results in the
+   [evidence pack](docs/evidence-pack/README.md).
+
+## Known limitations
+
+- No automatic notifications, shared households, dedicated serial-number
+  field or guaranteed offline launch. Reader assets may need a connection.
+  If saving is unavailable, export readable records before changing origins.
+- English OCR can miss unclear or unfamiliar labels. The reader looks for
+  labeled lines like `Model number: 007-W` and dates in `YYYY-MM-DD` format.
+  Use an unlocked PDF, JPEG or PNG up to 8 MiB. Only
+  the first three PDF pages are read. Photos are limited to 24 megapixels
+  and 12,000 pixels per side. After 45 seconds, try a smaller file or type
+  the details manually.
+- The collection and backup limit is 2 MiB, with up to 2,000 items, 10,000
+  repairs and 100 warranty rows per item. Browser quotas can be lower.
+  [Storage and validation rules](docs/architecture.md#storage-and-compatibility)
+
+## Project notes
+
+[Problem brief](docs/problem-brief.md) · [MVP plan](docs/plan.md) ·
+[Architecture](docs/architecture.md) · [Codex instructions](AGENTS.md) ·
+[Acceptance history](docs/evidence-pack/test-matrix.md) · [Review](docs/review.md)

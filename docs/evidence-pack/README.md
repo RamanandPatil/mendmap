@@ -3,6 +3,10 @@
 This pack records the real project lifecycle. Add evidence as each stage happens;
 do not reconstruct or invent it later.
 
+**December 12, 2026.** [Ship](#ship) records the clean build and checks of the
+existing public repository and site. [Document](#document) covers the guides
+and screenshots. The new static build is awaiting review.
+
 ## Hosted release · 2026-12-11
 
 ChatGPT Sites reported a successful owner-private deployment of the Vite production build at [MendMap](https://mendmap.boxypaper32.chatgpt.site). The Sites source commit was `12a5c756f5b4cb270e6ed55d21fef113f60d2344`. The static bundle includes the PDF and OCR assets used for on-device document import.
@@ -194,16 +198,102 @@ not recorded. [Review report](../review.md) · [Draft PR #1](https://github.com/
 
 ## Document
 
+### 2026-12-12 · Current checkout and deployment guide
+
+Codex inspected the tracked source at `4f8d974`, package scripts, lockfile,
+Vite asset paths, Playwright configuration and earlier review evidence.
+This stage changes documentation and adds screenshots. Application code,
+dependencies and the published site were left unchanged.
+
+- The [README](../../README.md) walks through a service call, saving an
+  incomplete item, reviewing document fields, comparing costs and moving
+  a household between origins. It includes setup, tests, deployment and limits.
+- [AGENTS.md](../../AGENTS.md) records conventions, required checks,
+  accessibility expectations and privacy boundaries for Codex.
+- The [architecture](../architecture.md) traces routes, drafts, the version 2
+  collection, migration, Web Locks, backup replacement and on-device reading.
+- The [verification matrix](test-matrix.md#document-stage-verification)
+  records 57 passing Vitest cases and 25 passing cases in each browser.
+  Earlier failures and the owner's handset report remain dated separately.
+
+**Screenshot provenance.** Playwright captured the local production preview
+in a fresh desktop Edge profile at 1200 × 950 CSS pixels, en-US, Asia/Kolkata.
+The [full dashboard](../screenshots/dashboard.png), [repair summary](../screenshots/repair-summary.png),
+[timeline](../screenshots/repair-timeline.png) and [comparison](../screenshots/comparison.png)
+use the built-in demo and its Laundry washer. The comparison uses USD 80
+and USD 300. The [review dialog](../screenshots/document-review.png) uses
+the [fictional PNG](../../tests/browser/fixtures/fictional-phone-receipt.png)
+with the seller selected and a typed model left unchanged. Only the
+dashboard is a full-page capture. The other images show the relevant panel.
+
+**Release boundary.** A read-only Sites check confirmed public access and
+a successful publication for version 2, Sites source `fde69e4`, at
+[MendMap](https://mendmap.boxypaper32.chatgpt.site). That December 11 build
+predates the [review fixes](../review.md). The Document stage verified the
+new local build. It did not publish it or repeat a physical-phone test.
+
+Codex used repository inspection, local commands, Playwright, screenshot
+inspection and read-only Sites metadata. The session identified Codex as
+GPT-6-based. The exact variant and reasoning effort were not recorded.
+
 ### 2026-12-09 · Week 1 usage
 
 Codex updated the project README with the manual workflow, local storage
 behavior, check commands, and remaining milestones. [Project README](../../README.md)
 
 ## Ship
-- Repository and release/live URL:
-- Deployment verification:
-- Codex capabilities used:
-- Model and reasoning effort actually used:
+
+### 2026-12-12 · Public baseline and local release candidate
+
+| Target | Verified before publishing changes |
+| --- | --- |
+| [GitHub repository](https://github.com/RamanandPatil/mendmap) | Public, anonymous HTTP 200. [PR #1](https://github.com/RamanandPatil/mendmap/pull/1) merged into [main at d5683b9](https://github.com/RamanandPatil/mendmap/commit/d5683b94dc3b9bfc8dc65eb7d483783debea338e). Its tree `51602a01240319dda1a4905e3346ee5033c4a01a` matches local `4f8d974`. The pending docs, screenshots and ignore rules are outside that commit. |
+| [Live MendMap](https://mendmap.boxypaper32.chatgpt.site) | Sites reported public access and a successful version 2 publication from `fde69e44830809372fe9d39fc0efe7cdc397d6d0`. Anonymous HTTPS returned 200 for the homepage and its `index-Dk8CEBm1.js` script. This is the older release. |
+| Local production build | 220 files, 20,178,678 bytes. The entry script `assets/index-DsFy-5xn.js` has SHA-256 `aa785b9755abf048e05aeea25a300bc99b154000a0c5a8329de92b19697b3d6a`. All file hashes matched the workspace build and the local static ZIP. |
+
+**Reproduction.** Copied the tracked working files and fictional screenshots
+to an empty directory without existing dependencies, build output, Git or
+hosting configuration. Windows, Node 26.14.0, npm 12.2.3. Sandbox DNS blocked
+the initial install. The permitted retry of `npm ci --no-audit --no-fund --prefer-offline`
+installed 132 packages from the lockfile. npm blocked Tesseract's optional
+OpenCollective postinstall. OCR passed without it. No npm advisory audit ran.
+
+| Clean directory check | Result |
+| --- | --- |
+| `npm test` | 57/57 passed in seven files. |
+| `npm run lint` and `npm run build` | Oxlint, TypeScript and Vite passed. |
+| `npm run test:browser` | The sandboxed Edge launch failed and its preview stalled. After stopping that test process, Edge passed 25/25 in 30.7 s with browser permissions. |
+| `MENDMAP_BROWSER=webkit` with the same command | Touch-enabled WebKit passed 25/25 in 35.6 s. |
+
+Playwright used isolated profiles at 320 CSS pixels, with native Web Locks,
+reload, sibling tabs, delayed saves, keyboard navigation, backup and on-device
+PDF/OCR checks. WebKit axe again left the decorative arrow's contrast
+incomplete. See the [earlier manual assessment](../review.md#earlier-issues).
+No new physical phone or screen-reader run took place. The prior
+[owner report](test-matrix.md#physical-phone-verification) covers the older site.
+
+**Privacy review.** Inspected the [in-memory demo](../../src/demo.ts), ten
+fictional items, six repairs, document fixtures and all five screenshots.
+Contacts use [reserved .invalid domains](https://www.iana.org/domains/root/db/invalid.html)
+and a [fictional 555 number](https://www.nanpa.com/numbering/555-line-numbers).
+Checked paths, PNG metadata, the proposed files, 148 distinct file blobs
+and commit messages through local `4f8d974`, and the static output for common
+credential patterns, local paths, email addresses and household exports.
+Four apparent key matches were substrings of encoded data in unchanged
+Tesseract and PDF.js dependency files. No credentials or real household
+records were identified in the reviewed content. Pattern checks have limits.
+Git author metadata is publicly readable. The anonymized interview and
+owner observations are real research evidence and stay outside the build.
+
+**Pending.** No push, publication, deployment or automation change in this
+stage. After owner publication, repeat the [live checks](../deployment.md#verify-after-publication)
+and append the actual revision, URLs and results here. Local passes do not
+verify a future deployment.
+
+Codex used Git and filesystem inspection, npm, Playwright, image review,
+checksums, read-only GitHub and Sites metadata and anonymous HTTP requests.
+The session identified GPT-6-based Codex. The exact variant and reasoning
+effort were unavailable.
 
 ## Automate
 - Workflow or automation link:
