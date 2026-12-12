@@ -42,7 +42,7 @@ export function readItems(storage?: Storage) {
   return readCollection(storage).items.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-async function change(update: (current: Collection) => Collection, demo?: Storage) {
+async function change(update: (current: Collection) => Collection, demo?: Storage, signal?: AbortSignal) {
   function write(storage: Storage) {
     const legacy = storage.getItem(collectionKey) === null
       ? Object.keys(storage).filter(key => key.startsWith(prefix)).map(key => [key, storage.getItem(key)] as const)
@@ -66,7 +66,11 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
   }
   if (demo) return write(demo)
   if (!navigator.locks) throw new Error('Saving requires browser locks. Open MendMap on HTTPS or localhost. You can still export your records.')
-  await navigator.locks.request(collectionKey, () => write(localStorage))
+  await navigator.locks.request(collectionKey, { signal }, () => {
+    // Cancel can race with lock acquisition. Once started, the write is synchronous.
+    signal?.throwIfAborted()
+    write(localStorage)
+  })
 }
 
 function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
@@ -76,13 +80,13 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
   entries[index] = next
 }
 
-export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage) {
+export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal) {
   return change(current => {
     if (JSON.stringify(current) !== JSON.stringify(previewed)) {
       throw new Error('Household changed since preview. Choose the file again to review the latest counts.')
     }
     return incoming
-  }, demo)
+  }, demo, signal)
 }
 
 export async function saveItem(fields: Fields, original?: Item, demo?: Storage,
@@ -100,9 +104,9 @@ export function setArchived(item: Item, archived: boolean, demo?: Storage) {
   return saveItem(item, item, demo, archived)
 }
 
-export async function saveRepair(itemId: string, fields: RepairFields, original?: Repair, demo?: Storage) {
+export async function saveRepair(itemId: string, fields: RepairFields, original?: Repair, demo?: Storage, signal?: AbortSignal) {
   await change(current => {
     upsert(current.repairs, { ...fields, id: original?.id ?? crypto.randomUUID(), itemId }, original)
     return current
-  }, demo)
+  }, demo, signal)
 }

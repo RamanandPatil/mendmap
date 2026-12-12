@@ -14,7 +14,7 @@ export default function Backup({ storage, onRestore }: { storage?: Storage; onRe
   const [preview, setPreview] = useState<{ incoming: Collection; current: Collection }>()
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<AbortController>()
   const selection = useRef(0)
   async function select(file?: File) {
     const token = ++selection.current
@@ -35,15 +35,21 @@ export default function Backup({ storage, onRestore }: { storage?: Storage; onRe
   }
   async function confirm() {
     if (!preview) return
-    setSaving(true)
+    const request = new AbortController()
+    setPending(request)
+    setStatus('Replacing household…')
     setError('')
     try {
-      await restoreCollection(preview.incoming, preview.current, storage)
-      onRestore()
+      await restoreCollection(preview.incoming, preview.current, storage, request.signal)
+      if (!request.signal.aborted) onRestore()
     } catch (cause) {
+      setPending(undefined)
+      if (request.signal.aborted) {
+        setStatus('Replacement canceled.')
+        return
+      }
       setError(cause instanceof Error ? cause.message : 'Could not restore backup.')
       setStatus('')
-      setSaving(false)
     }
   }
   return <>
@@ -58,15 +64,15 @@ export default function Backup({ storage, onRestore }: { storage?: Storage; onRe
       </section>
       <section className="sheet"><h2>Restore a backup</h2>
         <p className="hint">Select a MendMap JSON file from this device. Review the counts before replacing this household.</p>
-        <label>Choose backup file<input type="file" accept=".json,application/json" disabled={saving}
+        <label>Choose backup file<input type="file" accept=".json,application/json" disabled={Boolean(pending)}
           onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void select(file) }} /></label>
         {preview && <div className="restore-review"><h3>Review replacement</h3>
           <dl><div><dt>Current household</dt><dd>{counts(preview.current)}</dd></div>
             <div><dt>Incoming backup</dt><dd>{counts(preview.incoming)}</dd></div></dl>
           <p>Confirming replaces all current items and repairs with the incoming records.</p>
           {!preview.incoming.items.length && <p><strong>This backup will empty the household.</strong></p>}
-          <div className="actions"><button disabled={saving} onClick={confirm}>Replace household</button>
-            <Link href="#home">Cancel</Link></div></div>}
+          <div className="actions"><button disabled={Boolean(pending)} onClick={confirm}>Replace household</button>
+            <Link href="#home" onClick={() => pending?.abort()}>Cancel</Link></div></div>}
       </section>
     </div>
     <p role="status" className="hint">{status}</p>{error && <p className="error" role="alert">{error}</p>}
