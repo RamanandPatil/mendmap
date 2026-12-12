@@ -12,9 +12,8 @@ so you can prepare a service call, even if you only know the item's name today.
 
 Choose **Explore fictional demo** and open **Laundry washer**. Find model
 `007-FW` and compare the motor's ten years with the control board's one year.
-**Exit demo** or reload to discard demo edits. The public release predates
-the [latest review fixes](docs/review.md). The instructions and screenshots
-below describe this checkout.
+**Exit demo** or reload to discard demo edits. The December 12 public
+release (Sites version 3) includes the [review fixes](docs/review.md).
 
 ## Prepare a repair request
 
@@ -88,6 +87,9 @@ calculator clears its inputs.
   Only approved fields can enter the saved item. Source documents, extracted
   text and review excerpts stay out of storage and backups. Following a
   saved contact link opens the relevant site or app.
+- The public host adds a Cloudflare browser check. Its network requests
+  are separate from MendMap's document reader. See the
+  [live verification](docs/evidence-pack/README.md#ship) for what was observed.
 - From **Household backup**, select **Download JSON backup**. Keep this
   unencrypted file private. It includes archived items, warranty terms and
   repairs. Demo exports contain only the temporary household.

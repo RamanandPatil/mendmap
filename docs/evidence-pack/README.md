@@ -3,9 +3,9 @@
 This pack records the real project lifecycle. Add evidence as each stage happens;
 do not reconstruct or invent it later.
 
-**December 12, 2026.** [Ship](#ship) records the clean build and checks of the
-existing public repository and site. [Document](#document) covers the guides
-and screenshots. The new static build is awaiting review.
+**December 12, 2026.** [MendMap version 3](https://mendmap.boxypaper32.chatgpt.site)
+is public. [Ship](#ship) records the published source, clean build and live
+checks. [Document](#document) covers the guides and screenshots.
 
 ## Hosted release · 2026-12-11
 
@@ -243,6 +243,49 @@ behavior, check commands, and remaining milestones. [Project README](../../READM
 
 ## Ship
 
+### 2026-12-12 · Published and verified
+
+After the owner approved publication, Codex pushed the reviewed changes to
+[GitHub](https://github.com/RamanandPatil/mendmap) and deployed
+[MendMap on ChatGPT Sites](https://mendmap.boxypaper32.chatgpt.site)
+at the existing public origin. No access policy, automation, database
+or DNS changes were made. [Deployment checklist](../deployment.md)
+
+| UTC | Observation |
+| --- | --- |
+| 15:54:59 | Anonymous GitHub checks confirmed public `main` at [9c599004f1361e5fbea687641663c279d1a84dfd](https://github.com/RamanandPatil/mendmap/commit/9c599004f1361e5fbea687641663c279d1a84dfd). All 66 file paths and blob hashes matched the release commit. The repository, README, evidence index, checklist and five screenshots returned HTTP 200. This commit identifies the release inputs before the verification notes were added. |
+| 15:57:35 | Sites reported a successful public deployment of version **3**, source `952da3f3da17c4e6aa9c7e35cf2b75417ecc89b2`. The homepage returned HTTP 200 with `index-DsFy-5xn.js`. All 15 sampled asset hashes matched, including all eight files in `assets/`, all six OCR files and OpenJPEG WASM. |
+| 15:58:35 | The served HTML hash differed. Removing the single inline Cloudflare challenge script from the response reproduced the built HTML exactly. No changes were made to the site to perform this comparison. |
+| 15:59:44 | A fresh headless Edge profile completed the live walkthrough at 320 CSS pixels with reduced motion. No failed requests, HTTP errors or page errors were observed on the final run. |
+
+**Build identity.** The isolated Sites checkout contained the 66 matching
+source files plus its existing hosting manifest. The Sites install reported
+zero known vulnerabilities for the 133 packages audited. The production
+rebuild matched all 220 reviewed static file hashes before publication.
+The archive contained those files and the manifest. GitHub and Sites use
+separate commit histories. Version 2 remains the previous release.
+
+**Live walkthrough.** The demo washer showed `007-FW`, ten years for the
+motor and one for the control board, with a generic item tab title.
+Keyboard navigation reached Add item, focused the missing name on submit
+and saved a fictional name-only item. Reload kept it with status Unknown.
+On Edit, canceling a fictional text PDF preserved `009-KEEP`. Reviewing the
+PNG and applying only the seller saved Fictional Market with the typed model.
+A sibling tab reflected the edit. Entering the demo hid the saved item and
+exiting brought it back. The downloaded JSON contained the selected details.
+Both backup counts showed one item and zero repairs. Cancel preserved the
+item. The checked dashboard, detail, form and restore views fit 320 px.
+
+**Network checks and limits.** The first two live runs completed the
+functional steps but failed a request assertion. It counted host traffic
+and Edge's internal download UI as app requests. The final run separated
+browser-internal URLs, the host's same-origin Cloudflare challenge (two GETs
+and one POST), and 18 other same-origin GETs without bodies. No tested
+fictional markers were visible in the inspected web requests. This check
+does not establish the contents of opaque host traffic. The earlier local
+tests cover the app bundle in isolation. Physical phone and TalkBack checks
+were not repeated on version 3. The earlier owner report remains separate.
+
 ### 2026-12-12 · Public baseline and local release candidate
 
 | Target | Verified before publishing changes |
@@ -285,10 +328,9 @@ records were identified in the reviewed content. Pattern checks have limits.
 Git author metadata is publicly readable. The anonymized interview and
 owner observations are real research evidence and stay outside the build.
 
-**Pending.** No push, publication, deployment or automation change in this
-stage. After owner publication, repeat the [live checks](../deployment.md#verify-after-publication)
-and append the actual revision, URLs and results here. Local passes do not
-verify a future deployment.
+**Before approval.** This initial check left the repository and site
+unchanged. The published results above were recorded separately after
+the owner approved the release.
 
 Codex used Git and filesystem inspection, npm, Playwright, image review,
 checksums, read-only GitHub and Sites metadata and anonymous HTTP requests.
