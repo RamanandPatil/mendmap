@@ -6,7 +6,7 @@ do not reconstruct or invent it later.
 **December 12, 2026.** [MendMap version 3](https://mendmap.boxypaper32.chatgpt.site)
 is public. [Ship](#ship) records the published source, clean build and live
 checks. [Document](#document) covers the guides and screenshots.
-[Automate](#automate) records local verification of the CI workflow.
+[Automate](#automate) records local checks and both GitHub Actions runs.
 
 ## Hosted release · 2026-12-11
 
@@ -378,10 +378,17 @@ latest version 3. The available Sites tools expose no GitHub deploy webhook
 for this public Site. An authorized publisher must sync the reviewed source
 to Sites, save a version and deploy it separately.
 
-**Limits.** No push or remote activation took place. GitHub event delivery
-and the hosted Ubuntu run remain unverified. No Site version was saved or
-deployed. Playwright, physical device and screen-reader checks were not
-repeated for these workflow and documentation changes.
+**Hosted verification.** After the owner requested a pull request, Codex
+pushed `a2c7b96` to `codex/automate-ci` and opened [draft PR #2](https://github.com/RamanandPatil/mendmap/pull/2).
+The [branch push](https://github.com/RamanandPatil/mendmap/actions/runs/49006577264)
+and [pull request](https://github.com/RamanandPatil/mendmap/actions/runs/49006641125)
+both passed on GitHub-hosted Ubuntu. Each job completed checkout, Node setup,
+installation, lint, tests, type checks and the production build.
+
+**Limits.** Both runs skipped the Sites instructions as expected. That step
+has only been tested locally pending a push to `main`. No Site version was
+saved or deployed. Playwright, physical device and screen-reader checks were
+not repeated for these workflow and documentation changes.
 
 The session identified Codex as GPT-6-based. The exact model variant and
 reasoning effort were unavailable.
