@@ -1,3 +1,4 @@
+import Link from './Link'
 import { useState } from 'react'
 import { compareCosts, currencies, formatMoney, minorUnits, precision, type Currency } from './money'
 import type { Item } from './items'
@@ -16,7 +17,7 @@ export default function Calculator({ item }: { item: Item }) {
     </label>
   }
   return <>
-    <a className="back" href={'#item/' + item.id}>← {item.name}</a>
+    <Link className="back" href={'#item/' + item.id}>← {item.name}</Link>
     <h1 tabIndex={-1}>Repair versus replace</h1>
     <section className="sheet calculator"><h2>Compare upfront costs</h2>
       <p className="hint">Enter the total repair quote and the price of a replacement, including any fees you expect to pay.</p>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { emptyFields } from './items'
@@ -71,6 +71,39 @@ it('lists upcoming end dates in order and keeps elapsed and unknown items in the
   expect(within(upcoming).getAllByRole('link').map(el => el.textContent)).toEqual(['Sooner', 'Later'])
   expect(screen.getByText('Recorded period elapsed')).toBeTruthy()
   expect(screen.getByText('Unknown')).toBeTruthy()
+})
+
+it('shows editable repair and warranty reminders only in the fictional household', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  const enter = () => user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
+  const section = (name: string | RegExp) => within(screen.getByRole('heading', { name }).parentElement!)
+  await enter()
+  expect(section(/Your collection/).getByText('9')).toBeTruthy()
+  expect(screen.getByText('Archived items (1)')).toBeTruthy()
+  const repairs = section('Upcoming repairs')
+  expect(repairs.getAllByRole('link').map(link => link.textContent)).toEqual([
+    'Drawer dishwasher', 'Kitchen refrigerator', 'Cordless vacuum',
+  ])
+  expect(repairs.getByText(/^Today ·/)).toBeTruthy()
+  const dates = section('Upcoming warranty dates')
+  expect(dates.getAllByRole('link')[0].textContent).toBe('Drawer dishwasher')
+  expect(dates.getByText(/^Today ·/)).toBeTruthy()
+  expect(dates.queryByRole('link', { name: 'Air purifier' })).toBeNull()
+  await user.click(repairs.getByRole('link', { name: 'Drawer dishwasher' }))
+  await user.click(await screen.findByRole('button', { name: /Edit repair:/ }))
+  fireEvent.change(screen.getByLabelText('Service date'), { target: { value: '2000-01-15' } })
+  await user.click(screen.getByRole('button', { name: 'Save repair' }))
+  await screen.findByText('Repair saved.')
+  await user.click(screen.getByRole('link', { name: /Dashboard/ }))
+  await screen.findByRole('heading', { name: 'Upcoming repairs' })
+  expect(section('Upcoming repairs').queryByText('Drawer dishwasher')).toBeNull()
+  expect(section('Upcoming warranty dates').getByText('Drawer dishwasher')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Exit demo' }))
+  expect(screen.queryByRole('heading', { name: 'Upcoming repairs' })).toBeNull()
+  expect(readItems()).toEqual([])
+  await enter()
+  expect(section('Upcoming repairs').getByText('Drawer dishwasher')).toBeTruthy()
 })
 
 it('archives an item, reopens its details, and returns it to upcoming dates', async () => {

@@ -1,3 +1,4 @@
+import Link from './Link'
 import { useRef, useState } from 'react'
 import { downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
@@ -46,7 +47,7 @@ export default function Backup({ storage, onRestore }: { storage?: Storage; onRe
     }
   }
   return <>
-    <a className="back" href="#home">← Dashboard</a><h1 tabIndex={-1}>Household backup</h1>
+    <Link className="back" href="#home">← Dashboard</Link><h1 tabIndex={-1}>Household backup</h1>
     <div className="backup-grid">
       <section className="sheet"><h2>Export your records</h2>
         <p className="hint">Download a readable JSON file with your items, archived passports, and repair history. Keep it somewhere private.</p>
@@ -65,7 +66,7 @@ export default function Backup({ storage, onRestore }: { storage?: Storage; onRe
           <p>Confirming replaces all current items and repairs with the incoming records.</p>
           {!preview.incoming.items.length && <p><strong>This backup will empty the household.</strong></p>}
           <div className="actions"><button disabled={saving} onClick={confirm}>Replace household</button>
-            <a href="#home">Cancel</a></div></div>}
+            <Link href="#home">Cancel</Link></div></div>}
       </section>
     </div>
     <p role="status" className="hint">{status}</p>{error && <p className="error" role="alert">{error}</p>}

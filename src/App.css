@@ -29,6 +29,7 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .paper::after { transform: rotate(5deg); background: #f3f2df; }
 .paper i { position: absolute; z-index: 1; inset: 1.4rem .75rem; transform: rotate(5deg); border-top: 3px solid #627b65; background: repeating-linear-gradient(transparent 0 7px, #a3ae95 7px 8px); }
 .upcoming { background: var(--sage); }
+.dashboard-dates { display: grid; gap: 1.25rem; }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .upcoming li:last-child, .records li:last-child { border: 0; padding-bottom: 0; }
@@ -68,6 +69,14 @@ summary { cursor: pointer; font-weight: 650; }
 dt { color: var(--muted); font-size: .86rem; }
 dd { margin-top: .25rem; white-space: pre-wrap; }
 .error { color: #833420; margin-top: 1rem; }
+.document-import { margin-top: 1.5rem; max-width: 54rem; }
+.document-import dialog { color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 1rem; }
+.document-import dialog::backdrop { background: #243b32a0; }
+.document-import dialog > p { margin-block: 1rem; }
+.document-import .terms > * + * { margin-top: .65rem; }
+.document-source { white-space: pre-wrap; overflow-wrap: anywhere; }
+.document-choice { display: flex; align-items: baseline; }
+.document-choice input { width: auto; }
 @media (max-width: 760px) {
   .dashboard { grid-template-columns: 1fr; }
 }

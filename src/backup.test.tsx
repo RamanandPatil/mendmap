@@ -21,9 +21,19 @@ function file(value: unknown) { return new File([JSON.stringify(value)], 'househ
 beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/#backup') })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it('downloads a validated backup and restores every field and ID into an empty household', async () => {
-  const source = fixture()
-  await restoreCollection(source, emptyCollection())
+it.each(['current', 'edited Week 1'])('downloads and restores every field and ID from a %s record', async kind => {
+  let source: Collection
+  if (kind === 'current') {
+    source = fixture()
+    await restoreCollection(source, emptyCollection())
+  } else {
+    const fields = { name: 'Sample washer', model: '007-W', part: '001-P', terms: '  As printed: 10 years  ' }
+    localStorage.setItem('mendmap.item.washer', JSON.stringify({ version: 1, fields }))
+    const [original] = readCollection().items
+    await saveItem({ ...original, seller: 'Sample outlet' }, original)
+    source = { ...emptyCollection(), items: [{ ...emptyFields, id: 'washer', archived: false, name: fields.name,
+      model: fields.model, part: fields.part, seller: 'Sample outlet', warranties: [{ scope: '', term: fields.terms }] }] }
+  }
   let exported: Blob | undefined
   vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => { if (blob instanceof Blob) exported = blob; return 'blob:demo' })
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})

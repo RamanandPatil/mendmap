@@ -1,41 +1,46 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { displayDate, localDay } from './items'
 import { currencies } from './money'
-import { repairFields, type Repair, type RepairFields } from './repairs'
+import { repairFields, repairIssue, type Repair, type RepairFields } from './repairs'
 import { saveRepair } from './repository'
+import { useFormError } from './formError'
 
 function RepairEditor({ original, itemId, storage, close }: {
   original?: Repair; itemId: string; storage?: Storage; close: (saved: boolean) => void
 }) {
-  const [error, setError] = useState('')
+  const form = useRef<HTMLFormElement>(null)
+  const error = useFormError(form)
   const [saving, setSaving] = useState(false)
   const defaults = original ?? { ...repairFields, eventDate: localDay() }
   function field(key: keyof RepairFields, label: string, type = 'text') {
     return <label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
-      autoFocus={key === 'issue'} inputMode={key === 'cost' ? 'decimal' : undefined} /></label>
+      autoFocus={key === 'issue'} inputMode={key === 'cost' ? 'decimal' : undefined} {...error.attributes(key)} /></label>
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const fields = { ...repairFields }
     for (const key of Object.keys(fields) as (keyof RepairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
+    const issue = repairIssue(fields)
+    error.setIssue(issue)
+    if (issue) return
     setSaving(true)
     try {
       await saveRepair(itemId, fields, original, storage)
       close(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save repair.')
+      error.setIssue({ message: cause instanceof Error ? cause.message : 'Could not save repair.' })
       setSaving(false)
     }
   }
-  return <form onSubmit={submit} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
+  return <form ref={form} onSubmit={submit} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
     <div className="fields">{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
       {field('part', 'Affected part number')}{field('contact', 'Contact route used')}
       {field('ticket', 'Ticket reference')}{field('serviceDate', 'Service date', 'date')}
       <label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} /></label>
-      {field('cost', 'Actual cost')}<label>Cost currency<select name="currency" defaultValue={defaults.currency}>
+      {field('cost', 'Actual cost')}<label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
         {currencies.map(code => <option key={code}>{code}</option>)}</select></label>
-    </div>{error && <p className="error" role="alert">{error}</p>}
+    </div>{error.issue && <p id={error.id} tabIndex={-1} className="error" role="alert">{error.issue.message}</p>}
     <div className="actions"><button disabled={saving}>Save repair</button>
       <button type="button" className="secondary" onClick={() => close(false)}>Cancel</button></div>
   </form>
@@ -47,6 +52,12 @@ export default function Timeline({ itemId, repairs, storage, refresh }: {
   const [editor, setEditor] = useState<Repair | 'new' | null>(null)
   const [message, setMessage] = useState('')
   const trigger = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (editor === null && trigger.current) {
+      trigger.current.focus()
+      trigger.current = null
+    }
+  }, [editor])
   const entries = repairs.filter(entry => entry.itemId === itemId).sort((a, b) => b.eventDate.localeCompare(a.eventDate))
   function open(target: HTMLButtonElement, entry: Repair | 'new') {
     trigger.current = target
@@ -56,7 +67,6 @@ export default function Timeline({ itemId, repairs, storage, refresh }: {
   function close(saved: boolean) {
     if (saved) { refresh(); setMessage('Repair saved.') }
     setEditor(null)
-    requestAnimationFrame(() => trigger.current?.focus())
   }
   return <section className="sheet timeline"><div className="section-head"><h2>Repair timeline</h2>
     <button className="secondary" disabled={editor !== null} onClick={e => open(e.currentTarget, 'new')}>Log repair</button></div>
