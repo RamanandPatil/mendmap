@@ -1,5 +1,10 @@
 # MendMap review · December 11, 2026
 
+**Historical review.** For the December 13 assessment, see the
+[eight-stage review](project-review.md) and [new regression results](evidence-pack/test-matrix.md#december-13-recheck).
+PR #1 subsequently merged and the [version 3 release](evidence-pack/README.md#ship)
+included the fixes below. The December 13 changes are local.
+
 Reviewed the changes from `0da4476` on `main` through the submitted feature
 snapshot `41bc4ce`, including the new importer, fictional demo, form and
 navigation changes, dependencies, fixtures and tests. Review fixes are
@@ -74,9 +79,9 @@ correct each suggestion, leave it unchecked or continue manually. Test
 fixtures cover common supported inputs. Reading limits and a deadline do
 not establish peak memory use on every handset.
 
-The public-site mobile pass is complete. The published build predates this
-PR. After deployment, a targeted handset check can verify the new recovery
-message. With TalkBack on, open Add item online in a fresh private tab, enter
+The owner completed a public-site mobile pass on the build preceding this
+PR. The targeted handset check remains open for the newer recovery message.
+With TalkBack on, open Add item online in a fresh private tab, enter
 a fictional model, then go offline before selecting the first receipt. Check
 that the alert offers manual entry, focus returns to Upload receipt, and the
 typed model is still present. Reconnect after the check.

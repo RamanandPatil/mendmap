@@ -10,7 +10,7 @@ function RepairEditor({ original, itemId, storage, close }: {
 }) {
   const form = useRef<HTMLFormElement>(null)
   const error = useFormError(form)
-  const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<AbortController>()
   const defaults = original ?? { ...repairFields, eventDate: localDay() }
   function field(key: keyof RepairFields, label: string, type = 'text') {
     return <label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
@@ -24,13 +24,15 @@ function RepairEditor({ original, itemId, storage, close }: {
     const issue = repairIssue(fields)
     error.setIssue(issue)
     if (issue) return
-    setSaving(true)
+    const request = new AbortController()
+    setPending(request)
     try {
-      await saveRepair(itemId, fields, original, storage)
-      close(true)
+      await saveRepair(itemId, fields, original, storage, request.signal)
+      if (!request.signal.aborted) close(true)
     } catch (cause) {
+      if (request.signal.aborted) return
       error.setIssue({ message: cause instanceof Error ? cause.message : 'Could not save repair.' })
-      setSaving(false)
+      setPending(undefined)
     }
   }
   return <form ref={form} onSubmit={submit} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
@@ -41,8 +43,8 @@ function RepairEditor({ original, itemId, storage, close }: {
       {field('cost', 'Actual cost')}<label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
         {currencies.map(code => <option key={code}>{code}</option>)}</select></label>
     </div>{error.issue && <p id={error.id} tabIndex={-1} className="error" role="alert">{error.issue.message}</p>}
-    <div className="actions"><button disabled={saving}>Save repair</button>
-      <button type="button" className="secondary" onClick={() => close(false)}>Cancel</button></div>
+    <div className="actions"><button disabled={Boolean(pending)}>Save repair</button>
+      <button type="button" className="secondary" onClick={() => { pending?.abort(); close(false) }}>Cancel</button></div>
   </form>
 }
 

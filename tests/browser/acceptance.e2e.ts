@@ -41,14 +41,26 @@ async function typeAt(page: Page, label: string, text: string) {
   await page.keyboard.type(text)
 }
 
-async function queueItemSave(page: Page) {
-  await page.goto('/#add')
+async function holdHouseholdLock(page: Page) {
   await page.evaluate(() => {
     void navigator.locks.request('mendmap.collection', () => new Promise<void>(resolve => {
       window.addEventListener('release-test-lock', () => resolve(), { once: true })
     }))
   })
   await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held?.length)).toBe(1)
+}
+
+async function releaseHouseholdLock(page: Page) {
+  await page.evaluate(async () => {
+    window.dispatchEvent(new Event('release-test-lock'))
+    // Wait behind any writes that were still queued when the lock was released.
+    await navigator.locks.request('mendmap.collection', () => {})
+  })
+}
+
+async function queueItemSave(page: Page) {
+  await page.goto('/#add')
+  await holdHouseholdLock(page)
   await page.getByLabel('Item name (required)').fill('Private sample kettle')
   await page.getByRole('button', { name: 'Save item' }).click()
   await expect(page.getByRole('button', { name: 'Save item' })).toBeDisabled()
@@ -56,7 +68,7 @@ async function queueItemSave(page: Page) {
 }
 
 async function releaseItemSave(page: Page) {
-  await page.evaluate(() => window.dispatchEvent(new Event('release-test-lock')))
+  await releaseHouseholdLock(page)
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mendmap.collection'))).toContain('Private sample kettle')
 }
 
@@ -78,6 +90,47 @@ test('a delayed save preserves a new draft on a second visit to Add item', async
   await page.getByLabel('Item name (required)').fill('Second fictional item')
   await releaseItemSave(page)
   await expect(page.getByLabel('Item name (required)')).toHaveValue('Second fictional item')
+})
+
+test('canceling a queued restore preserves the household through reload', async ({ page }) => {
+  await seed(page, 'backup')
+  await holdHouseholdLock(page)
+  await page.getByLabel('Choose backup file').setInputFiles({
+    name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(emptyCollection())),
+  })
+  const replace = page.getByRole('button', { name: 'Replace household' })
+  await replace.click()
+  await expect(replace).toBeDisabled()
+  await page.getByRole('link', { name: 'Cancel', exact: true }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Household items' })).toBeFocused()
+  await releaseHouseholdLock(page)
+  await page.reload()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  await expect(page.getByRole('link', { name: washer.name })).toBeVisible()
+})
+
+test('canceling a queued repair preserves the next draft and lets it save', async ({ page }) => {
+  await seed(page, 'item/' + washer.id)
+  await holdHouseholdLock(page)
+  const log = page.getByRole('button', { name: 'Log repair' })
+  const issue = page.getByLabel('Issue or event (required)')
+  const save = page.getByRole('button', { name: 'Save repair' })
+  await log.click()
+  await issue.fill('Canceled repair')
+  await save.click()
+  await expect(save).toBeDisabled()
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await expect(log).toBeFocused()
+  await log.click()
+  await issue.fill('New repair')
+  await releaseHouseholdLock(page)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  await expect(issue).toHaveValue('New repair')
+  await save.click()
+  await expect(log).toBeFocused()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'New repair' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Canceled repair' })).toHaveCount(0)
 })
 
 test('editing a demo warranty updates its reminder and leaves the saved household intact', async ({ page }) => {

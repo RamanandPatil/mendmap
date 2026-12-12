@@ -1,18 +1,44 @@
 # MendMap deployment checklist
 
-**December 12, 2026 · Published as Sites version 3.** This release uses the
+**December 13, 2026 · Release status.** Sites version 3 was published on
+December 12. Saved version 4 has the same archive hash and no recorded
+deployment. Neither contains the [local fixes](project-review.md#findings-and-fixes).
+The [release recheck](evidence-pack/README.md#release-recheck) identifies
+the public and candidate bundles separately. MendMap uses the
 [public GitHub repository](https://github.com/RamanandPatil/mendmap) for source
 and [ChatGPT Sites](https://mendmap.boxypaper32.chatgpt.site) for hosting.
 Keeping the same HTTPS origin preserves access to browser-local households.
 The [Ship evidence](evidence-pack/README.md#ship) records verification and
 the outstanding physical-device check.
 
+## Next release
+
+Start a fresh checklist for each candidate. The checked boxes later in this
+file belong to version 3.
+
+- [ ] Identify the exact reviewed GitHub commit containing the fixes. Check
+  the diff, exclusions and Git metadata, then obtain separate push approval.
+  Confirm the successful main run corresponds to that commit.
+- [ ] Rebuild from the lockfile. Repeat the [local checks](../README.md#tests-and-checks)
+  including both browser engines. Match the full output against the reviewed
+  candidate. The [December 13 hashes](evidence-pack/test-matrix.md#december-13-recheck)
+  apply only to that build.
+- [ ] Check the native file picker, TalkBack, cancellation and manual recovery
+  on a physical phone. Record version and runtime. Use fictional data.
+- [ ] Follow the [Sites procedure](#publish-to-chatgpt-sites) with separate
+  authorization for synchronization and deployment. Keep the prior verified
+  release available. Confirm rollback can read the current household format.
+- [ ] Repeat the [live checks](#verify-after-publication) against the new
+  version. Verify the entry and reader hashes, cancellation under a held
+  lock, second repair draft, mixed receipt labels and exported JSON in a
+  fresh profile. Record UTC time, both source commits, version, results
+  and gaps. Stop rollout if a record changes after a queued cancellation
+  or a disallowed label reaches the backup.
+
 ## Publish to ChatGPT Sites
 
-Use this procedure for future releases. The checks marked complete below
-describe version 3. The available Sites tools and [publishing guide](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)
-provide no GitHub deploy webhook for this public Site. GitHub Actions prepares
-release instructions. Publishing requires an authorized Sites session.
+The current [GitHub workflow](../.github/workflows/ci.yml) prepares release
+instructions. Publishing requires an authorized Sites session.
 
 1. Open the successful `main` push under **Actions → CI**. Copy the full
    commit SHA from the run summary. Review that revision and run both
@@ -38,6 +64,9 @@ release instructions. Publishing requires an authorized Sites session.
    and record both commit IDs, version, URL and results in the evidence pack.
 
 ## Review before publication
+
+**Version 3 record · December 12.** The source references, filenames and
+approval checks through the end of this page describe that release.
 
 - [x] Compare with [main at d5683b9](https://github.com/RamanandPatil/mendmap/commit/d5683b94dc3b9bfc8dc65eb7d483783debea338e).
   Its tree matches local `4f8d974`. Recheck the base if main advances.

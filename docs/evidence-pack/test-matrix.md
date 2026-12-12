@@ -1,5 +1,67 @@
 # MendMap verification history
 
+## December 13 recheck
+
+**December 13, 2026 · Windows, Node 26.14.0, npm 12.2.3.** Compared the
+baseline at `e49ff96` with the working tree after the three [review fixes](../project-review.md#findings-and-fixes).
+Both builds used Vite 8.4.2. Playwright 1.65.2 ran isolated fictional
+households against the production preview, one worker, zero retries,
+320 × 700 CSS pixels, en-US, Asia/Kolkata and reduced motion.
+
+| Check | Before changes | Local candidate |
+| --- | --- | --- |
+| `npm test` | 57/57 across seven files | 58/58 across seven files |
+| `npm run lint` and `npm run build` | Passed | Passed. TypeScript and Vite produced 220 files, 20,179,176 bytes. |
+| `npm run test:browser` in Edge | 25/25 in 31.3 s | 28/28 in 35.9 s |
+| Same suite with `MENDMAP_BROWSER=webkit` | 25/25 in 34.0 s | 28/28 in 44.7 s with touch enabled |
+| JPEG, PNG, scanned PDF time to review | Desktop measurements only | Edge 860, 883, 902 ms. WebKit 921, 940, 1,539 ms. One observation per fixture and engine. |
+
+**Cases missed by the original suite.** Temporary probes reproduced all
+three behaviors in Edge and WebKit on the original build. With a held Web
+Lock, confirming an empty restore and then pressing Cancel still emptied the
+household. A canceled repair save wrote the repair and closed a newer draft.
+A text PDF with a payment label on the seller line displayed the combined
+value. The checkbox started unchecked. Selecting the seller, applying and
+saving persisted both parts.
+
+The two new [lock regressions](../../tests/browser/acceptance.e2e.ts)
+failed against the original build in Edge. Both passed after the cancellation
+fix. The [PDF regression](../../tests/browser/document-import.e2e.ts) then
+failed with three choices instead of the one clean model. After filtering
+mixed lines, the final suites passed all three cases. The download matched
+the stored JSON. The [parser test](../../src/documentSuggestions.test.ts)
+also checked that a skipped line cannot join two warranty details.
+
+**Independent build.** Copied tracked working files, including local edits,
+to an empty temporary directory. `npm ci --no-audit --no-fund --prefer-offline`
+installed 132 packages. npm blocked Tesseract's optional OpenCollective
+postinstall. Lint, all 58 tests and the production build passed there.
+All 220 output files matched the browser-tested build by SHA-256.
+The entry script `index-BtGQToVG.js` hashed to
+`1a304fffd0f0b7786ec081b04e9325f72e000c5f7ea7fca9acd95bf47e274af4`.
+The reader `readDocument-DO1nmplV.js` hashed to
+`44364cc07210e23b1db4ab1760994848df60724ce9c1a0fbf88bd289389c92d8`.
+
+The separate `npm audit --package-lock-only --fetch-retries=0` returned
+zero known vulnerabilities after a retry with registry access. Sandbox DNS
+blocked the first call. The lockfile did not change. An additional TypeScript
+check of the Playwright config and both browser test files passed using
+`--ignoreConfig --noEmit --target es2023 --module esnext --moduleResolution bundler --types node --skipLibCheck`.
+
+**Documentation.** Checked 228 local links and image references across 11
+Markdown files, including 81 heading anchors. All resolved. Matched the
+six npm scripts to the README and inspected all five screenshots against
+the UI labels and fictional data. `git diff --check` passed.
+
+**Accessibility and limits.** Keyboard, error focus, native locks, reload,
+sibling tabs, reduced motion and reflow checks passed. No axe violations on
+the tested paths. Both engines left the decorative arrow's contrast
+incomplete. Recalculation from the CSS gave 8.71 to 1 for the link on its
+sheet, 5.38 to 1 for muted text on sage and 8.80 to 1 for white on green.
+No new physical device, TalkBack, VoiceOver or non-Windows Chromium run.
+See the [owner report](#physical-phone-verification) and the
+[separate public asset checks](README.md#release-recheck).
+
 ## Document stage verification
 
 **December 12, 2026 · Local source `4f8d974`.** Windows, Node.js 26.14.0,

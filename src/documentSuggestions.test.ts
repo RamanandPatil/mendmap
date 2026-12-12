@@ -20,6 +20,20 @@ it('keeps identifiers verbatim and ignores ambiguous, unrecognized and sensitive
   ])
 })
 
+it('skips mixed billing and payment lines without losing clean fields or pairing across a gap', () => {
+  const suggestions = documentSuggestions([
+    'Seller: Fictional Market Payment details: SAMPLE',
+    'Product: Sample oven BILLING ADDRESS: SAMPLE',
+    'Brand: Sample Bill to: SAMPLE',
+    'Applies to: Motor',
+    'Warranty term: 1 year Card number: SAMPLE',
+    'Warranty term: 2 years',
+    'Model number: 008-CLEAN',
+  ].join('\n'))
+  expect(suggestions.map(row => row.value)).toEqual(['008-CLEAN', { scope: '', term: '2 years' }])
+  expect(JSON.stringify(suggestions)).not.toContain('SAMPLE')
+})
+
 it('keeps readable partial results and accepts only a clearly whole-item end date', () => {
   expect(documentSuggestions([
     'Model number: [illegible]', 'Seller: Sample outlet', 'Purchase date: 2028-02-30',

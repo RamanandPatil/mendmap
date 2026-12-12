@@ -5,6 +5,10 @@ belongs to one browser profile and origin. Loading the page and document
 reader requires static assets. Reading and writing household records requires
 no application server. [Product decisions](plan.md) · [Deployment](../README.md#deployment)
 
+This describes the working tree. The December 13 cancellation and import
+changes are local. See the [project review](project-review.md#findings-and-fixes)
+for how the public build differs.
+
 ## Screens and state
 
 [App.tsx](../src/App.tsx) owns the active household, current hash, loaded
@@ -32,6 +36,20 @@ after subscribing so a change between initial load and subscription is visible.
 A queued write can finish after navigation. Its completion refreshes only the
 originating household, and redirects only if the same screen visit is still
 active. This protects a new draft even when the user revisits the same hash.
+
+### Canceling a queued write
+
+An editor can reopen without a hash change. A visit check alone cannot
+protect a second repair draft on the same item. The repair editor and
+backup page each create an `AbortController` per submission. Their explicit
+Cancel actions abort a pending request. The repository passes the signal
+to Web Locks and checks it again before the synchronous read, validation
+and write. A canceled completion cannot close a new editor or redirect it.
+
+Canceling a preview requires no write. Once a write commits, cancellation
+cannot roll it back. Following another link does not cancel the operation.
+Item saves and archive actions still use the existing visit checks.
+Demo writes run synchronously against their separate in-memory map.
 
 ## Record model and rules
 
@@ -127,7 +145,11 @@ requires choosing the file again. There is no merge or automatic undo.
    copies PDF resources and OCR assets into `dist/document-assets/`.
    Hashed reader chunks and workers also ship under `dist/assets/`.
 4. [documentSuggestions](../src/documentSuggestions.ts) looks for recognized
-   colon-separated labels. It skips competing scalar values, validates dates
+   colon-separated labels. PDF and OCR output can put multiple columns on
+   one line. If a proposed value contains a recognized billing, payment or
+   card label, the parser skips that line before creating a field or review
+   excerpt. It keeps the original line positions so a skipped line cannot
+   join unrelated warranty rows. It skips competing scalar values, validates dates
    and requires an explicit whole-item label for an end date. Adjacent
    warranty scope and term lines can form a pair. A term can have a blank
    scope. At most ten distinct warranty suggestions are offered per read.
@@ -137,6 +159,8 @@ requires choosing the file again. There is no merge or automatic undo.
    focus to the file control. Only saving the item writes the approved
    draft. No source file, image, raw text or excerpt belongs to the schema.
 
+Label filtering cannot detect every private value, layout or OCR error.
+Review remains necessary. The change does not scan or edit saved records.
 Assets may load over the network. The app has no remote extraction,
 analytics or record sync. Contact links use saved destinations on user
 action. Storage and JSON exports have no app-level encryption.
@@ -151,5 +175,5 @@ action. Storage and JSON exports have no app-level encryption.
 | Missing reader asset, timeout, unreadable file or cancellation | Preserve the editable draft and allow manual entry. [Import tests](../tests/browser/document-import.e2e.ts) |
 
 See [how to run checks](../README.md#tests-and-checks) and the
-[dated verification record](evidence-pack/README.md#document) for tested
+[dated verification record](evidence-pack/test-matrix.md#december-13-recheck) for tested
 environments, known gaps and the distinction between emulation and handset use.

@@ -80,6 +80,16 @@ async function image(page: Page, format: 'jpeg' | 'png', lines: string[]) {
   return Buffer.from(url.split(',')[1], 'base64')
 }
 
+async function downloadedBackup(page: Page) {
+  await page.getByRole('link', { name: '← Dashboard' }).click()
+  await page.getByRole('link', { name: 'Household backup' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download JSON backup' }).click()
+  const chunks: Buffer[] = []
+  for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
+  return Buffer.concat(chunks).toString()
+}
+
 test('reviews a text PDF by keyboard, requires explicit replacement and saves only approved fields', async ({ page, context }) => {
   const requests: Array<{ url: string; method: string; data: string | null }> = []
   context.on('request', request => requests.push({ url: request.url(), method: request.method(), data: request.postData() }))
@@ -134,13 +144,32 @@ test('reviews a text PDF by keyboard, requires explicit replacement and saves on
     request.method !== 'GET' || request.data !== null || request.url.includes('0008-NEW'))).toEqual([])
   const raw = await page.evaluate(() => localStorage.getItem('mendmap.collection'))
   expect(raw).not.toMatch(/PRIVATE FIXTURE TOKEN|Unselected Brand|DO NOT STORE|007-OLD/)
-  await page.getByRole('link', { name: '← Dashboard' }).click()
-  await page.getByRole('link', { name: 'Household backup' }).click()
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download JSON backup' }).click()
-  const chunks: Buffer[] = []
-  for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
-  expect(Buffer.concat(chunks).toString()).toBe(raw)
+  expect(await downloadedBackup(page)).toBe(raw)
+})
+
+test('mixed payment and billing lines stay out of review, storage and backup', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Item name (required)').pressSequentially('Sample appliance')
+  await page.getByLabel('Seller').fill('Typed seller')
+  await page.getByLabel('Upload receipt').setInputFiles({
+    name: 'combined.pdf', mimeType: 'application/pdf', buffer: textPdf([
+      'Seller: Fictional Market Payment details: SAMPLE',
+      'Brand: Sample Billing address: SAMPLE',
+      'Model number: 008-CLEAN',
+    ]),
+  })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  await expect(dialog.getByLabel('Suggested model number')).toHaveValue('008-CLEAN')
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+  await expect(dialog).not.toContainText('SAMPLE')
+  await dialog.getByRole('checkbox', { name: 'Use model number' }).check()
+  await dialog.getByRole('button', { name: 'Apply selected details' }).click()
+  await expect(page.getByLabel('Seller')).toHaveValue('Typed seller')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText('008-CLEAN')).toBeVisible()
+  const raw = await page.evaluate(() => localStorage.getItem('mendmap.collection')!)
+  expect(raw).not.toContain('SAMPLE')
+  expect(await downloadedBackup(page)).toBe(raw)
 })
 
 test('JPEG, PNG and scanned PDF use bundled OCR assets and preserve manual and component data', async ({ page, context }) => {

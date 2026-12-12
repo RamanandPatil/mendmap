@@ -3,10 +3,36 @@
 This pack records the real project lifecycle. Add evidence as each stage happens;
 do not reconstruct or invent it later.
 
-**December 12, 2026.** [MendMap version 3](https://mendmap.boxypaper32.chatgpt.site)
-is public. [Ship](#ship) records the published source, clean build and live
-checks. [Document](#document) covers the guides and screenshots.
-[Automate](#automate) records local checks and both GitHub Actions runs.
+**December 13, 2026.** [Eight-stage review](../project-review.md) ·
+[Local verification](test-matrix.md#december-13-recheck) ·
+[Release recheck](#release-recheck) · [Future roadmap](../roadmap.md)
+
+The interview and mobile report describe individual experiences. Demo items,
+documents and test households are fictional. Recorded test outcomes come from
+the stated builds. Future work is listed separately from verified results.
+
+## Release recheck
+
+**December 13, 2026 · Read-only checks.** GitHub main at
+[`e49ff96`](https://github.com/RamanandPatil/mendmap/commit/e49ff965e93bf41a7795f38cd02e083dd1b3bda2)
+includes the merge of PR #2. Compared with the version 3 release inputs at
+`9c59900`, only the workflow and three Markdown files changed. The
+[main push](https://github.com/RamanandPatil/mendmap/actions/runs/49007470444)
+passed every job step, including **Prepare ChatGPT Sites release instructions**.
+This resolves the pending hosted step in the December 12 [Automate entry](#automate).
+That run predates the three local fixes.
+
+| Target | Observed |
+| --- | --- |
+| [Public site](https://mendmap.boxypaper32.chatgpt.site) | Sites lists public access. Version 3, source `952da3f3da17c4e6aa9c7e35cf2b75417ecc89b2`, has a successful deployment. HTTP 200. The HTML referenced `index-DsFy-5xn.js` and `index-BVqDyS5Y.css`. |
+| Saved version 4 | Source `8dbff7d610b1a17351e533f959faa42e76469f57`. No deployment ID. Versions 3 and 4 report the same archive hash, `sha256:e48fec3057e43e9b5b47f004896833a3ba41df87e441b7ee67783a968ca0e81d`. |
+| Public files before edits | SHA-256 matched the original local build for all eight files under `assets/`, six under `document-assets/ocr/` and OpenJPEG WASM. Sandbox DNS initially blocked the check. A permitted retry with a corrected PowerShell variable completed the comparison. |
+| Local working tree | [Three reproduced defects and fixes](../project-review.md#findings-and-fixes). The [new bundle](test-matrix.md#december-13-recheck) has a different entry script and reader. No push, Sites sync, version save, deployment, or workflow change in this review. |
+
+The public check covered hosting metadata and assets. The last live
+interactive walkthrough remains the [December 12 Ship run](#ship).
+Today's browser cases ran on loopback. No handset or screen reader was
+used in this recheck.
 
 ## Hosted release · 2026-12-11
 
@@ -190,6 +216,11 @@ passed all 56. [Latest verification](test-matrix.md#webkit-regression-verificati
 
 ## Review
 
+**December 13.** The [project review](../project-review.md) covers the full
+checkout at `e49ff96` and the owner-approved local fixes. See the
+[test matrix](test-matrix.md#december-13-recheck) for failures before the
+changes and results on the rebuilt candidate.
+
 On December 11, Codex reviewed the app and tests against `0da4476`. The owner
 reported completing TalkBack and mobile feature testing on the public site and
 requested a PR for the fixes. The review report lists findings by severity,
@@ -198,6 +229,12 @@ identified Codex as GPT-6-based. The exact variant and reasoning effort were
 not recorded. [Review report](../review.md) · [Draft PR #1](https://github.com/RamanandPatil/mendmap/pull/1)
 
 ## Document
+
+**December 13.** The [README](../../README.md#why-mendmap) explains the
+product name through the workflow. The [plan](../plan.md#delivery-against-the-plan)
+separates delivered milestones from remaining validation. The [roadmap](../roadmap.md)
+records proposed changes and acceptance criteria. Rechecked all five existing
+screenshots against UI labels and fictional data. No new screenshots were taken.
 
 ### 2026-12-12 · Current checkout and deployment guide
 
@@ -339,6 +376,9 @@ The session identified GPT-6-based Codex. The exact variant and reasoning
 effort were unavailable.
 
 ## Automate
+
+The [December 13 recheck](#release-recheck) adds the hosted main result to
+the branch and PR evidence below.
 
 ### 2026-12-12 · GitHub Actions checks
 
