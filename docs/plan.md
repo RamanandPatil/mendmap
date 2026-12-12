@@ -1,5 +1,19 @@
 # MendMap plan
 
+This is the approved December 9 baseline. The four weeks below describe
+the original sequence. The [project review](project-review.md) assesses
+delivery on December 13. The [roadmap](roadmap.md) lists proposals separately
+so a new idea cannot silently become an approved requirement.
+
+## Delivery against the plan
+
+| Target | Delivered | Evidence still needed |
+| --- | --- | --- |
+| Week 1 | Name-only Add, manual Edit, archive, contact-first summary and local warranty dates | Observe a household member prepare a call without prompting. |
+| Week 2 | Scoped terms, repair history, temporary comparison and validated backup replacement | Repeat the locally verified [cancellation checks](project-review.md#release-decision) on the next published build. |
+| Week 3 | Optional local text PDF and image reading with editable, unchecked suggestions | Record handset OCR time, accuracy and cancellation on the candidate build. |
+| Week 4 | Keyboard and reflow tests, accessibility scans, release guides and a public build | Repeat [TalkBack recovery](review.md#remaining-risks) on the release under review. |
+
 ## Problem and working audience
 
 **MVP goal.** A household member can prepare a service call from one
@@ -15,11 +29,9 @@ or by installation, while the technician could explain the machine. This
 one account sets the design priority. Actual uptake and time saved remain
 open questions. [Approved problem brief](problem-brief.md)
 
-**Starting point.** Week 1 already supplies manual Add/Edit, a dashboard,
-and an item summary. The proposed refinement pairs each warranty duration
-with its scope. The remaining release consists of one repair timeline per
-item, one upfront-cost comparison, JSON backup/restore, and optional
-on-device document assistance. [Week 1 evidence](evidence-pack/README.md#build) · [Architecture and data model](architecture.md)
+**Starting point.** Week 1 supplied manual Add/Edit, a dashboard and an
+item summary. Later milestones added the remaining workflows below.
+[Week 1 evidence](evidence-pack/README.md#build) · [Architecture and data model](architecture.md)
 
 ## First MVP workflow
 
@@ -38,7 +50,7 @@ on-device document assistance. [Week 1 evidence](evidence-pack/README.md#build) 
 5. When quoted a price, open the calculator, enter the repair quote and
    replacement price in the same currency, and read the difference alongside
    the inputs. Close it to return to the item.
-6. From the dashboard, open Backup. Download a JSON copy. To restore,
+6. From the dashboard, open **Household backup**. Download a JSON copy. To restore,
    choose a MendMap backup, review the incoming item and repair counts,
    then confirm replacement or cancel. Keep document selection on the item
    form so a receipt cannot be mistaken for a household backup.
@@ -100,7 +112,7 @@ they choose what to share and submit. MendMap sends no item details itself.
    If a file is unsupported, encrypted, or unreadable, explain the issue and
    keep manual entry available.
 
-## Remaining MVP scope
+## MVP scope
 
 - Show household items and upcoming recorded warranty end dates on the dashboard.
 - Keep repair history and the repair-versus-replace calculator in scope.
@@ -207,8 +219,7 @@ require separate approval.
 
 ## Next validation step
 
-Walk through Add item and Log repair with a fictional washing machine,
-receipt, and warranty. Check which suggested fields the person can verify
-at purchase and which become known during the support call. Before relying
-on extraction, check its accuracy and runtime with fictional text and scan
-fixtures on a mobile device.
+Run the [fictional call exercise](problem-brief.md#how-we-will-judge-usefulness)
+before showing the demo. Record which fields the person can verify at purchase
+and which become known during the call. Separately measure mobile extraction
+and recovery with [fictional files](evidence-pack/test-matrix.md#physical-phone-verification).

@@ -1,19 +1,44 @@
 # MendMap
 
-MendMap is a local-first household repair and warranty tracker.
+MendMap helps you prepare a household repair request, even if all you know
+today is the item's name. Your records stay in this browser.
+
+[Open MendMap](https://mendmap.boxypaper32.chatgpt.site) ·
+[Run locally](#local-setup) · [Eight-stage review](docs/project-review.md) ·
+[Future roadmap](docs/roadmap.md)
+
+## Why MendMap?
+
+**Mend** is the goal of getting a broken item working again. **Map** describes
+the connections you need to make before a call. Which number reaches support?
+Which model is in the house? Which part does that ten-year warranty cover?
+MendMap puts those answers and the repair history on one item page.
 
 When a washing machine breaks, the model might be on a sticker, the purchase
 date in a message and the support number on a receipt. Even a ten-year
-warranty might cover only the motor. MendMap keeps those details together
-so you can prepare a service call, even if you only know the item's name today.
+warranty might cover only the motor. [One reported repair](docs/problem-brief.md#recorded-evidence)
+informed this design. The provider decides whether the fault qualifies.
 
-[Open MendMap on ChatGPT Sites](https://mendmap.boxypaper32.chatgpt.site) ·
-[Run locally](#local-setup) · [Release checks](docs/evidence-pack/README.md#ship)
+## Try a fictional repair
 
 Choose **Explore fictional demo** and open **Laundry washer**. Find model
-`007-FW` and compare the motor's ten years with the control board's one year.
-**Exit demo** or reload to discard demo edits. The December 12 public
-release (Sites version 3) includes the [review fixes](docs/review.md).
+`007-FW`. For a control-board fault, read the one-year term beside
+**Control board**. The ten-year term belongs to **Motor only**. The sample
+contacts are placeholders. **Exit demo** or reload to discard demo edits.
+
+The ten sample items, six repairs, receipt, screenshots and prices below
+are fictional. Saving outside the demo writes to your browser. A downloaded
+demo backup stays on your device after exit. Restoring it outside demo mode
+replaces your saved household if you confirm.
+
+**Release status, December 13, 2026.** Sites version 3 is public. Version 4
+is saved with the same archive hash and has no recorded deployment.
+The local fixes have **not been published**. On the public site, **Cancel**
+can leave a submitted repair save or household replacement in the queue.
+Wait for the result before opening another draft. Check every receipt value
+for unrelated billing or payment text.
+[Release evidence](docs/evidence-pack/README.md#release-recheck) ·
+[Review findings](docs/project-review.md#release-decision)
 
 ## Prepare a repair request
 
@@ -38,6 +63,10 @@ list while keeping its history. Open **Archived items** and choose **Return
 to collection** to bring it back. The **Upcoming repairs** panel is specific
 to the fictional demo. In your household, check service dates on each timeline.
 
+In the local build, **Cancel** withdraws a repair save or backup replacement
+while it is still waiting for the browser lock. A completed write has no
+undo. Following a different link can leave a submitted write pending.
+
 ## Screenshots
 
 These screenshots use fictional records from the local production build.
@@ -54,9 +83,11 @@ Open either image for a larger view. Demo dates change with the local day.
 ## Fill gaps from a receipt or warranty
 
 On **Add item** or **Edit item**, choose **Upload receipt** or **Upload warranty**
-below the manual form. Check the source text, correct suggestions and select
-only the fields you want. **Apply selected details** updates the draft.
-**Save item** commits it. Canceling import keeps the existing draft.
+below the manual form. The local build skips suggestions that contain
+recognized billing or payment labels. It can miss unfamiliar wording.
+Check each value against the source, correct it and select only the fields
+you want. **Apply selected details** updates the draft. **Save item** commits
+it. Canceling import keeps the existing draft.
 
 Try the [fictional receipt](tests/browser/fixtures/fictional-phone-receipt.png)
 after typing model `009-KEEP`. Check **Use seller** and leave **Replace current
@@ -96,7 +127,9 @@ calculator clears its inputs.
 - To move devices or sites, download from the old address first. At the
   destination, back up any existing household, then use **Choose backup file**
   and compare counts. **Replace household** overwrites all items and repairs.
-  An empty backup clears them. **Cancel** leaves the current household intact.
+  An empty backup clears them. Use **Cancel** before confirming to leave
+  the household intact. Once you confirm, wait for the result. Leaving the
+  screen cannot undo a submitted replacement.
 
 ## Local setup
 
@@ -155,8 +188,8 @@ doesn't retain checkout credentials. After a successful build on a push to
 `main`, CI checks the HTML entry point and selected PDF and OCR assets, then
 links the tested commit to the [ChatGPT Sites publishing steps](docs/deployment.md#publish-to-chatgpt-sites)
 in the run summary. Playwright and publication remain separate release steps.
-See the [Automate evidence](docs/evidence-pack/README.md#automate) for local
-results and the status of hosted verification.
+The [hosted main run](https://github.com/RamanandPatil/mendmap/actions/runs/49007470444)
+also passed the release-instructions step. [CI evidence](docs/evidence-pack/README.md#automate)
 
 ## Deployment
 

@@ -1,5 +1,18 @@
 # MendMap problem brief
 
+## Why this problem
+
+“Ten years” sounds useful until support asks which part failed. Someone
+preparing the call needs to connect the part to a term, locate a contact
+and read out the right identifiers. That is the [idea behind MendMap](../README.md#why-mendmap).
+The smallest useful starting point is a name the household will recognize.
+
+The evidence below comes from one person's recollection. The demo washer,
+receipt and [usability exercise](#how-we-will-judge-usefulness) are fictional.
+The exercise deliberately leaves the whole-item end date blank. The demo
+washer has a date so that it also appears in the dashboard's upcoming list.
+Use a new fictional item for the exercise.
+
 ## Target user and problem
 
 The working target user is the household member who takes responsibility for getting a broken item serviced. Look for people who personally arranged or attempted a recent repair, including someone whose request was easy or who stopped before contacting support.
@@ -24,7 +37,10 @@ The participant also wanted model and serial numbers, the purchase date, and sup
 - A saved support route, model, and purchase details cover enough of the next conversation to be useful. Compare the fields actually requested across incidents. Leave room for a provider to ask for something else.
 - Seeing each term beside the parts it covers helps someone identify the relevant term and decide what to check with support. The provider confirms whether a particular repair qualifies.
 
-Repair history and the repair-versus-replace calculator remain in the MVP plan. The reported incident leaves open whether either would have changed the person's next step. [MVP scope and field choices](plan.md)
+Repair history and cost comparison are implemented. The reported incident
+leaves open whether either would have changed the person's next step.
+Before expanding them, ask for a case where a prior outcome or a quote
+changed someone's decision. [Research priorities](roadmap.md#questions-to-test)
 
 ## Short interview guide
 
