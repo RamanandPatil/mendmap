@@ -130,7 +130,21 @@ test('restore differences page through items and show linked repair losses witho
   expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(serializeRecord(sample))
 })
 
-test('verification in the demo uses only the fictional household', async ({ page }) => {
+test('a linked repair ID conflict blocks item recovery and leaves the original household intact', async ({ page }) => {
+  await setup(page)
+  const incoming = { ...sample, items: [{ ...sample.items[0], id: 'second' }],
+    repairs: [{ ...sample.repairs[0], itemId: 'second' }] }
+  await page.getByLabel('Choose backup file').setInputFiles(file(incoming))
+  await page.getByRole('button', { name: 'View differences' }).click()
+  await page.getByRole('button', { name: /Item · Added.*Sample mixer/ }).click()
+  await expect(page.getByRole('alert')).toContainText('already in use')
+  await expect(page.getByRole('button', { name: 'Recover this item' })).toHaveCount(0)
+  await page.getByRole('button', { name: /Repair · Changed.*Worn gear/ }).click()
+  await expect(page.getByRole('button', { name: 'Recover this item' })).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(serializeRecord(sample))
+})
+
+test('verification and recovery in the demo use only the fictional household', async ({ page }) => {
   await setup(page)
   await page.getByRole('link', { name: /Dashboard/ }).click()
   await page.getByRole('button', { name: 'Explore fictional demo' }).click()
@@ -141,6 +155,17 @@ test('verification in the demo uses only the fictional household', async ({ page
   await dialog.getByLabel('Choose file to verify').setInputFiles(file(sample))
   await expect(dialog.getByRole('status')).toHaveText('Valid but different')
   await expect(dialog.getByRole('row', { name: 'Only in household 10 6' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'View differences' }).click()
+  await dialog.getByRole('button', { name: /Item · Only in file.*Sample mixer/ }).click()
+  await expect(dialog.getByRole('button', { name: 'Recover this item' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await page.getByLabel('Choose backup file').setInputFiles(file(sample))
+  await page.getByRole('button', { name: 'View differences' }).click()
+  await page.getByRole('button', { name: /Item · Added.*Sample mixer/ }).click()
+  await page.getByRole('button', { name: 'Recover this item' }).click()
+  await page.getByRole('button', { name: 'Confirm recovery' }).click()
+  await expect(page.getByText('Item recovered with all linked repairs.')).toBeVisible()
+  await page.getByRole('button', { name: 'Exit demo' }).click()
   expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(serializeRecord(sample))
 })
 

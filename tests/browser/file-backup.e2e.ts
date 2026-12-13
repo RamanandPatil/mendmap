@@ -55,6 +55,22 @@ async function link(page: Page) {
   await expect(page.getByText('sample.json', { exact: false })).toBeVisible()
 }
 
+test('confirmed item recovery updates the connected file with the combined household', async ({ page, browserName }) => {
+  await setup(page, browserName)
+  await link(page)
+  const item = { ...sample.items[0], id: 'second', model: '008' }
+  await page.getByLabel('Choose backup file').setInputFiles({
+    name: 'older.json', mimeType: 'application/json', buffer: Buffer.from(serializeRecord({ ...sample, items: [item] })),
+  })
+  await page.getByRole('button', { name: 'View differences' }).click()
+  await page.getByRole('button', { name: /Item · Added.*Sample oven/ }).click()
+  await page.getByRole('button', { name: 'Recover this item' }).click()
+  await expect(page.getByRole('dialog')).toContainText('0 linked repairs')
+  expect(await contents(page)).toBe(serializeRecord(sample))
+  await page.getByRole('button', { name: 'Confirm recovery' }).click()
+  await expect.poll(() => contents(page)).toBe(serializeRecord({ ...sample, items: [...sample.items, item] }))
+})
+
 test('automatic file backup survives reload, sibling saves and demo isolation', async ({ page, context, browserName }) => {
   await setup(page, browserName)
   await page.evaluate(() => sessionStorage.setItem('permission', 'prompt'))

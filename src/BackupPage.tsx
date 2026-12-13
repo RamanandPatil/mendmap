@@ -1,11 +1,12 @@
 import Link from './Link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
 import { HouseholdReadError, readCollection, restoreCollection, StalePreviewError } from './repository'
 import FileBackupPanel from './FileBackupPanel'
 import VerifyBackup from './VerifyBackup'
 import BackupComparison from './BackupComparison'
+import RecoverItem from './RecoverItem'
 import BackupHistoryPanel from './BackupHistoryPanel'
 import { historyEnabled, readSnapshot, SnapshotUnavailable, snapshotTime, type Snapshot } from './backupHistory'
 import type { useFileBackup } from './useFileBackup'
@@ -21,20 +22,24 @@ type Preview = {
   snapshot?: Snapshot; history: boolean
 }
 
-function RestoreChanges({ current, incoming, changes: { counts, records } }: Preview) {
+function RestoreChanges({ current, incoming, changes: { counts, records }, recovery }: Preview & {
+  recovery: (itemId: string) => ReactNode
+}) {
   const before = current.items.filter(item => item.archived).length
   const after = incoming.items.filter(item => item.archived).length
   return <>
-    <BackupComparison {...counts} records={records} />
+    {counts.items.added > 0 && <p className="hint">To keep your current records, choose <strong>View differences</strong> and
+      open an added item to recover it with its linked repairs.</p>}
+    <BackupComparison {...counts} records={records} recovery={recovery} />
     <p className="hint">Records match by ID, even if their names change. Item counts include archived items
       {' '}({before} now, {after} after replacement).</p>
     {counts.items.removed + counts.repairs.removed > 0 && incoming.items.length > 0 &&
-      <p className="error"><strong>Removed records will be lost.</strong> Download a separate copy first to keep them.</p>}
+      <p className="error">If you replace the household, <strong>records marked Removed will be lost.</strong> Download a separate copy first.</p>}
   </>
 }
 
 export default function Backup({ storage, onRestore, fileBackup }: {
-  storage?: Storage; onRestore: () => void; fileBackup: ReturnType<typeof useFileBackup>
+  storage?: Storage; onRestore: (itemId?: string) => void; fileBackup: ReturnType<typeof useFileBackup>
 }) {
   const [preview, setPreview] = useState<Preview>()
   const [error, setError] = useState('')
@@ -76,6 +81,12 @@ export default function Backup({ storage, onRestore, fileBackup }: {
       setStatus('')
     }
   }
+  function invalidate(message: string) {
+    setPreview(undefined)
+    setChooseAgain(true)
+    setError(message)
+    setStatus('')
+  }
   async function confirm() {
     if (!preview) return
     const request = new AbortController()
@@ -93,8 +104,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         return
       }
       if (cause instanceof StalePreviewError || cause instanceof SnapshotUnavailable) {
-        setPreview(undefined)
-        setChooseAgain(true)
+        return invalidate(cause.message)
       }
       setError(cause instanceof Error ? cause.message : 'Could not restore backup.')
       setStatus('')
@@ -118,7 +128,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         </div>
       </section>
       <section className="sheet"><h2>Restore a backup</h2>
-        <p className="hint">Select a MendMap JSON file from this device. Review the changes before replacing this household.</p>
+        <p className="hint">Select a MendMap JSON file from this device to recover a missing item or review a full replacement.</p>
         <label>Choose backup file<input ref={chooser} type="file" accept=".json,application/json" disabled={Boolean(pending)}
           aria-describedby={chooseAgain && error ? 'backup-error' : undefined}
           onChange={event => void select(event.target.files?.[0])} /></label>
@@ -126,8 +136,10 @@ export default function Backup({ storage, onRestore, fileBackup }: {
           {preview.snapshot && <p className="hint">Snapshot from {snapshotTime(preview.snapshot)}</p>}
           <dl><div><dt>Current household</dt><dd>{counts(preview.current)}</dd></div>
             <div><dt>Incoming backup</dt><dd>{counts(preview.incoming)}</dd></div></dl>
-          <RestoreChanges {...preview} />
-          <p>Confirming replaces all current items and repairs with the incoming records.</p>
+          <RestoreChanges {...preview} recovery={itemId => <RecoverItem itemId={itemId} current={preview.current}
+            incoming={preview.incoming} history={preview.history} snapshotId={preview.snapshot?.id} storage={storage}
+            disabled={Boolean(pending)} invalidate={invalidate} onRestore={onRestore} />} />
+          <p>Choose <strong>Replace household</strong> only if you want to overwrite all current items and repairs.</p>
           {preview.history && <p className="notice">A recovery snapshot of the current household must be saved before replacement.</p>}
           {!storage && <p>Any connected backup file will also be updated. Disconnect it first to keep its contents.</p>}
           {!preview.incoming.items.length && <p><strong>This backup will empty the household.</strong></p>}
