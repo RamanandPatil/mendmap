@@ -147,6 +147,60 @@ test('reviews a text PDF by keyboard, requires explicit replacement and saves on
   expect(await downloadedBackup(page)).toBe(raw)
 })
 
+test('mixed warranty review keeps edits together and blocks selected blank terms before applying anything', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Item name (required)').fill('Sample washer')
+  const model = page.getByLabel('Model number', { exact: true })
+  await model.fill('0007-KEPT')
+  const upload = page.getByLabel('Upload warranty')
+  await upload.setInputFiles({ name: 'components.pdf', mimeType: 'application/pdf', buffer: textPdf([
+    'Model: 0099-UNSELECTED', 'Seller: Sample outlet',
+    'Applies to: Motor', 'Warranty term: 10 years',
+    'Applies to: Control board', 'Warranty term: 3 years',
+    'Applies to: Drum', 'Warranty term: 5 years',
+  ]) })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  await expect(dialog.getByRole('group', { name: 'Component warranty 1' })).toContainText('Motor')
+  await expect(dialog.getByRole('group', { name: 'Component warranty 2' })).toContainText('Control board')
+  await expect(dialog.getByRole('group', { name: 'Component warranty 3' })).toContainText('Drum')
+  await dialog.getByLabel('Use seller').check()
+  await dialog.getByLabel('Use warranty term 1').check()
+  await dialog.getByLabel('Suggested scope 2').fill('Main board')
+  const term = dialog.getByLabel('Suggested warranty term 2')
+  await term.fill('   ')
+  await page.keyboard.press('Tab')
+  const select = dialog.getByRole('checkbox', { name: 'Use warranty term 2' })
+  await expect(select).toBeFocused()
+  await page.keyboard.press('Space')
+  const submit = dialog.getByRole('button', { name: 'Apply selected details' })
+  await submit.press('Enter')
+  await expect(term).toBeFocused()
+  await expect(term).toHaveAccessibleDescription('Enter warranty term 2 or deselect it.')
+  await expect(select).toBeChecked()
+  await expect(dialog.getByLabel('Suggested scope 2')).toHaveValue('Main board')
+  await expect(page.getByLabel('Seller', { exact: true })).toHaveValue('')
+  await expect(model).toHaveValue('0007-KEPT')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+  await page.keyboard.type('4 years')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await submit.press('Enter')
+  await expect(upload).toBeFocused()
+  await expect(page.getByLabel('Seller', { exact: true })).toHaveValue('Sample outlet')
+  await expect(model).toHaveValue('0007-KEPT')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText('Unknown', { exact: true })).toBeVisible()
+  const raw = await downloadedBackup(page)
+  expect(JSON.parse(raw).items[0].warranties).toEqual([
+    { scope: 'Motor', term: '10 years' }, { scope: 'Main board', term: '4 years' },
+  ])
+  expect(raw).not.toMatch(/0099-UNSELECTED|Control board|Drum|5 years|Applies to:/)
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(raw)
+})
+
 test('warranty length limit preserves a reviewed edit for correction without clipping it', async ({ page }) => {
   await page.goto('/#add')
   await page.getByLabel('Item name (required)').fill('Sample washer')
@@ -155,8 +209,8 @@ test('warranty length limit preserves a reviewed edit for correction without cli
   })
   const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
   const long = 'x'.repeat(8193)
-  await dialog.getByLabel('Suggested warranty term').fill(long)
-  await dialog.getByRole('checkbox', { name: 'Use component warranty term' }).check()
+  await dialog.getByLabel('Suggested warranty term 1').fill(long)
+  await dialog.getByRole('checkbox', { name: 'Use warranty term 1' }).check()
   await dialog.getByRole('button', { name: 'Apply selected details' }).click()
   const save = page.getByRole('button', { name: 'Save item' })
   await save.click()
@@ -239,7 +293,7 @@ test('JPEG, PNG and scanned PDF use bundled OCR assets and preserve manual and c
   const cases = [
     { name: 'sample.jpg', mimeType: 'image/jpeg', buffer: jpeg, choice: 'Use seller', label: 'Upload receipt' },
     { name: 'sample.png', mimeType: 'image/png', buffer: png, choice: 'Use brand', label: 'Upload receipt' },
-    { name: 'scan.pdf', mimeType: 'application/pdf', buffer: scannedPdf, choice: 'Use component warranty term', label: 'Upload warranty' },
+    { name: 'scan.pdf', mimeType: 'application/pdf', buffer: scannedPdf, choice: 'Use warranty term 1', label: 'Upload warranty' },
   ]
   for (const { label, choice, ...file } of cases) {
     const start = Date.now()
