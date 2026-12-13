@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { BackupReadError, compareBackup, downloadBackup, inspectBackup, verifyBackup } from './backup'
+import { describeRecords } from './backupDetails'
 import { emptyCollection, maxBytes, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields } from './items'
 import { repairFields } from './repairs'
@@ -143,11 +144,11 @@ it('matches IDs independently of names, record order and key order, including ol
     repairs: [current.repairs[1], Object.fromEntries(Object.entries(repair).reverse())],
   }))
   const identical = { added: 0, changed: 0, removed: 0, unchanged: 2 }
-  expect(compareBackup(current, incoming)).toEqual({ items: identical, repairs: identical })
+  expect(compareBackup(current, incoming).counts).toEqual({ items: identical, repairs: identical })
   incoming.items[0].id = 'other'
   incoming.repairs[0].id = 'other-repair'
   incoming.repairs[1].itemId = 'other'
-  expect(compareBackup(current, incoming)).toEqual({
+  expect(compareBackup(current, incoming).counts).toEqual({
     items: { added: 1, changed: 0, removed: 1, unchanged: 1 },
     repairs: { added: 1, changed: 1, removed: 1, unchanged: 0 },
   })
@@ -159,11 +160,50 @@ it('counts only records with changed fields, including archive status, serials a
     { warranties: [{ scope: 'Heating element', term: '1 year' }] }, { warranties: [] }]) {
     const incoming = fixture()
     Object.assign(incoming.items[0], change)
-    expect(compareBackup(current, incoming)).toEqual({
+    expect(compareBackup(current, incoming).counts).toEqual({
       items: { added: 0, changed: 1, removed: 0, unchanged: 0 },
       repairs: { added: 0, changed: 0, removed: 0, unchanged: 1 },
     })
   }
+})
+
+it('compares only changed item fields and keeps each component scope with its term', () => {
+  const current = fixture()
+  const incoming = fixture()
+  Object.assign(incoming.items[0], {
+    archived: false, serial: '0007-A/03', phone: '',
+    warranties: [{ scope: 'Heating element', term: '3 years' }, { scope: 'Timer', term: '' }],
+  })
+  const rows = describeRecords(compareBackup(current, incoming).records)
+  expect(rows[0].fields()).toEqual([
+    { label: 'Serial number', current: '0007-A/02', incoming: '0007-A/03' },
+    { label: 'Support phone', current: '+1 202 555 0100', incoming: '' },
+    { label: 'Archive status', current: 'Archived', incoming: 'Active' },
+    { label: 'Warranty 1 scope', current: 'Heating element', incoming: 'Heating element' },
+    { label: 'Warranty 1 term', current: '2 years', incoming: '3 years' },
+    { label: 'Warranty 2 scope', current: undefined, incoming: 'Timer' },
+    { label: 'Warranty 2 term', current: undefined, incoming: '' },
+  ])
+  expect(rows[1].status).toBe('unchanged')
+})
+
+it('identifies moved repairs even when both parents share a name and shows each cost with its currency', () => {
+  const current = fixture()
+  const incoming = fixture()
+  incoming.items[0].id = 'other'
+  Object.assign(incoming.repairs[0], { itemId: 'other', currency: 'INR', cost: '1250', serviceDate: '' })
+  const rows = describeRecords(compareBackup(current, incoming).records)
+  expect(rows.map(row => [row.id, row.status])).toEqual([['other', 'added'], ['oven', 'removed'], ['first', 'changed']])
+  expect(rows[1].context).toBe('1 linked repair')
+  expect(rows[2].fields()).toEqual([
+    { label: 'Linked item', current: 'Fictional oven (oven)', incoming: 'Fictional oven (other)' },
+    { label: 'Service date', current: '2026-12-02', incoming: '' },
+    { label: 'Actual cost', current: 'USD 0.00', incoming: 'INR 1250' },
+  ])
+  current.repairs[0].cost = incoming.repairs[0].cost = ''
+  expect(describeRecords(compareBackup(current, incoming).records)[2].fields()).toContainEqual({
+    label: 'Cost currency', current: 'USD', incoming: 'INR',
+  })
 })
 
 it('warns about losses despite equal totals and clears the preview on an invalid second file', async () => {
@@ -182,8 +222,14 @@ it('warns about losses despite equal totals and clears the preview on an invalid
   expect(screen.getByRole('row', { name: 'Changed 1 0' })).toBeTruthy()
   expect(screen.getByRole('row', { name: 'Removed 0 1' })).toBeTruthy()
   expect(screen.getByRole('row', { name: 'Added 0 1' })).toBeTruthy()
+  expect(screen.queryByText('Fictional oven')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'View differences' }))
+  await user.click(screen.getByRole('button', { name: /Item · Changed.*Fictional oven/ }))
+  expect(screen.getByRole('row', { name: 'Archive status Archived Active' })).toBeTruthy()
+  expect(screen.queryByText('0007-A/02')).toBeNull()
   await user.upload(choose, file({ ...incoming, items: [] }))
   expect((await screen.findByRole('alert')).textContent).toContain('missing item')
+  expect(screen.queryByText('Fictional oven')).toBeNull()
   expect((choose as HTMLInputElement).files?.length).toBe(0)
   expect(document.activeElement).toBe(choose)
   expect(screen.queryByRole('table')).toBeNull()

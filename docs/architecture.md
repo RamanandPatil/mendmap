@@ -226,7 +226,8 @@ same kind. It counts additions, changes, removals and unchanged records
 separately for items and repairs. The comparison ignores JSON key order
 and the order of records. It preserves warranty row order, compares
 archive status and detects changes to a repair's parent ID. The preview
-holds counts in memory and never writes either snapshot.
+keeps the counts and paired records in memory and never writes either
+snapshot.
 
 Cancel returns home. Only explicit confirmation replaces both arrays
 after the stricter locked snapshot check. A stale preview clears the
@@ -240,8 +241,8 @@ no merge or automatic undo.
 file input. It shares the restore file reader, decoder, ID comparison and
 [comparison table](../src/BackupComparison.tsx). The reader retains the
 original validated version number for display before comparing normalized
-records. The dialog keeps only counts and status in React state. A match
-requires zero additions, removals and changes for both record types.
+records. A match requires zero additions, removals and changes for both
+record types. Only differing comparisons retain record pairs for review.
 File access, validation and household read failures have distinct messages.
 
 Verification reads the active household after decoding the file. A newer
@@ -250,6 +251,23 @@ storage events invalidate a displayed comparison outside the demo. The
 dialog never sets the restore preview, writes storage, creates a snapshot
 or connects a file. Closing it discards the result and returns focus to
 the trigger.
+
+### Detailed comparison
+
+The same ID matching pass produces the counts and pairs for verification,
+file restore and snapshot restore. Items and repairs are matched separately.
+[BackupComparison](../src/BackupComparison.tsx) starts collapsed. Opening
+the list builds [record descriptions](../src/backupDetails.ts) and indexes
+repair parents on each side. It renders ten rows per page. Only the
+expanded record produces a table of field values. Collapsing the list
+discards the filter, page and expanded record.
+
+The changed-field table compares stored strings, preserving leading
+zeroes. It keeps each warranty scope with its term by row position because
+warranty rows have no IDs. Repair costs retain their own currency, and
+a moved repair shows both parent IDs even if the names are identical.
+Values are rendered as plain text. This adds no persistence, telemetry,
+format changes or partial restore path.
 
 ### Backup history
 

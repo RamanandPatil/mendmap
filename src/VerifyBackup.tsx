@@ -86,7 +86,7 @@ function VerificationDialog({ storage, close }: { storage?: Storage; close: () =
       <input type="file" ref={chooser} accept=".json,application/json" aria-invalid={error ? true : undefined}
         aria-describedby={error ? 'verify-error' : undefined} onChange={event => void select(event.target.files?.[0])} />
     </label>
-    <p className="notice" role="status">{status}</p>
+    <p className="notice" role="status" aria-label="Verification result">{status}</p>
     {error && <p className="error" id="verify-error" role="alert">{error}</p>}
     {result && <>
       <dl>
@@ -98,7 +98,7 @@ function VerificationDialog({ storage, close }: { storage?: Storage; close: () =
       {'problem' in result ? <p className="error">{result.problem}</p> : result.matches
         ? <p className="hint">All saved items and repairs match this file at the time of this check.</p>
         : <>
-          <BackupComparison {...result.changes} verifying />
+          <BackupComparison {...result.changes} records={result.records} verifying />
           <p className="hint">Records match by ID. Differences alone cannot tell you which copy is newer.</p>
         </>}
     </>}

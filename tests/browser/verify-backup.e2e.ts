@@ -45,10 +45,19 @@ test('verification checks an exported file, detects equal-sized differences and 
   await expect(dialog.getByRole('status')).toHaveText('Valid but different')
   await expect(dialog.getByRole('row', { name: 'Different 1 0' })).toBeVisible()
   await expect(dialog.getByRole('row', { name: 'Identical 0 1' })).toBeVisible()
+  await expect(dialog.getByText('Sample mixer')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'View differences' }).press('Enter')
+  await expect(dialog.getByText('002')).toHaveCount(0)
+  await dialog.getByRole('button', { name: /Item · Different.*Sample mixer/ }).press('Enter')
+  await expect(dialog.getByRole('row', { name: 'Serial number 002 003' })).toBeVisible()
+  await expect(dialog.getByText('Item name')).toHaveCount(0)
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(audit.violations.map(rule => rule.id)).toEqual([])
+  await dialog.getByLabel('Show records').selectOption('unchanged')
+  await expect(dialog.getByText('002')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: /Repair · Identical.*Worn gear/ })).toBeVisible()
 
   await choose.setInputFiles(file({ ...sample, items: [] }))
   await expect(dialog.getByRole('alert')).toContainText('Invalid backup. Repair references a missing item.')
@@ -79,14 +88,46 @@ test('a sibling edit clears a previous match and verification never substitutes 
   await sibling.goto('/#edit/mixer')
   await sibling.getByLabel('Serial number').fill('003')
   await sibling.getByRole('button', { name: 'Save item' }).click()
-  await expect(dialog.getByRole('status')).toContainText('Household changed')
+  await expect(dialog.getByRole('status', { name: 'Verification result' })).toContainText('Household changed')
   await expect(dialog.getByText('All intact')).toHaveCount(0)
   await choose.setInputFiles(file(sample))
   await expect(dialog.getByRole('status')).toHaveText('Valid but different')
+  await dialog.getByRole('button', { name: 'View differences' }).click()
+  await dialog.getByRole('button', { name: /Sample mixer/ }).click()
+  await expect(dialog.getByRole('row', { name: 'Serial number 003 002' })).toBeVisible()
+  await sibling.goto('/#edit/mixer')
+  await sibling.getByLabel('Serial number').fill('004')
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect(dialog.getByRole('status', { name: 'Verification result' })).toContainText('Household changed')
+  await expect(dialog.getByText('003')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByText('This backup will empty the household.')).toBeVisible()
   await page.getByRole('link', { name: 'Cancel' }).click()
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!).items[0].serial)).toBe('003')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!).items[0].serial)).toBe('004')
+})
+
+test('restore differences page through items and show linked repair losses without exposing other fields', async ({ page }) => {
+  await setup(page)
+  const incoming = {
+    ...emptyCollection(),
+    items: Array.from({ length: 11 }, (_, i) => ({
+      ...sample.items[0], id: 'oven' + i, name: 'Oven ' + i, note: 'x'.repeat(8192), serial: '000' + i,
+    })),
+  }
+  await page.getByLabel('Choose backup file').setInputFiles(file(incoming))
+  await page.getByRole('button', { name: 'View differences' }).click()
+  await expect(page.getByText('Showing 1–10 of 13')).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: /Item · Added.*Oven 10/ }).click()
+  await expect(page.getByRole('row', { name: 'Serial number Absent 00010' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByLabel('Show records').selectOption('removed')
+  await expect(page.getByText('Showing 1–2 of 2')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Item · Removed.*Sample mixer.*1 linked repair/ })).toBeVisible()
+  await page.getByRole('button', { name: /Repair · Removed.*Worn gear/ }).click()
+  await expect(page.getByRole('row', { name: 'Event date 2026-09-15 Absent' })).toBeVisible()
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(serializeRecord(sample))
 })
 
 test('verification in the demo uses only the fictional household', async ({ page }) => {

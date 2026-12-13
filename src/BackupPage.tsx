@@ -21,14 +21,14 @@ type Preview = {
   snapshot?: Snapshot; history: boolean
 }
 
-function RestoreChanges({ current, incoming, changes: { items, repairs } }: Preview) {
+function RestoreChanges({ current, incoming, changes: { counts, records } }: Preview) {
   const before = current.items.filter(item => item.archived).length
   const after = incoming.items.filter(item => item.archived).length
   return <>
-    <BackupComparison items={items} repairs={repairs} />
+    <BackupComparison {...counts} records={records} />
     <p className="hint">Records match by ID, even if their names change. Item counts include archived items
       {' '}({before} now, {after} after replacement).</p>
-    {items.removed + repairs.removed > 0 && incoming.items.length > 0 &&
+    {counts.items.removed + counts.repairs.removed > 0 && incoming.items.length > 0 &&
       <p className="error"><strong>Removed records will be lost.</strong> Download a separate copy first to keep them.</p>}
   </>
 }
@@ -67,7 +67,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
       const current = readCollection(storage)
       const changes = compareBackup(current, incoming)
       setPreview({ incoming, current, changes, snapshot, history: !storage && historyEnabled() })
-      const removed = changes.items.removed + changes.repairs.removed
+      const removed = changes.counts.items.removed + changes.counts.repairs.removed
       setStatus(removed ? 'Backup ready for review. Replacement will remove records.' : 'Backup ready for review.')
     } catch (cause) {
       if (selection.current !== token) return

@@ -6,17 +6,18 @@ import { HouseholdReadError, readCollection } from './repository'
 // matching records have the same fields regardless of JSON key order.
 function compareRecords<T extends { id: string }>(current: T[], incoming: T[], equal: (a: T, b: T) => boolean) {
   const remaining = new Map(current.map(record => [record.id, record]))
-  let added = 0
-  let changed = 0
-  let unchanged = 0
+  const counts = { added: 0, changed: 0, removed: 0, unchanged: 0 }
+  const records: { status: keyof typeof counts; before?: T; after?: T }[] = []
   for (const next of incoming) {
     const previous = remaining.get(next.id)
-    if (!previous) added++
-    else if (equal(previous, next)) unchanged++
-    else changed++
+    const status = !previous ? 'added' : equal(previous, next) ? 'unchanged' : 'changed'
+    counts[status]++
+    records.push({ status, before: previous, after: next })
     remaining.delete(next.id)
   }
-  return { added, changed, removed: remaining.size, unchanged }
+  counts.removed = remaining.size
+  for (const before of remaining.values()) records.push({ status: 'removed', before })
+  return { counts, records }
 }
 
 function sameFields<T extends Record<string, string | boolean>>(a: T, b: T) {
@@ -28,7 +29,10 @@ export function compareBackup(current: Collection, incoming: Collection) {
     ({ warranties: before, ...a }, { warranties: after, ...b }) =>
       sameFields(a, b) && before.length === after.length && before.every((row, i) => sameFields(row, after[i])))
   const repairs = compareRecords(current.repairs, incoming.repairs, sameFields)
-  return { items, repairs }
+  return {
+    counts: { items: items.counts, repairs: repairs.counts },
+    records: { items: items.records, repairs: repairs.records },
+  }
 }
 
 export class BackupReadError extends Error {}
@@ -58,9 +62,9 @@ export async function verifyBackup(file: File, demo?: Storage) {
   const { collection, version } = await readBackupFile(file)
   const summary = { version, items: collection.items.length, repairs: collection.repairs.length }
   try {
-    const changes = compareBackup(readCollection(demo), collection)
+    const { counts: changes, records } = compareBackup(readCollection(demo), collection)
     const matches = [changes.items, changes.repairs].every(row => !row.added && !row.changed && !row.removed)
-    return { ...summary, changes, matches }
+    return { ...summary, changes, matches, records: matches ? undefined : records }
   } catch (cause) {
     // A storage failure does not make a validated file invalid.
     if (!(cause instanceof HouseholdReadError)) throw cause
