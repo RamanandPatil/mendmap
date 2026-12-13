@@ -159,6 +159,16 @@ Check each value against the source, correct it and select only the fields
 you want. **Apply selected details** updates the draft. **Save item** commits
 it. Canceling import keeps the existing draft.
 
+Each [component warranty](docs/screenshots/warranty-review.png) has its
+own number, starting at 1 for each document. **Suggested scope 2** and
+**Suggested warranty term 2** belong together. Check **Use warranty
+term 2** to add that pair. You can leave the scope blank.
+
+If a selected term is empty, **Apply selected details** keeps the review
+open and focuses the first missing term. Fill it in or uncheck that row,
+then apply again. Your edits and selections stay in the review until
+you apply or cancel. Component terms never set the whole-item end date.
+
 Try the [fictional receipt](tests/browser/fixtures/fictional-phone-receipt.png)
 after typing model `009-KEEP`. Check **Use seller** and leave **Replace current
 model number** unchecked. The seller becomes “Fictional Market” and the model

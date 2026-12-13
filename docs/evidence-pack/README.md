@@ -11,6 +11,38 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Warranty document review
+
+**December 14, 2026 · Local working tree after `cfff897`.** The
+[numbered warranty review](../screenshots/warranty-review.png) shows a
+fictional PDF in an isolated Edge profile. The initial lint run flagged
+the numbering counter inside the React component. Moving the calculation
+to a separate function cleared the warning. Lint, all 123 Vitest tests,
+the production build and a separate TypeScript check of the document
+browser suite passed.
+
+The [review tests](../../src/DocumentImport.test.tsx) exercise independent
+numbering, multiple blank selections, correction, deselection and reopening
+the same file after cancellation. The [mixed PDF test](../../tests/browser/document-import.e2e.ts)
+ran in Edge and touch-enabled WebKit. A seller and model appeared before
+three warranty pairs. Clearing the selected second term blocked all
+changes and focused the field with its error description. After correction,
+the saved item and downloaded JSON contained the two selected pairs and
+the manually entered model. The unselected third pair and original source
+wording stayed out. The invalid dialog fit 320 CSS pixels with no axe
+violations.
+
+In a separate Edge check, a fictional receipt with two scalar fields
+and ten component terms produced 30 uniquely labeled warranty controls.
+Selecting only term 10 preserved a manually entered pair and appended
+the tenth term with a blank scope.
+
+Edge passed all 76 browser tests. Touch-enabled WebKit passed 68 and
+skipped eight desktop file-writing cases. Both passed the text PDF,
+photo and scanned PDF checks. Contrast for the decorative arrow on the
+empty dashboard remained inconclusive. Physical phones, screen readers
+and deployment were outside these checks.
+
 ## Individual repair recovery
 
 **December 14, 2026 · Local working tree after `5677494`.** The

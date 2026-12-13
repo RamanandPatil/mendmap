@@ -121,7 +121,7 @@ dt { color: var(--muted); font-size: .86rem; }
 dd { margin-top: .25rem; white-space: pre-wrap; }
 .error { color: #833420; margin-top: 1rem; }
 label + .error { margin-top: .4rem; }
-.fields [aria-invalid="true"], .term-row [aria-invalid="true"] { border-color: #833420; }
+.fields [aria-invalid="true"], .terms [aria-invalid="true"] { border-color: #833420; }
 .document-import { margin-top: 1.5rem; max-width: 54rem; }
 dialog { color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 1rem; }
 dialog::backdrop { background: #243b32a0; }

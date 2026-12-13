@@ -393,9 +393,17 @@ history. Keep independent copies before replacing a household.
    warranty scope and term lines can form a pair. A term can have a blank
    scope. At most ten distinct warranty suggestions are offered per read.
 5. Review shows source excerpts and existing scalar values. All choices
-   start unchecked. Applying selected details fills editable fields and
-   appends selected warranty rows. Closing clears review state and returns
-   focus to the file control. Only saving the item writes the approved
+   start unchecked. Each component fieldset, scope, term and checkbox
+   shares a visible number counted only among warranty suggestions.
+   The original suggestion index still links the inputs for each pair.
+6. The review form uses the shared [form error handling](../src/formError.tsx).
+   Before applying any selection it checks for a selected term that is
+   empty after trimming. Focus moves to the first invalid term. Editing
+   or deselecting it rechecks the form without moving focus. A blank
+   scope remains valid. Closing the dialog discards validation state
+   and returns focus to the file control.
+7. Applying a valid selection fills editable fields and appends the
+   selected warranty pairs. Only saving the item writes the approved
    draft. No source file, image, raw text or excerpt belongs to the schema.
 
 Label filtering cannot detect every private value, layout or OCR error.
