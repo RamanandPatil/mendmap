@@ -1,6 +1,11 @@
 # MendMap deployment checklist
 
-**December 13, 2026 · Release status.** Sites version 3 was published on
+**December 13, 2026 · Release status.** [Sites version 7](evidence-pack/README.md#sites-version-7)
+is public. It adds restore comparison and keeps the household format 3 used by
+[version 6](evidence-pack/README.md#sites-version-6). Version 6 remains
+available as a rollback candidate. No rollback was performed.
+
+**Earlier releases.** Sites version 3 was published on
 December 12. Saved version 4 has the same archive hash and no recorded
 deployment. Both predate the [review fixes](project-review.md#findings-and-fixes),
 [item save cancellation](evidence-pack/README.md#item-save-cancellation),
@@ -34,7 +39,7 @@ file belong to version 3.
   apply only to that build.
 - [ ] Check the native file picker, TalkBack, cancellation and manual recovery
   on a physical phone. Record version and runtime. Use fictional data.
-- [ ] Verify a rollback build that understands household format 3. Public
+- [ ] Verify a rollback build that understands household format 3. Older
   Sites version 3 uses household format 2 and cannot read upgraded records.
   Exercise a version 2 backup, add a serial, reload and restore the new
   version 3 backup in a fresh profile. Check linked repairs and leading zeroes.

@@ -11,6 +11,64 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Sites version 7
+
+**December 13, 2026, 08:06:03 UTC.** Sites confirmed publication at the
+[existing public URL](https://mendmap.boxypaper32.chatgpt.site). The release
+used [GitHub commit `cd7976e3c311ffd7ed7081746871b769e29ad72b`](https://github.com/RamanandPatil/mendmap/commit/cd7976e3c311ffd7ed7081746871b769e29ad72b)
+after [push CI passed](https://github.com/RamanandPatil/mendmap/actions/runs/49078542573).
+Sites source `4602746150d444a8b392d29d5ca4cd3c70d45f8a` matched all 88
+tracked files plus the unchanged hosting manifest. Deployment
+`appgdep_6b1e51e0b9308191b1a5031b4b00e85e` used saved version 7.
+
+- The two clean builds used `npm ci` and `npm run build`. All 220 static
+  files matched by path and SHA-256 across the tested build, Sites build
+  and extracted archive. npm blocked the optional Tesseract funding script.
+- Lint, 98 Vitest tests and 57 Edge tests passed. Touch-enabled WebKit
+  passed 51 tests and skipped six desktop file-writing cases. The empty
+  dashboard's decorative arrow still had an incomplete axe contrast result.
+- The live homepage returned HTTP 200 with `index-wvOtSboT.js` and
+  `index-pvkO_jck.css`. All eight files in `assets/` and six in
+  `document-assets/ocr/` matched the tested SHA-256 hashes.
+- All 21 selected live Edge checks passed in isolated profiles with fictional
+  data. A queued edit in another tab invalidated an equal-sized restore
+  preview. Reselecting the file showed updated counts, and the confirmed
+  replacement survived reload. The empty-backup warning, cancellation,
+  migration, storage recovery and billing-label checks passed. The restore
+  screen fit 320 CSS pixels with no axe violations or incomplete results.
+
+The desktop file picker and OS permission prompts were simulated locally.
+Physical devices, screen readers and an actual rollback were not tested.
+
+## Sites version 6
+
+**December 13, 2026, 06:27:56 UTC.** Sites reported a successful public
+deployment to [MendMap](https://mendmap.boxypaper32.chatgpt.site).
+[GitHub commit `e40ef59ef5da1d989c1fd825675acfb4e8dfb2e1`](https://github.com/RamanandPatil/mendmap/commit/e40ef59ef5da1d989c1fd825675acfb4e8dfb2e1)
+passed [push CI](https://github.com/RamanandPatil/mendmap/actions/runs/49076050865).
+Sites source `0c3ca40f474344d14d93529ad57cb509c3d2c4cd` matched all
+87 tracked files plus the original hosting manifest. Deployment
+`appgdep_6b1e3ae047348191b311e34247968a67` used the saved version 6 archive.
+
+- Fresh `npm ci` and `npm run build` runs produced identical SHA-256
+  hashes for all 220 static files in the reference build, Sites build and
+  extracted archive. npm blocked the optional Tesseract funding script.
+- Lint and all 95 Vitest tests passed. Edge passed 56 browser tests.
+  Touch-enabled WebKit passed 50 and skipped six desktop file-writing cases.
+  Axe again left the decorative arrow contrast check incomplete.
+- The public homepage returned HTTP 200. All eight files in `assets/`
+  and six in `document-assets/ocr/` matched the reference hashes, including
+  `index-DfrFvGGg.js` and `readDocument-DsTl4ukb.js`.
+- All 18 selected live Edge tests passed in isolated profiles. They covered
+  queued cancellation on Add, Edit, repair and restore, unsaved drafts,
+  demo isolation, keyboard use, request copying and fallback, format 2
+  migration and backup restoration, search, rescheduling, storage recovery,
+  field limits, mixed payment labels and manual backup controls.
+
+Older builds cannot read upgraded format 3 households. No separate
+format 3 rollback build was verified. Native desktop picker and permission
+prompts, physical phones and screen readers remain unverified for this release.
+
 ## Restore comparison
 
 **December 13, 2026 · Local working tree after `e40ef59`.** The

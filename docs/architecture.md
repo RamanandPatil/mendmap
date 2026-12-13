@@ -16,7 +16,7 @@ are on `main`. [Item save cancellation](evidence-pack/README.md#item-save-cancel
 [storage recovery guidance](evidence-pack/README.md#storage-recovery) and
 [automatic file backup](evidence-pack/README.md#automatic-file-backup) merged at
 `e40ef59`. The [restore comparison](evidence-pack/README.md#restore-comparison)
-is a local follow-up and keeps household format 3.
+shipped in [Sites version 7](evidence-pack/README.md#sites-version-7) and keeps household format 3.
 
 ## Screens and state
 
@@ -220,7 +220,7 @@ Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
 the collection validator. A new selection clears the previous preview and
-invalidates outstanding reads. After validation, the local restore preview
+invalidates outstanding reads. After validation, the restore preview
 indexes each current array by ID and compares incoming records of the
 same kind. It counts additions, changes, removals and unchanged records
 separately for items and repairs. The comparison ignores JSON key order
