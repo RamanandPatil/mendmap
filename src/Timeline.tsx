@@ -4,25 +4,40 @@ import { currencies } from './money'
 import { repairFields, repairIssue, type Repair, type RepairFields } from './repairs'
 import { saveRepair } from './repository'
 import { useFormError } from './formError'
+import { useDraftForm } from './DraftGuard'
+import { lengthIssue } from './limits'
+
+function readDraft(form: HTMLFormElement) {
+  const data = new FormData(form)
+  const fields = { ...repairFields }
+  for (const key of Object.keys(fields) as (keyof RepairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
+  return fields
+}
+
+function checkDraft(form: HTMLFormElement, submitted: boolean) {
+  const fields = readDraft(form)
+  return submitted ? repairIssue(fields) : lengthIssue(fields)
+}
 
 function RepairEditor({ original, itemId, storage, close }: {
   original?: Repair; itemId: string; storage?: Storage; close: (saved: boolean) => void
 }) {
   const form = useRef<HTMLFormElement>(null)
-  const error = useFormError(form)
+  const error = useFormError(form, checkDraft)
   const [pending, setPending] = useState<AbortController>()
-  const defaults = original ?? { ...repairFields, eventDate: localDay() }
+  const confirm = useDraftForm(form, Boolean(pending))
+  const [defaults] = useState(() => original ?? { ...repairFields, eventDate: localDay() })
   function field(key: keyof RepairFields, label: string, type = 'text') {
-    return <label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
+    return <div><label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
       autoFocus={key === 'issue'} inputMode={key === 'cost' ? 'decimal' : undefined} {...error.attributes(key)} /></label>
+      {error.message(key)}</div>
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const fields = { ...repairFields }
-    for (const key of Object.keys(fields) as (keyof RepairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
+    if (pending) return
+    const fields = readDraft(event.currentTarget)
     const issue = repairIssue(fields)
-    error.setIssue(issue)
+    error.report(issue)
     if (issue) return
     const request = new AbortController()
     setPending(request)
@@ -31,25 +46,30 @@ function RepairEditor({ original, itemId, storage, close }: {
       if (!request.signal.aborted) close(true)
     } catch (cause) {
       if (request.signal.aborted) return
-      error.setIssue({ message: cause instanceof Error ? cause.message : 'Could not save repair.' })
+      error.report({ message: cause instanceof Error ? cause.message : 'Could not save repair.' })
       setPending(undefined)
     }
   }
-  return <form ref={form} onSubmit={submit} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
-    <div className="fields">{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
+  return <form ref={form} onSubmit={submit} onChange={error.recheck} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
+    <div className="fields" inert={Boolean(pending)}>{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
       {field('part', 'Affected part number')}{field('contact', 'Contact route used')}
       {field('ticket', 'Ticket reference')}{field('serviceDate', 'Service date', 'date')}
-      <label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} /></label>
-      {field('cost', 'Actual cost')}<label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
-        {currencies.map(code => <option key={code}>{code}</option>)}</select></label>
-    </div>{error.issue && <p id={error.id} tabIndex={-1} className="error" role="alert">{error.issue.message}</p>}
+      <div><label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} {...error.attributes('outcome')} /></label>
+        {error.message('outcome')}</div>
+      {field('cost', 'Actual cost')}<div><label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
+        {currencies.map(code => <option key={code}>{code}</option>)}</select></label>{error.message('currency')}</div>
+    </div>{error.message()}
     <div className="actions"><button disabled={Boolean(pending)}>Save repair</button>
-      <button type="button" className="secondary" onClick={() => { pending?.abort(); close(false) }}>Cancel</button></div>
+      <button type="button" className="secondary" onClick={event => {
+        if (pending) pending.abort()
+        else if (confirm?.(() => close(false), event.currentTarget)) return
+        close(false)
+      }}>Cancel</button></div>
   </form>
 }
 
-export default function Timeline({ itemId, repairs, storage, refresh }: {
-  itemId: string; repairs: Repair[]; storage?: Storage; refresh: () => void
+export default function Timeline({ itemId, entries, storage, refresh }: {
+  itemId: string; entries: Repair[]; storage?: Storage; refresh: () => void
 }) {
   const [editor, setEditor] = useState<Repair | 'new' | null>(null)
   const [message, setMessage] = useState('')
@@ -60,7 +80,6 @@ export default function Timeline({ itemId, repairs, storage, refresh }: {
       trigger.current = null
     }
   }, [editor])
-  const entries = repairs.filter(entry => entry.itemId === itemId).sort((a, b) => b.eventDate.localeCompare(a.eventDate))
   function open(target: HTMLButtonElement, entry: Repair | 'new') {
     trigger.current = target
     setMessage('')

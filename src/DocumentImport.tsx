@@ -119,7 +119,7 @@ export default function DocumentImport({ current, apply, disabled }: Props) {
           {row.key === 'warranties' && <label>Suggested scope<input name={'scope-' + i} defaultValue={row.value.scope} /></label>}
           <label>Suggested {row.key === 'warranties' ? 'warranty term' : row.label.toLowerCase()}
             <input name={'value-' + i} defaultValue={row.key === 'warranties' ? row.value.term : row.value}
-              type={row.key === 'purchaseDate' || row.key === 'warrantyEnd' ? 'date' : 'text'} maxLength={8192} />
+              type={row.key === 'purchaseDate' || row.key === 'warrantyEnd' ? 'date' : 'text'} />
           </label>
           <label className="document-choice"><input type="checkbox" name={'use-' + i} />
             {row.key !== 'warranties' && current(row.key) ? 'Replace current ' : 'Use '}{row.label.toLowerCase()}

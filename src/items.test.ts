@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { emptyFields, localDay, validate, warrantyStatus } from './items'
+import { emptyFields, itemIssue, localDay, validate, warrantyIssue, warrantyStatus } from './items'
+import { repairFields, repairIssue } from './repairs'
 
 import { readItems, saveItem } from './repository'
 
@@ -19,6 +20,29 @@ describe('recorded warranty period', () => {
 
 describe('item records', () => {
   const fields = { ...emptyFields, name: 'Test washer' }
+  it('checks item and repair text against the stored UTF-16 length', () => {
+    const limit = 'x'.repeat(8190) + '🧰'
+    const repair = { ...repairFields, issue: 'Test fault', eventDate: '2026-12-01' }
+    for (const field of ['name', 'model', 'serial', 'seller', 'phone', 'brand', 'part', 'coverage', 'note']) {
+      expect(itemIssue({ ...fields, [field]: limit })).toBeUndefined()
+      expect(itemIssue({ ...fields, [field]: limit + 'x' })).toMatchObject({ field, message: expect.stringContaining('8,192') })
+    }
+    for (const field of ['issue', 'part', 'contact', 'ticket', 'outcome']) {
+      expect(repairIssue({ ...repair, [field]: limit })).toBeUndefined()
+      expect(repairIssue({ ...repair, [field]: limit + 'x' })).toMatchObject({ field, message: expect.stringContaining('8,192') })
+    }
+  })
+  it('counts partial warranties and keeps the visible row index across empty pairs', () => {
+    const rows = Array.from({ length: 100 }, () => ({ scope: 'Motor', term: '' }))
+    const blank = { scope: ' ', term: '' }
+    expect(warrantyIssue([blank, ...rows])).toBeUndefined()
+    expect(warrantyIssue([blank, ...rows, { scope: '', term: '1 year' }])).toMatchObject({ row: 101, field: 'term' })
+    for (const field of ['scope', 'term']) {
+      const pair = { ...blank, [field]: 'x'.repeat(8192) }
+      expect(warrantyIssue([blank, pair])).toBeUndefined()
+      expect(warrantyIssue([blank, { ...pair, [field]: 'x'.repeat(8193) }])).toMatchObject({ row: 1, field })
+    }
+  })
   it('rejects invalid manual fields before writing', async () => {
     for (const invalid of [{ name: ' ' }, { website: 'ftp://example.invalid' },
       { serviceUrl: '/relative' }, { warrantyEnd: '2027-02-29' },

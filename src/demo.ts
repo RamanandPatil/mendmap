@@ -1,6 +1,6 @@
 import { emptyFields, localDay, type Item } from './items'
 
-import { emptyCollection } from './collection'
+import { emptyCollection, serializeRecord } from './collection'
 import { collectionKey } from './repository'
 import { repairFields } from './repairs'
 
@@ -28,7 +28,7 @@ export function createDemo(today = new Date()) {
   const collection = emptyCollection()
   collection.items = [
     item('demo-washer', 'Laundry washer', {
-      brand: 'Fernworks', model: '007-FW', part: 'DG-003', seller: 'Fable Home Store',
+      brand: 'Fernworks', model: '007-FW', serial: '00073-AX-9281', part: 'DG-003', seller: 'Fable Home Store',
       channel: 'In store', purchaseDate: day(-337), warrantyEnd: day(28),
       warranties: [{ scope: 'Motor only', term: '10 years' }, { scope: 'Control board', term: '1 year' }],
       website: 'https://support.example.invalid', note: 'Model label is inside the door.',
@@ -79,6 +79,6 @@ export function createDemo(today = new Date()) {
     { ...repairFields, id: 'demo-fan-switch', itemId: 'demo-fan', issue: 'Speed switch stuck',
       eventDate: day(-90), serviceDate: day(-84), outcome: 'Switch replaced.', cost: '24', currency: 'USD' },
   ]
-  storage.setItem(collectionKey, JSON.stringify(collection))
+  storage.setItem(collectionKey, serializeRecord(collection))
   return storage
 }

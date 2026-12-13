@@ -1,4 +1,4 @@
-import { maxBytes, validateCollection, type Collection } from './collection'
+import { decodeCollection, maxBytes, serializeRecord, type Collection } from './collection'
 import { localDay } from './items'
 import { readCollection } from './repository'
 
@@ -12,12 +12,11 @@ export async function inspectBackup(file: File): Promise<Collection> {
   })
   let value: unknown
   try { value = JSON.parse(raw) } catch { throw new Error('Choose a valid MendMap JSON backup.') }
-  validateCollection(value)
-  return value
+  return decodeCollection(value)
 }
 
 export function downloadBackup(demo?: Storage) {
-  const data = JSON.stringify(readCollection(demo))
+  const data = serializeRecord(readCollection(demo))
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json;charset=utf-8' }))
   const link = document.createElement('a')
   try {

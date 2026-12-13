@@ -3,9 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { emptyFields } from './items'
+import { emptyFields, localDay } from './items'
+import { repairFields } from './repairs'
 
-import { readItems, saveItem } from './repository'
+import { readCollection, readItems, saveItem, saveRepair } from './repository'
 
 beforeEach(() => {
   localStorage.clear()
@@ -63,6 +64,64 @@ it('opens a fictional household, accepts sandbox edits and returns to real items
   expect(readItems().map(item => item.name)).toEqual(['Household oven'])
 })
 
+it('identifies the exact warranty field through row changes and checks it before requesting a lock', async () => {
+  history.replaceState(null, '', '/#add')
+  const user = userEvent.setup()
+  render(<App />)
+  await user.type(screen.getByLabelText('Item name (required)'), 'Sample oven')
+  const details = screen.getByText('More details')
+  await user.click(details)
+  await user.click(screen.getByRole('button', { name: 'Add warranty row' }))
+  const scope = screen.getByLabelText('Applies to 2')
+  const term = screen.getByLabelText('Warranty term 2')
+  const limit = 'x'.repeat(8192)
+  fireEvent.change(scope, { target: { value: 'Motor' } })
+  fireEvent.change(term, { target: { value: limit + 'y' } })
+  expect(term.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+  expect(scope.hasAttribute('aria-invalid')).toBe(false)
+  await user.click(screen.getByRole('button', { name: 'Remove warranty row 1' }))
+  expect(screen.getByLabelText('Warranty term 1')).toBe(term)
+  await user.click(details)
+  const save = screen.getByRole('button', { name: 'Save item' })
+  const locks = vi.mocked(navigator.locks.request).mockClear()
+  await user.click(save)
+  expect(locks).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(term)
+  expect(details.closest('details')?.open).toBe(true)
+  expect((term as HTMLInputElement).value).toBe(limit + 'y')
+  fireEvent.change(term, { target: { value: limit } })
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(term.hasAttribute('aria-invalid')).toBe(false)
+  await user.click(save)
+  await screen.findByRole('heading', { name: 'Sample oven' })
+  expect(locks).toHaveBeenCalledTimes(1)
+  expect(readItems()[0].warranties).toEqual([{ scope: 'Motor', term: limit }])
+})
+
+it('focuses an invalid serial, allows correction and clears it without changing the model', async () => {
+  history.replaceState(null, '', '/#add')
+  const user = userEvent.setup()
+  render(<App />)
+  await user.type(screen.getByLabelText('Item name (required)'), 'Sample washer')
+  await user.type(screen.getByLabelText('Model number'), '007-W')
+  const serial = screen.getByLabelText('Serial number')
+  fireEvent.change(serial, { target: { value: 'x'.repeat(8193) } })
+  await user.click(screen.getByRole('button', { name: 'Save item' }))
+  expect(document.activeElement).toBe(serial)
+  expect(serial.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+  expect(readItems()).toHaveLength(0)
+  await user.clear(serial)
+  await user.type(serial, '0007-A/02')
+  await user.click(screen.getByRole('button', { name: 'Save item' }))
+  await screen.findByText('0007-A/02')
+  await user.click(screen.getByRole('link', { name: 'Edit item' }))
+  await user.clear(await screen.findByLabelText('Serial number'))
+  await user.click(screen.getByRole('button', { name: 'Save item' }))
+  await screen.findByRole('heading', { name: 'Request a repair' })
+  expect(screen.getByText('Serial number').nextElementSibling?.textContent).toBe('Not recorded')
+  expect(readItems()[0]).toMatchObject({ model: '007-W', serial: '' })
+})
+
 it('lists upcoming end dates in order and keeps elapsed and unknown items in the collection', async () => {
   for (const [name, warrantyEnd] of [['Later', '2099-10-01'], ['Sooner', '2099-03-01'],
     ['Elapsed', '2000-01-01'], ['Unknown date', '']]) await saveItem({ ...emptyFields, name, warrantyEnd })
@@ -73,7 +132,76 @@ it('lists upcoming end dates in order and keeps elapsed and unknown items in the
   expect(screen.getByText('Unknown')).toBeTruthy()
 })
 
-it('shows editable repair and warranty reminders only in the fictional household', async () => {
+it('searches five fields without filtering visits, warranty dates or writing the query', async () => {
+  const id = await saveItem({ ...emptyFields, name: 'Kitchen mixer', brand: 'Sample Works',
+    model: '007-X', serial: '00073-AX-9281', part: 'PT/04', note: 'door label', seller: 'Shop' })
+  const oven = await saveItem({ ...emptyFields, name: 'Oven', warrantyEnd: '2099-01-01' })
+  await saveRepair(oven, { ...repairFields, issue: 'Fault', eventDate: localDay(), serviceDate: '2099-02-01' })
+  await saveItem({ ...emptyFields, name: 'Retired fan', brand: 'Sample Works' }, undefined, undefined, true)
+  const saved = readCollection()
+  const user = userEvent.setup()
+  render(<App />)
+  const collection = within(screen.getByRole('region', { name: /Your collection/ }))
+  const search = collection.getByRole('searchbox', { name: 'Search items' })
+  const find = (value: string) => fireEvent.change(search, { target: { value } })
+  for (const text of [' MIXer ', '007-x', '00073-ax', 'Pt/0']) {
+    find(text)
+    expect(collection.getAllByRole('link')).toHaveLength(1)
+    expect(collection.getByRole('link', { name: 'Kitchen mixer' }).getAttribute('href')).toBe('#item/' + id)
+  }
+  find('pLe wo')
+  expect(collection.getByRole('status').textContent).toBe('1 active · 1 archived')
+  expect(collection.getByRole('link', { name: 'Retired fan' }).closest('details')?.open).toBe(true)
+  for (const text of ['door label', 'shop', 'fault']) {
+    find(text)
+    expect(collection.queryByRole('link')).toBeNull()
+    expect(collection.getByRole('status').textContent).toContain('No matching items')
+    expect(screen.getAllByRole('link', { name: 'Oven' })).toHaveLength(2)
+  }
+  find('   ')
+  expect(collection.getByRole('heading', { name: 'Your collection 2' })).toBeTruthy()
+  expect(collection.getByText('Archived items (1)').closest('details')?.open).toBe(false)
+  expect(collection.getByRole('status').textContent).toBe('')
+  await user.click(collection.getByRole('button', { name: 'Clear search' }))
+  expect(document.activeElement).toBe(search)
+  expect(readCollection()).toEqual(saved)
+})
+
+it('discards searches on entering and leaving the demo', async () => {
+  await saveItem({ ...emptyFields, name: 'Home oven' })
+  const user = userEvent.setup()
+  render(<App />)
+  const search = () => screen.getByRole('searchbox') as HTMLInputElement
+  await user.type(search(), 'Home')
+  await user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
+  expect(search().value).toBe('')
+  await user.type(search(), 'FW')
+  await user.click(screen.getByRole('button', { name: 'Exit demo' }))
+  expect(search().value).toBe('')
+  expect(screen.getByRole('link', { name: 'Home oven' })).toBeTruthy()
+})
+
+it('shows active visits by service date and keeps warranty and event dates separate', async () => {
+  const washer = await saveItem({ ...emptyFields, name: 'Washer' })
+  const dryer = await saveItem({ ...emptyFields, name: 'Dryer', warrantyEnd: '2099-01-01' })
+  const repair = { ...repairFields, eventDate: '2020-01-01' }
+  await saveRepair(dryer, { ...repair, issue: 'Loose handle', serviceDate: '2099-02-01' })
+  await saveRepair(washer, { ...repair, issue: 'No spin', serviceDate: localDay() })
+  await saveRepair(washer, { ...repair, issue: 'Past visit', serviceDate: '2020-01-02' })
+  await saveRepair(dryer, { ...repair, issue: 'No visit', eventDate: '2099-03-01' })
+  render(<App />)
+  const visits = within(screen.getByRole('region', { name: 'Upcoming repairs' }))
+  expect(visits.getAllByRole('link').map(link => link.textContent)).toEqual(['Washer', 'Dryer'])
+  expect(visits.getByText(/^Today ·/).closest('li')?.textContent).toContain('No spin')
+  expect(visits.getByText('Loose handle').closest('li')?.querySelector('time')?.dateTime).toBe('2099-02-01')
+  const dates = within(screen.getByRole('heading', { name: 'Upcoming warranty dates' }).parentElement!)
+  expect(dates.getAllByRole('link').map(link => link.textContent)).toEqual(['Dryer'])
+})
+
+it('keeps demo repair and warranty reminders separate from the saved household', async () => {
+  const id = await saveItem({ ...emptyFields, name: 'Household oven' })
+  await saveRepair(id, { ...repairFields, issue: 'Oven light', eventDate: localDay(), serviceDate: '2099-01-01' })
+  const saved = readCollection()
   const user = userEvent.setup()
   render(<App />)
   const enter = () => user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
@@ -82,6 +210,7 @@ it('shows editable repair and warranty reminders only in the fictional household
   expect(section(/Your collection/).getByText('9')).toBeTruthy()
   expect(screen.getByText('Archived items (1)')).toBeTruthy()
   const repairs = section('Upcoming repairs')
+  expect(repairs.queryByText('Oven light')).toBeNull()
   expect(repairs.getAllByRole('link').map(link => link.textContent)).toEqual([
     'Drawer dishwasher', 'Kitchen refrigerator', 'Cordless vacuum',
   ])
@@ -100,8 +229,8 @@ it('shows editable repair and warranty reminders only in the fictional household
   expect(section('Upcoming repairs').queryByText('Drawer dishwasher')).toBeNull()
   expect(section('Upcoming warranty dates').getByText('Drawer dishwasher')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Exit demo' }))
-  expect(screen.queryByRole('heading', { name: 'Upcoming repairs' })).toBeNull()
-  expect(readItems()).toEqual([])
+  expect(section('Upcoming repairs').getAllByRole('link').map(link => link.textContent)).toEqual(['Household oven'])
+  expect(readCollection()).toEqual(saved)
   await enter()
   expect(section('Upcoming repairs').getByText('Drawer dishwasher')).toBeTruthy()
 })
@@ -122,6 +251,32 @@ it('archives an item, reopens its details, and returns it to upcoming dates', as
   expect(screen.getAllByRole('link', { name: /Fictional oven/ })).toHaveLength(2)
 })
 
+function wouldWarnOnUnload() {
+  const event = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+it('warns only for unsaved form values, ignoring reverted changes and empty rows', async () => {
+  history.replaceState(null, '', '/#add')
+  const user = userEvent.setup()
+  render(<App />)
+  expect(wouldWarnOnUnload()).toBe(false)
+  await user.click(screen.getByText('More details'))
+  await user.click(screen.getByRole('button', { name: 'Add warranty row' }))
+  expect(wouldWarnOnUnload()).toBe(false)
+  const term = screen.getByLabelText('Warranty term 2')
+  await user.type(term, 'Two years')
+  expect(wouldWarnOnUnload()).toBe(true)
+  await user.clear(term)
+  expect(wouldWarnOnUnload()).toBe(false)
+  const channel = screen.getByLabelText('Purchase channel')
+  await user.selectOptions(channel, 'Online')
+  expect(wouldWarnOnUnload()).toBe(true)
+  await user.selectOptions(channel, '')
+  expect(wouldWarnOnUnload()).toBe(false)
+})
+
 it('keeps a failed save editable and supports retry', async () => {
   history.replaceState(null, '', '/#add')
   const user = userEvent.setup()
@@ -131,6 +286,8 @@ it('keeps a failed save editable and supports retry', async () => {
   await user.click(screen.getByRole('button', { name: 'Save item' }))
   expect(screen.getByRole('alert').textContent).toContain('Could not save')
   expect(readItems()).toHaveLength(0)
+  expect(wouldWarnOnUnload()).toBe(true)
   await user.click(screen.getByRole('button', { name: 'Save item' }))
   await screen.findByRole('heading', { name: 'Test toaster' })
+  expect(wouldWarnOnUnload()).toBe(false)
 })

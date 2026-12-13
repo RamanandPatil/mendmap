@@ -5,7 +5,7 @@ import { emptyFields } from '../../src/items'
 import { repairFields } from '../../src/repairs'
 
 const washer = {
-  ...emptyFields, id: 'sample-washer', name: 'Sample washer', model: '007-W',
+  ...emptyFields, id: 'sample-washer', name: 'Sample washer', model: '007-W', serial: '00073-AX-9281',
   phone: '+1 202 555 0100', serviceUrl: 'https://example.invalid/' + 's'.repeat(96),
   archived: false, warranties: [{ scope: 'Motor only', term: '10 years' }],
 }
@@ -15,9 +15,9 @@ const sample = {
   }],
 }
 
-async function seed(page: Page, route: string) {
+async function seed(page: Page, route: string, household = sample) {
   await page.goto('/')
-  await page.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), sample)
+  await page.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), household)
   await page.goto('/#' + route)
   await page.reload()
 }
@@ -72,6 +72,145 @@ async function releaseItemSave(page: Page) {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mendmap.collection'))).toContain('Private sample kettle')
 }
 
+test('unsaved warranty removal supports keyboard escape, keep and discard at 320 px', async ({ page }) => {
+  await seed(page, 'edit/' + washer.id)
+  await page.getByText('More details').click()
+  await page.getByRole('button', { name: 'Remove warranty row 1' }).click()
+  const cancel = page.getByRole('link', { name: 'Cancel', exact: true })
+  await cancel.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' })
+  await expect(dialog.getByRole('button', { name: 'Keep editing' })).toBeFocused()
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientWidth <= innerWidth)).toBe(true)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(cancel).toBeFocused()
+  await expect(page.getByLabel('Warranty term 1')).toHaveCount(0)
+  await cancel.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByRole('button', { name: 'Discard changes' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: washer.name })).toBeFocused()
+  await expect(page.getByText('Motor only')).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+})
+
+test('unsaved Add survives Back and Forward until discard without adding history entries', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Add item', exact: true }).click()
+  const name = page.getByLabel('Item name (required)')
+  await name.fill('Sample toaster')
+  const keep = page.getByRole('button', { name: 'Keep editing' })
+  const discard = page.getByRole('button', { name: 'Discard changes' })
+  await page.goBack()
+  await keep.click()
+  await expect(page).toHaveURL(/#add$/)
+  await expect(name).toHaveValue('Sample toaster')
+  await page.goBack()
+  await discard.click()
+  await expect(page.getByRole('heading', { name: 'Household items' })).toBeFocused()
+  await page.goForward()
+  await expect(name).toHaveValue('')
+  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
+  await expect(page).toHaveURL(/#home$/)
+  await page.goBack()
+  await name.fill('Second sample')
+  await page.goForward()
+  await keep.click()
+  await expect(page).toHaveURL(/#add$/)
+  await expect(name).toHaveValue('Second sample')
+  await page.goForward()
+  await discard.click()
+  await expect(page.getByRole('heading', { name: 'Household items' })).toBeFocused()
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
+test('unsaved item requests a browser warning before leaving the document', async ({ page, browserName }) => {
+  await page.goto('/#add')
+  const name = page.getByLabel('Item name (required)')
+  await name.pressSequentially('Sample oven')
+  if (browserName === 'chromium') {
+    const warning = page.waitForEvent('dialog', { timeout: 5000 })
+    await page.close({ runBeforeUnload: true })
+    const dialog = await warning
+    expect(dialog.type()).toBe('beforeunload')
+    await dialog.dismiss()
+  } else {
+    // Mobile browsers can suppress the native prompt even after user activation.
+    expect(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true)
+  }
+  await expect(name).toHaveValue('Sample oven')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
+test('a queued archive preserves an unsaved repair started while it waits', async ({ page }) => {
+  await seed(page, 'item/' + washer.id)
+  await holdHouseholdLock(page)
+  await page.getByRole('button', { name: 'Archive item' }).click()
+  await page.getByRole('button', { name: 'Log repair' }).click()
+  const issue = page.getByLabel('Issue or event (required)')
+  await issue.fill('Sample leak')
+  await releaseHouseholdLock(page)
+  await expect(page.getByText('Archived item', { exact: true })).toBeVisible()
+  await expect(issue).toHaveValue('Sample leak')
+  await page.getByRole('button', { name: 'Save repair' }).click()
+  await page.getByText('Repair saved.').waitFor()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Sample leak' })).toBeVisible()
+})
+
+test('unsaved repairs are protected on Cancel, links and archive', async ({ page }) => {
+  await seed(page, 'item/' + washer.id)
+  const log = page.getByRole('button', { name: 'Log repair' })
+  const cancel = page.getByRole('button', { name: 'Cancel' })
+  const keep = page.getByRole('button', { name: 'Keep editing' })
+  const discard = page.getByRole('button', { name: 'Discard changes' })
+  await log.click()
+  await cancel.click()
+  await expect(log).toBeFocused()
+  await log.click()
+  await page.getByLabel('Issue or event (required)').fill('Sample leak')
+  await cancel.click()
+  await keep.click()
+  await expect(cancel).toBeFocused()
+  await expect(page.getByLabel('Issue or event (required)')).toHaveValue('Sample leak')
+  await cancel.click()
+  await discard.click()
+  await expect(log).toBeFocused()
+  await page.getByRole('button', { name: /Edit repair:/ }).click()
+  await page.getByLabel('Outcome').fill('New outcome')
+  await page.getByRole('link', { name: 'Edit item' }).click()
+  await keep.click()
+  await expect(page.getByLabel('Outcome')).toHaveValue('New outcome')
+  const archive = page.getByRole('button', { name: 'Archive item' })
+  await archive.click()
+  await keep.click()
+  await expect(archive).toBeFocused()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  await archive.click()
+  await discard.click()
+  await expect(page.getByRole('heading', { name: 'Household items' })).toBeFocused()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual({
+    ...sample, items: [{ ...washer, archived: true }],
+  })
+})
+
+test('an unsaved demo item can be kept or discarded on Exit demo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore fictional demo' }).click()
+  await page.getByRole('link', { name: 'Add item', exact: true }).click()
+  await page.getByLabel('Item name (required)').fill('Demo oven')
+  const exit = page.getByRole('button', { name: 'Exit demo' })
+  await exit.click()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(exit).toBeFocused()
+  await expect(page.getByLabel('Item name (required)')).toHaveValue('Demo oven')
+  await exit.click()
+  await page.getByRole('button', { name: 'Discard changes' }).click()
+  await expect(page.getByRole('button', { name: 'Explore fictional demo' })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
 test('a delayed household save cannot show personal records in the fictional demo', async ({ page }) => {
   await queueItemSave(page)
   await page.getByRole('button', { name: 'Explore fictional demo' }).click()
@@ -91,6 +230,40 @@ test('a delayed save preserves a new draft on a second visit to Add item', async
   await releaseItemSave(page)
   await expect(page.getByLabel('Item name (required)')).toHaveValue('Second fictional item')
 })
+
+for (const action of ['Add item', 'Edit item']) {
+  test('canceling a queued save on ' + action + ' preserves the household and next draft', async ({ page, context }) => {
+    const editing = action === 'Edit item'
+    await seed(page, editing ? 'edit/' + washer.id : 'add')
+    const sibling = await context.newPage()
+    await sibling.goto('/')
+    await holdHouseholdLock(sibling)
+    const name = page.getByLabel('Item name (required)')
+    const save = page.getByRole('button', { name: 'Save item' })
+    await name.fill('Canceled washer')
+    await save.click()
+    await expect(save).toBeDisabled()
+    await expect(page.getByRole('status').filter({ hasText: 'Saving item' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.getByRole('link', { name: 'Cancel', exact: true }).press('Enter')
+    await expect(page.getByRole('heading', { name: editing ? washer.name : 'Household items' })).toBeFocused()
+
+    await page.getByRole('link', { name: action, exact: true }).click()
+    await name.fill('Second washer')
+    await releaseHouseholdLock(sibling)
+    await sibling.reload()
+    expect(await sibling.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+    await expect(name).toHaveValue('Second washer')
+    await save.click()
+    await expect(page.getByRole('heading', { name: 'Second washer' })).toBeFocused()
+    await expect(sibling.getByRole('link', { name: 'Second washer' })).toBeVisible()
+    await page.reload()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))
+    expect(saved.items).toHaveLength(editing ? 1 : 2)
+    expect(saved.items[0]).toEqual(editing ? { ...washer, name: 'Second washer' } : washer)
+    expect(saved.repairs).toEqual(sample.repairs)
+  })
+}
 
 test('canceling a queued restore preserves the household through reload', async ({ page }) => {
   await seed(page, 'backup')
@@ -151,6 +324,81 @@ test('editing a demo warranty updates its reminder and leaves the saved househol
   await expect(page.getByText('Drawer dishwasher')).toHaveCount(0)
 })
 
+test('prepare and copy an edited repair request by keyboard without changing household data', async ({ page }) => {
+  // Isolate clipboard writes from the machine running the tests.
+  const copies: string[] = []
+  await page.exposeFunction('recordTestCopy', (text: string) => { copies.push(text) })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: (text: string) => (window as Window & { recordTestCopy: (text: string) => Promise<void> }).recordTestCopy(text),
+    } })
+  })
+  await seed(page, 'item/' + washer.id)
+  const trigger = page.getByRole('button', { name: 'Prepare repair request' })
+  await activate(page, trigger)
+  const dialog = page.getByRole('dialog', { name: 'Prepare repair request' })
+  await expect(dialog.getByRole('heading')).toBeFocused()
+  const message = dialog.getByRole('textbox', { name: 'Message' })
+  await expect(message).toHaveValue(/Sample washer/)
+  await expect(message).not.toHaveValue(/007-W|00073|Sample fault|555/)
+  await tabTo(page, dialog.getByRole('combobox', { name: 'Saved issue' }))
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await tabTo(page, dialog.getByRole('checkbox', { name: /Model number/ }))
+  await page.keyboard.press('Space')
+  await expect(message).toHaveValue(/Model number: 007-W/)
+  await expect(message).toHaveValue(/Issue: Sample fault/)
+  await expect(message).not.toHaveValue(/00073|555/)
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations).toEqual([])
+  await tabTo(page, message)
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type(' Thank you.')
+  const edited = await message.inputValue()
+  expect(edited).toContain('Thank you.')
+  expect(copies).toEqual([])
+  await activate(page, dialog.getByRole('button', { name: 'Copy message' }))
+  await expect(dialog.getByRole('status')).toContainText('Message copied')
+  expect(copies).toEqual([edited])
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(message).not.toHaveValue(/Thank you|007-W|Sample fault/)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(trigger).toBeFocused()
+  await page.reload()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  expect(copies).toEqual([edited])
+})
+
+test('a blocked clipboard keeps the reviewed draft intact through a sibling edit', async ({ page, context }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await seed(page, 'item/' + washer.id)
+  const trigger = page.getByRole('button', { name: 'Prepare repair request' })
+  await trigger.click()
+  const dialog = page.getByRole('dialog')
+  const message = dialog.getByRole('textbox', { name: 'Message' })
+  await dialog.getByRole('checkbox', { name: /Serial number/ }).check()
+  await expect(message).toHaveValue(/00073-AX-9281/)
+  const sibling = await context.newPage()
+  await sibling.goto('/#edit/' + washer.id)
+  await sibling.getByLabel('Serial number').fill('NEW-SERIAL')
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect(sibling.getByText('NEW-SERIAL')).toBeVisible()
+  await page.bringToFront()
+  await expect(page.getByText('NEW-SERIAL', { exact: true })).toBeVisible()
+  await expect(message).toHaveValue(/00073-AX-9281/)
+  await dialog.getByRole('button', { name: 'Copy message' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Could not copy automatically')
+  await expect(message).toBeFocused()
+  expect(await message.evaluate((el: HTMLTextAreaElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await trigger.click()
+  await expect(dialog.getByRole('checkbox', { name: /NEW-SERIAL/ })).not.toBeChecked()
+  await expect(message).not.toHaveValue(/00073-AX|NEW-SERIAL/)
+})
+
 test('keyboard add, edit, repair and comparison survive a real reload', async ({ page }) => {
   await page.goto('/')
   const heading = (name: string) => page.getByRole('heading', { name, exact: true })
@@ -174,6 +422,7 @@ test('keyboard add, edit, repair and comparison survive a real reload', async ({
   await expect(page.getByText('Log a fault or service call.', { exact: false })).toBeVisible()
   await activate(page, link('Edit item'))
   await typeAt(page, 'Model number', '007-W')
+  await typeAt(page, 'Serial number', '0007-A/02')
   await typeAt(page, 'Support phone', washer.phone)
   await activate(page, page.getByText('More details', { exact: true }))
   await typeAt(page, 'Applies to 1', 'Motor only')
@@ -182,6 +431,7 @@ test('keyboard add, edit, repair and comparison survive a real reload', async ({
   await expect(heading('Sample washer')).toBeFocused()
   await page.reload()
   await expect(page.getByText('007-W')).toBeVisible()
+  await expect(page.getByText('0007-A/02')).toBeVisible()
   await tabTo(page, link(washer.phone))
   await expect(link(washer.phone)).toHaveAttribute('href', /^tel:/)
   await expect(page.getByRole('listitem').filter({ hasText: 'Motor only' })).toContainText('10 years')
@@ -238,13 +488,13 @@ test('cancel and confirm deletion by empty backup, then reload and open the old 
 test('all manual item fields can be added, reopened and changed with component terms kept separate', async ({ page }) => {
   await page.goto('/#add')
   const first = {
-    name: 'Sample washer', model: '007-W', purchaseDate: '2026-02-01', channel: 'Online',
+    name: 'Sample washer', model: '007-W', serial: '0007-A', purchaseDate: '2026-02-01', channel: 'Online',
     seller: 'Sample shop', warrantyEnd: '2028-02-29', phone: washer.phone, brand: 'Sample brand',
     part: '001-P', coverage: 'See component terms', email: 'support@example.invalid',
     website: 'https://example.invalid', serviceUrl: washer.serviceUrl, note: 'Label on back',
   }
   const second = {
-    name: 'Sample dryer', model: '008-D', purchaseDate: '2026-03-01', channel: 'In store',
+    name: 'Sample dryer', model: '008-D', serial: '0008-D/01', purchaseDate: '2026-03-01', channel: 'In store',
     seller: 'Sample outlet', warrantyEnd: '', phone: '+1 202 555 0101', brand: 'Example brand',
     part: '002-D', coverage: 'Updated coverage', email: 'service@example.invalid',
     website: 'https://example.invalid/help', serviceUrl: 'https://example.invalid/contact', note: 'Label inside door',
@@ -275,6 +525,7 @@ test('all manual item fields can be added, reopened and changed with component t
     const records = await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!).items)
     expect(records).toHaveLength(1)
     expect(records[0]).toMatchObject({ ...fields, warranties: expectedRows })
+    await expect(page.getByText(fields.serial, { exact: true })).toBeVisible()
     for (const contact of [fields.phone, fields.email, fields.website, fields.serviceUrl]) {
       await expect(page.getByRole('link', { name: contact, exact: true })).toBeVisible()
     }
@@ -286,19 +537,258 @@ test('all manual item fields can be added, reopened and changed with component t
   await expect(page.getByText('Items with a warranty end date of today or later will appear here.')).toBeVisible()
 })
 
+test('version 2 stays untouched until saving a serial and the new backup restores it', async ({ page, context }) => {
+  const previous = JSON.stringify({ ...sample, version: 2, items: [{ ...washer, serial: undefined }] })
+  await page.goto('/')
+  await page.evaluate(raw => localStorage.setItem('mendmap.collection', raw), previous)
+  await page.goto('/#edit/' + washer.id)
+  await page.reload()
+  await expect(page.getByText(/Your next save upgrades/)).toBeVisible()
+  await expect(page.getByLabel('Serial number')).toHaveValue('')
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(previous)
+  const sibling = await context.newPage()
+  await sibling.goto('/#item/' + washer.id)
+  await expect(sibling.getByText('Serial number')).toBeVisible()
+  await page.bringToFront()
+  await page.getByLabel('Serial number').fill(washer.serial)
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(sibling.getByText(washer.serial)).toBeVisible()
+  await expect(sibling.getByText(/Your next save upgrades/)).toHaveCount(0)
+  await expect(page).toHaveTitle('Item details · MendMap')
+  await page.getByRole('link', { name: '← Dashboard' }).click()
+  await page.getByRole('link', { name: 'Household backup' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download JSON backup' }).click()
+  const chunks: Buffer[] = []
+  for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
+  const buffer = Buffer.concat(chunks)
+  expect(JSON.parse(buffer.toString())).toEqual(sample)
+  const choose = page.getByLabel('Choose backup file')
+  const replace = page.getByRole('button', { name: 'Replace household' })
+  await choose.setInputFiles({ name: 'previous.json', mimeType: 'application/json', buffer: Buffer.from(previous) })
+  await expect(replace).toBeVisible()
+  await expect(sibling.getByText(washer.serial)).toBeVisible()
+  await replace.click()
+  await expect(sibling.getByText(washer.serial)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Household backup' }).click()
+  await choose.setInputFiles({ name: 'current.json', mimeType: 'application/json', buffer })
+  await replace.click()
+  await expect(sibling.getByText(washer.serial)).toBeVisible()
+  await page.reload()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+})
+
+test('keyboard search separates same-name records and archived matches at 320 px', async ({ page }) => {
+  const records = { ...sample, items: [washer,
+    { ...washer, id: 'second', serial: '00074-B' },
+    { ...washer, id: 'retired', serial: '00075-C', archived: true },
+  ] }
+  await page.goto('/')
+  await page.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), records)
+  await page.reload()
+  const collection = page.getByRole('region', { name: /Your collection/ })
+  const search = collection.getByRole('searchbox', { name: 'Search items' })
+  const links = collection.getByRole('link', { name: washer.name })
+  await tabTo(page, search)
+  await page.keyboard.type('0007')
+  await expect(collection.getByRole('status')).toHaveText('2 active · 1 archived')
+  await expect(links).toHaveCount(3)
+  await expect(links.first()).toHaveAccessibleDescription(/Serial 00073-AX-9281/)
+  await expect(links.nth(1)).toHaveAccessibleDescription(/Serial 00074-B/)
+  await expect(collection.locator('details').getByRole('link')).toHaveAttribute('href', '#item/retired')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations).toEqual([])
+  await page.keyboard.type('9')
+  await expect(collection.getByRole('status')).toContainText('No matching items')
+  await expect(links).toHaveCount(0)
+  await activate(page, collection.getByRole('button', { name: 'Clear search' }))
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('')
+  await expect(collection.locator('details')).not.toHaveAttribute('open')
+  await page.keyboard.type('00075-c')
+  await expect(collection.getByRole('status')).toHaveText('0 active · 1 archived')
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveTitle('Household items · MendMap')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(records)
+  await activate(page, links)
+  await expect(page.getByText('Archived item', { exact: true })).toBeVisible()
+  await expect(page.getByText('00075-C')).toBeVisible()
+  await page.getByRole('link', { name: '← Dashboard' }).click()
+  await expect(search).toHaveValue('')
+})
+
+test('search handles 2,000 items and refreshes a filtered list after a sibling change', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(({ data, item }) => {
+    const items = Array.from({ length: 2000 }, (_, i) => ({
+      ...item, id: 'item-' + i, serial: 'SN-' + String(i).padStart(5, '0'),
+    }))
+    localStorage.setItem('mendmap.collection', JSON.stringify({ ...data, items }))
+  }, { data: emptyCollection(), item: washer })
+  await page.reload()
+  const search = page.getByRole('searchbox')
+  const links = page.locator('.collection .records a')
+  await expect(links).toHaveCount(2000)
+  const start = Date.now()
+  await search.fill('sn-01999')
+  await expect(links).toHaveCount(1)
+  await expect(links).toHaveAttribute('href', '#item/item-1999')
+  console.log('2,000 items, fill to verified match:', Date.now() - start, 'ms')
+  const sibling = await context.newPage()
+  await sibling.goto('/#edit/item-1999')
+  await sibling.getByLabel('Serial number').fill('SN-CHANGED')
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText(/No matching items/)).toBeVisible()
+  await expect(search).toHaveValue('sn-01999')
+  await page.bringToFront()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(links).toHaveCount(2000)
+})
+
+test('saved visits follow rescheduling, archive, return and clearing across tabs', async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date('2028-03-01T10:00:00+05:30'))
+  const dryer = { ...washer, id: 'sample-dryer', name: 'Sample dryer' }
+  const repair = sample.repairs[0]
+  await page.goto('/')
+  await page.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), {
+    ...sample, items: [washer, dryer], repairs: [
+      { ...repair, serviceDate: '2028-03-03' },
+      { ...repair, id: 'dryer-fault', itemId: dryer.id, issue: 'Loose handle', serviceDate: '2028-03-02' },
+    ],
+  })
+  await page.reload()
+  const visits = page.getByRole('region', { name: 'Upcoming repairs' })
+  const links = visits.getByRole('link')
+  await expect(links).toHaveText([dryer.name, washer.name])
+  await expect(visits.getByRole('listitem').first()).toContainText('Tomorrow')
+  await expect(visits.getByRole('listitem').last()).toContainText('In 2 days')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).include('[aria-labelledby="upcoming-repairs"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations).toEqual([])
+  const sibling = await context.newPage()
+  await sibling.goto('/')
+  const otherLinks = sibling.getByRole('region', { name: 'Upcoming repairs' }).getByRole('link')
+  await expect(otherLinks).toHaveText([dryer.name, washer.name])
+  await page.bringToFront()
+
+  async function changeVisit(day: string) {
+    await activate(page, visits.getByRole('link', { name: washer.name }))
+    await expect(page.getByRole('heading', { name: washer.name })).toBeFocused()
+    await page.getByRole('button', { name: 'Edit repair: Sample fault' }).click()
+    await page.getByLabel('Service date').fill(day)
+    await page.getByRole('button', { name: 'Save repair' }).click()
+    await expect(page.getByText('Repair saved.')).toBeVisible()
+    await page.getByRole('link', { name: '← Dashboard' }).click()
+  }
+  await changeVisit('2028-03-01')
+  await expect(links).toHaveText([washer.name, dryer.name])
+  await expect(visits.getByRole('listitem').first()).toContainText('Today')
+  await expect(otherLinks).toHaveText([washer.name, dryer.name])
+  await links.first().click()
+  await page.getByRole('button', { name: 'Archive item' }).click()
+  await expect(links).toHaveText([dryer.name])
+  await page.getByText('Archived items (1)').click()
+  await page.getByRole('link', { name: washer.name }).click()
+  await page.getByRole('button', { name: 'Return to collection' }).click()
+  await expect(links).toHaveText([washer.name, dryer.name])
+  await changeVisit('')
+  await expect(otherLinks).toHaveText([dryer.name])
+  await page.reload()
+  await expect(links).toHaveText([dryer.name])
+  await expect(visits.getByText('Loose handle')).toBeVisible()
+})
+
 test('uses local leap-day midnight even while UTC is still February 29', async ({ page }) => {
   await page.clock.install({ time: new Date('2028-02-29T23:59:55+05:30') })
   await page.clock.pauseAt(new Date('2028-02-29T23:59:59+05:30'))
   await page.goto('/')
   await page.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), {
     ...sample, items: [{ ...washer, warrantyEnd: '2028-02-29' }],
+    repairs: [{ ...sample.repairs[0], serviceDate: '2028-02-29' }],
   })
   await page.reload()
+  const visits = page.getByRole('region', { name: 'Upcoming repairs' })
+  await expect(visits.getByText(/^Today ·/)).toBeVisible()
   await expect(page.getByText('Within recorded period')).toBeVisible()
-  await expect(page.getByRole('link', { name: washer.name })).toHaveCount(2)
+  await expect(page.getByRole('link', { name: washer.name })).toHaveCount(3)
   await page.clock.runFor(1100)
+  await expect(visits).toContainText('Set a repair’s service date')
   await expect(page.getByText('Recorded period elapsed')).toBeVisible()
   await expect(page.getByRole('link', { name: washer.name })).toHaveCount(1)
+})
+
+test('storage recovery retries blocked access on the original route without touching the household', async ({ page }) => {
+  await seed(page, 'item/' + washer.id)
+  await page.addInitScript(() => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage')!
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('Private fixture error', 'SecurityError') },
+    })
+    window.addEventListener('restore-test-access', () => Object.defineProperty(window, 'localStorage', original), { once: true })
+  })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Browser storage unavailable' })).toBeFocused()
+  await expect(page.getByRole('alert')).toContainText('site data permissions')
+  await expect(page.locator('body')).not.toContainText('Private fixture error')
+  await expect(page.getByText('Do not clear MendMap site data.')).toBeVisible()
+  const retry = page.getByRole('button', { name: 'Retry' })
+  await activate(page, retry)
+  await expect(retry).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'Still unable' })).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('restore-test-access')))
+  await retry.press('Enter')
+  await expect(page.getByRole('heading', { name: washer.name })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Sample fault' })).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+})
+
+test('storage recovery explains a separate restore and leaves unreadable records intact across tabs', async ({ page, context, browser }) => {
+  await seed(page, 'backup')
+  const source = await context.newPage()
+  await source.goto('/')
+  const damaged = 'PRIVATE SAMPLE incomplete JSON'
+  await source.evaluate(raw => localStorage.setItem('mendmap.collection', raw), damaged)
+  const heading = page.getByRole('heading', { name: 'Saved records unavailable' })
+  await expect(heading).toBeFocused()
+  await page.reload()
+  await expect(heading).toBeFocused()
+  await expect(page).toHaveTitle('Saved records unavailable · MendMap')
+  await expect(page.locator('body')).not.toContainText('PRIVATE SAMPLE')
+  await expect(page.getByLabel('Choose backup file')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retry' }).press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'Still unable' })).toBeVisible()
+  const steps = page.getByText('Recover from a JSON backup', { exact: true })
+  await activate(page, steps)
+  await expect(page.getByText(/separate browser profile/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replace household' })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+
+  const destination = await browser.newContext()
+  try {
+    const fresh = await destination.newPage()
+    await fresh.goto(new URL('/', page.url()).href)
+    await fresh.getByRole('link', { name: 'Household backup' }).click()
+    await fresh.getByLabel('Choose backup file').setInputFiles({
+      name: 'sample.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(sample)),
+    })
+    await expect(fresh.getByText('0 items, 0 repairs')).toBeVisible()
+    await expect(fresh.getByText('1 item, 1 repair')).toBeVisible()
+    expect(await fresh.evaluate(() => localStorage.length)).toBe(0)
+    await fresh.getByRole('button', { name: 'Replace household' }).click()
+    await expect(fresh.getByRole('link', { name: washer.name })).toBeVisible()
+    await fresh.reload()
+    expect(await fresh.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  } finally {
+    await destination.close()
+  }
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(damaged)
+  await source.evaluate(data => localStorage.setItem('mendmap.collection', JSON.stringify(data)), sample)
+  await expect(page.getByRole('heading', { name: 'Household backup' })).toBeFocused()
 })
 
 test('clearing origin storage removes items and repairs from an open sibling tab and after reload', async ({ page, context }) => {
@@ -357,7 +847,74 @@ for (const view of ['empty', 'collection', 'add', 'edit', 'detail', 'repair', 'c
   })
 }
 
+test('the warranty limit identifies the first excess filled row and saves after correction', async ({ page }) => {
+  const warranties = Array.from({ length: 100 }, (_, i) => ({ scope: 'Part ' + (i + 1), term: '1 year' }))
+  const household = { ...sample, items: [{ ...washer, warranties }] }
+  await seed(page, 'edit/' + washer.id, household)
+  const more = page.getByText('More details', { exact: true })
+  await more.click()
+  const add = page.getByRole('button', { name: 'Add warranty row' })
+  await add.click()
+  await add.click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const term = page.getByLabel('Warranty term 102', { exact: true })
+  await term.fill('Two years')
+  await expect(term).toHaveAccessibleDescription(/row 102.*100 filled rows/)
+  await more.click()
+  const save = page.getByRole('button', { name: 'Save item' })
+  await save.press('Enter')
+  await expect(term).toBeFocused()
+  await expect(term).toHaveValue('Two years')
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(1)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(household)
+  await page.getByRole('button', { name: 'Remove warranty row 1', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await save.click()
+  await expect(page.getByRole('heading', { name: washer.name })).toBeFocused()
+  await page.reload()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))
+  expect(saved.items[0].warranties).toEqual([...warranties.slice(1), { scope: '', term: 'Two years' }])
+  expect(saved.repairs).toEqual(sample.repairs)
+})
+
 for (const form of ['item', 'repair']) {
+  test(form + ' length limit preserves pasted notes and accepts the exact boundary', async ({ page }) => {
+    const item = form === 'item'
+    await seed(page, (item ? 'edit/' : 'item/') + washer.id)
+    const more = page.getByText('More details', { exact: true })
+    if (item) await more.click()
+    else await page.getByRole('button', { name: 'Edit repair: Sample fault' }).click()
+    const other = page.getByLabel(item ? 'Part number' : 'Ticket reference', { exact: true })
+    await other.fill('007-B')
+    const field = page.getByLabel(item ? 'Coverage notes' : 'Outcome', { exact: true })
+    const limit = 'x'.repeat(8192)
+    await field.fill(limit + 'y')
+    await expect(field).toHaveAccessibleDescription(/8,192/)
+    await expect(field).toBeFocused()
+    if (item) await more.click()
+    const save = page.getByRole('button', { name: item ? 'Save item' : 'Save repair' })
+    await holdHouseholdLock(page)
+    await save.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(field).toHaveValue(limit + 'y')
+    await expect(save).toBeEnabled()
+    expect(await page.evaluate(async () => (await navigator.locks.query()).pending?.length)).toBe(0)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(audit.violations.map(rule => rule.id)).toEqual([])
+    await releaseHouseholdLock(page)
+    await field.fill(limit)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(other).toHaveValue('007-B')
+    await save.click()
+    await expect(page.getByText(item ? 'Item saved.' : 'Repair saved.', { exact: true })).toBeVisible()
+    await page.reload()
+    const data = await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))
+    if (item) expect(data.items[0]).toEqual({ ...washer, coverage: limit, part: '007-B' })
+    else expect(data.repairs[0]).toEqual({ ...sample.repairs[0], outcome: limit, ticket: '007-B' })
+  })
+
   test(form + ' identifies and focuses the field after custom validation fails', async ({ page }) => {
     await seed(page, (form === 'item' ? 'edit/' : 'item/') + washer.id)
     if (form === 'item') await page.getByText('More details', { exact: true }).click()
