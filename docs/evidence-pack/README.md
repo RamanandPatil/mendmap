@@ -11,6 +11,52 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Backup history
+
+**December 13, 2026 · Local working tree after `7e8571b`.** The
+[history panel](../screenshots/backup-history.png) shows fictional
+households and dates in an isolated Edge preview. The capture fit 320
+CSS pixels without horizontal scrolling.
+
+An initial lint run flagged component exports and effect handling. After
+those changes, the first expanded unit run passed 101 of 102 tests.
+A delayed preference read consumed the simulated storage failure intended
+for the existing JSON export test. Loading the setting at subscription
+time fixed the ordering without changing the export test. Lint, all 102
+Vitest tests and the production build then passed. The
+[repository checks](../../src/backupHistory.test.ts) cover missing
+IndexedDB, invalid input, changed settings, cancellation and stale data.
+
+In a separate isolated Edge check, five seeded snapshots were each
+2,097,152 bytes. The preview detected changes to 255 items and restoring
+the oldest copy preserved their leading-zero serials. After one payload
+was deliberately damaged, its only action was **Delete**. Confirming
+deletion left four readable copies.
+
+The first complete browser run passed 62 Edge tests. Touch-enabled
+WebKit passed 55, skipped six and timed out once during history setup.
+The keyboard test sent Enter without waiting for the history button to
+be enabled. The panel now says “Checking…” while reading its setting,
+and the test waits for the enabled button. The
+[new browser cases](../../tests/browser/backup-history.e2e.ts) also
+passed a separate TypeScript check.
+
+On the final build, Edge passed 62 tests and touch-enabled WebKit passed
+56 with six desktop file-writing cases skipped. Both passed all five
+history workflows, including keyboard review, download, cancellation,
+reload, retention, demo isolation, deletion in a sibling tab and recovery
+after simulated transaction and household write failures. The history
+screen fit 320 CSS pixels with no axe violations. The empty dashboard's
+decorative arrow still had an incomplete contrast result. Physical devices,
+screen readers and deployment were outside this local check.
+
+An isolated Edge check combined automatic backup with history. The first
+comparison expected an empty serial field that the serializer omits. With
+that expectation corrected, the connected file matched three fictional
+items and two repairs, an empty replacement, then the recovered household.
+Two snapshots remained after reload. The test used a disposable
+origin-private file and simulated picker and permission responses.
+
 ## Sites version 7
 
 **December 13, 2026, 08:06:03 UTC.** Sites confirmed publication at the

@@ -45,12 +45,16 @@ export async function inspectBackup(file: File): Promise<Collection> {
 }
 
 export function downloadBackup(demo?: Storage) {
-  const data = serializeRecord(readCollection(demo))
+  downloadCollection(readCollection(demo), (demo ? 'mendmap-demo-' : 'mendmap-') + localDay() + '.json')
+}
+
+export function downloadCollection(collection: Collection, filename: string) {
+  const data = serializeRecord(collection)
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json;charset=utf-8' }))
   const link = document.createElement('a')
   try {
     link.href = url
-    link.download = (demo ? 'mendmap-demo-' : 'mendmap-') + localDay() + '.json'
+    link.download = filename
     document.body.append(link)
     link.click()
   } finally {

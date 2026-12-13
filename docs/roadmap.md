@@ -72,13 +72,20 @@ and repairs. Archived items are included. If a concurrent save makes the
 preview stale, review the file again. See the
 [restore comparison checks](evidence-pack/README.md#restore-comparison).
 
+## Backup history in the local build
+
+Opt in to keep five snapshots in this browser. Save one manually or
+before a confirmed replacement. Preview, download or delete individual
+copies. A failed recovery snapshot stops replacement. See the
+[retention and recovery checks](evidence-pack/README.md#backup-history).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
 
 | Area | Missing capability | Evidence or safeguard needed first |
 | --- | --- | --- |
-| Backup history | The connected file keeps one snapshot. Backups are unencrypted. Browsers without direct file access require manual export. | Evaluate versioned copies and retention limits. Test accidental replacement and recovery. Never imply that requesting a download proves it was kept. |
+| Backup portability | Local history disappears with browser site data. The connected file keeps one snapshot. Backups are unencrypted. | Check whether people can locate and restore a downloaded copy in a fresh profile. Never imply that requesting a download proves it was kept. |
 | Restore and deletion | Replacement is all or nothing. No merge, selective restore, undo or individual permanent deletion for items or repairs. | Test whether people need record-level details beyond the counts. Resolve conflicting IDs and repair links before allowing partial restores. Keep explicit confirmation and reversible archiving. |
 | Document reading | English labels, limited date formats and three PDF pages. Mixed layouts, OCR errors and unfamiliar labels can hide or combine fields. Multiple suggested terms reuse control labels. | Build fictional multi-column, multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Skip ambiguous values, number repeated review controls and retain the manual route. Test that unselected content stays out of storage and export. |
 | Service follow-up | No explicit open, completed or canceled visit state, recurring maintenance, or notification when the app is closed. | Observe how people handle reschedules before adding states. Start with an in-app view. Make reminders optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |

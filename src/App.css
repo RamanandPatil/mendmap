@@ -35,6 +35,13 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .restore-changes th:first-child { text-align: left; }
 .restore-changes tbody th { font-weight: 500; }
 .restore-review p + p { margin-top: .75rem; }
+.backup-history { margin-top: 1.25rem; }
+.backup-history > p { max-width: 75ch; }
+.backup-history [role="status"]:not(:empty), .backup-history ul { margin-top: 1rem; }
+.backup-history li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .8rem; padding-block: 1rem; border-top: 1px solid var(--line); }
+.backup-history li .hint { margin-top: .2rem; }
+.backup-history li .file-actions { margin: 0; gap: .5rem; }
+.backup-history li button { padding: .65rem .8rem; }
 .notice:not(:empty), .legacy-note { background: var(--sage); padding: .7rem 1rem; margin-block: 1rem; border-radius: var(--radius); }
 .demo-banner { background: var(--sage); padding: .85rem 1rem; border-radius: var(--radius); display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }

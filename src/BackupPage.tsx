@@ -4,6 +4,8 @@ import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
 import { HouseholdReadError, readCollection, restoreCollection, StalePreviewError } from './repository'
 import FileBackupPanel from './FileBackupPanel'
+import BackupHistoryPanel from './BackupHistoryPanel'
+import { historyEnabled, readSnapshot, SnapshotUnavailable, snapshotTime, type Snapshot } from './backupHistory'
 import type { useFileBackup } from './useFileBackup'
 
 function counts(collection: Collection) {
@@ -12,7 +14,10 @@ function counts(collection: Collection) {
     repairs.length + (repairs.length === 1 ? ' repair' : ' repairs')
 }
 
-type Preview = { incoming: Collection; current: Collection; changes: ReturnType<typeof compareBackup> }
+type Preview = {
+  incoming: Collection; current: Collection; changes: ReturnType<typeof compareBackup>
+  snapshot?: Snapshot; history: boolean
+}
 
 function RestoreChanges({ current, incoming, changes: { items, repairs } }: Preview) {
   const before = current.items.filter(item => item.archived).length
@@ -44,6 +49,10 @@ export default function Backup({ storage, onRestore, fileBackup }: {
   const [pending, setPending] = useState<AbortController>()
   const selection = useRef(0)
   const chooser = useRef<HTMLInputElement>(null)
+  const reviewTitle = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (preview?.snapshot) reviewTitle.current?.focus()
+  }, [preview])
   const [chooseAgain, setChooseAgain] = useState(false)
   useEffect(() => {
     if (!chooseAgain || !chooser.current) return
@@ -51,19 +60,20 @@ export default function Backup({ storage, onRestore, fileBackup }: {
     chooser.current.value = ''
     chooser.current.focus()
   }, [chooseAgain])
-  async function select(file?: File) {
+  async function select(file?: File, snapshot?: Snapshot) {
     const token = ++selection.current
     setChooseAgain(false)
     setPreview(undefined)
     setError('')
-    setStatus(file ? 'Checking file…' : '')
-    if (!file) return
+    if (snapshot && chooser.current) chooser.current.value = ''
+    setStatus(snapshot ? 'Checking snapshot…' : file ? 'Checking file…' : '')
+    if (!file && !snapshot) return
     try {
-      const incoming = await inspectBackup(file)
+      const incoming = snapshot ? await readSnapshot(snapshot.id) : await inspectBackup(file!)
       if (selection.current !== token) return
       const current = readCollection(storage)
       const changes = compareBackup(current, incoming)
-      setPreview({ incoming, current, changes })
+      setPreview({ incoming, current, changes, snapshot, history: !storage && historyEnabled() })
       const removed = changes.items.removed + changes.repairs.removed
       setStatus(removed ? 'Backup ready for review. Replacement will remove records.' : 'Backup ready for review.')
     } catch (cause) {
@@ -80,7 +90,8 @@ export default function Backup({ storage, onRestore, fileBackup }: {
     setStatus('Replacing household…')
     setError('')
     try {
-      await restoreCollection(preview.incoming, preview.current, storage, request.signal)
+      await restoreCollection(preview.incoming, preview.current, storage, request.signal,
+        { history: preview.history, snapshotId: preview.snapshot?.id })
       if (!request.signal.aborted) onRestore()
     } catch (cause) {
       setPending(undefined)
@@ -88,7 +99,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         setStatus('Replacement canceled.')
         return
       }
-      if (cause instanceof StalePreviewError) {
+      if (cause instanceof StalePreviewError || cause instanceof SnapshotUnavailable) {
         setPreview(undefined)
         setChooseAgain(true)
       }
@@ -115,11 +126,13 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         <label>Choose backup file<input ref={chooser} type="file" accept=".json,application/json" disabled={Boolean(pending)}
           aria-describedby={chooseAgain && error ? 'backup-error' : undefined}
           onChange={event => void select(event.target.files?.[0])} /></label>
-        {preview && <div className="restore-review"><h3>Review replacement</h3>
+        {preview && <div className="restore-review"><h3 tabIndex={-1} ref={reviewTitle}>Review replacement</h3>
+          {preview.snapshot && <p className="hint">Snapshot from {snapshotTime(preview.snapshot)}</p>}
           <dl><div><dt>Current household</dt><dd>{counts(preview.current)}</dd></div>
             <div><dt>Incoming backup</dt><dd>{counts(preview.incoming)}</dd></div></dl>
           <RestoreChanges {...preview} />
           <p>Confirming replaces all current items and repairs with the incoming records.</p>
+          {preview.history && <p className="notice">A recovery snapshot of the current household must be saved before replacement.</p>}
           {!storage && <p>Any connected backup file will also be updated. Disconnect it first to keep its contents.</p>}
           {!preview.incoming.items.length && <p><strong>This backup will empty the household.</strong></p>}
           <div className="actions"><button disabled={Boolean(pending)} onClick={confirm}>Replace household</button>
@@ -127,5 +140,6 @@ export default function Backup({ storage, onRestore, fileBackup }: {
       </section>
     </div>
     <p role="status" className="hint">{status}</p>{error && <p id="backup-error" className="error" role="alert">{error}</p>}
+    {!storage && <BackupHistoryPanel disabled={Boolean(pending)} preview={snapshot => void select(undefined, snapshot)} />}
   </>
 }

@@ -251,6 +251,32 @@ separate copies to protect against accidental replacement or device loss.
 There is no cloud sync. Where direct updates are unavailable, the manual
 download and restore controls still work.
 
+### Keep recovery snapshots
+
+In the local build, open **Household backup** outside the demo. Under
+[Backup history](docs/screenshots/backup-history.png), choose **Turn on
+history**. This setting starts off. It works independently of the connected
+JSON file.
+
+- Choose **Save snapshot** to keep the current household before making
+  edits. Everyday edits do not create snapshots. With history on, MendMap
+  also saves the current household before a confirmed replacement. If it
+  cannot save that copy, replacement stops. Check storage space and site
+  permissions, then retry.
+- The list holds the five newest snapshots. An exact match with the latest
+  copy reuses it. A sixth different copy removes the oldest. Each row
+  shows the local date, time and counts, including archived items.
+- Choose **Preview** to compare a snapshot with the current household.
+  **Replace household** confirms the full replacement and also updates
+  any connected JSON file. **Cancel** leaves the household intact.
+- **Download** requests a readable JSON copy. Check that it was saved and
+  keep it private. **Delete** asks for confirmation before removing just
+  that snapshot. **Turn off history** stops new snapshots and keeps the
+  existing ones available.
+
+Snapshots are unencrypted and local to this browser profile and site.
+Clearing site data removes them. Keep a separate file outside the browser.
+
 ### If MendMap cannot open your household
 
 **Do not clear MendMap site data.** This browser profile may contain your
