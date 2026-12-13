@@ -35,6 +35,21 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .restore-changes th:first-child { text-align: left; }
 .restore-changes tbody th { font-weight: 500; }
 .restore-review p + p { margin-top: .75rem; }
+.backup-details { margin-top: 1rem; }
+.difference-list { margin-top: 1rem; overflow-wrap: anywhere; }
+.difference-list li { margin-top: .6rem; }
+.record-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; text-align: left; width: 100%; padding: .8rem; gap: .25rem .6rem; }
+.record-toggle > * { grid-column: 1; overflow-wrap: anywhere; white-space: pre-wrap; }
+.record-toggle span { color: var(--muted); font-weight: 500; font-size: .9rem; }
+.record-toggle::after { grid-column: 2; grid-row: 1 / 4; content: '+'; font-size: 1.4rem; }
+.record-toggle[aria-expanded="true"] { background: var(--sage); }
+.record-toggle[aria-expanded="true"]::after { content: '−'; }
+.record-fields { padding-bottom: .75rem; }
+.record-fields .hint { font-size: .86rem; }
+.record-fields table { table-layout: fixed; }
+.record-fields .restore-changes :is(th, td) { text-align: left; vertical-align: top; }
+.record-fields td { white-space: pre-wrap; }
+.record-fields em { color: var(--muted); }
 .backup-history { margin-top: 1.25rem; }
 .backup-history > p { max-width: 75ch; }
 .backup-history [role="status"]:not(:empty), .backup-history ul { margin-top: 1rem; }

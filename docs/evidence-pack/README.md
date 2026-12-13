@@ -11,6 +11,36 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Detailed backup comparison
+
+**December 13, 2026 · Local working tree after `237bc65`.** The
+[expanded comparison](../screenshots/backup-differences.png) shows
+fictional data in an isolated Edge preview. Lint, all 107 Vitest tests,
+the production build and a separate TypeScript check of both changed
+browser suites passed. The [unit tests](../../src/backup.test.tsx) cover
+blank values, leading zeroes, archive status, paired warranty scopes and
+terms, currencies and repairs moved between items with the same name.
+
+The targeted run passed ten Edge cases and nine of ten touch-enabled
+WebKit cases. The sibling edit test matched both the verification result
+and the page count before the storage event arrived. Both status regions
+now have accessible names and the test targets the verification result.
+
+A fresh Edge profile verified a 1,819,174-byte version 2 file with 2,000
+items and 8,000 repairs. The first two pages each rendered ten records.
+The first item showed four linked repairs. Moving to the next page
+removed the open field table. Local storage remained empty.
+
+On the final build, Edge passed all 67 tests. Touch-enabled WebKit
+passed 61 and skipped six desktop file-writing cases. Both passed the
+[file and verification checks](../../tests/browser/verify-backup.e2e.ts)
+and [keyboard snapshot review](../../tests/browser/backup-history.e2e.ts).
+These covered filtering, paging, invalid input, cancellation, sibling
+edits and hiding values again. The expanded verification dialog fit
+320 CSS pixels with no axe violations. The empty dashboard's decorative
+arrow still had an incomplete contrast result. Physical phones, screen
+readers and deployment were outside this check.
+
 ## Backup verification
 
 **December 13, 2026 · Local working tree after `c5c73f0`.** The

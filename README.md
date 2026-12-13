@@ -229,6 +229,25 @@ confirming a match. If another tab changes your records, choose the file
 again. Close the dialog with **Close** or Escape. A successful check
 applies only to the file you selected.
 
+### Inspect individual differences
+
+In the local build, choose **View differences** below the counts when a
+verified file, restore file or history snapshot differs from your household.
+Use **Show records** to filter the list. It starts with differences only.
+You can also review unchanged records. **Previous** and **Next** move
+through ten records at a time.
+
+Open an item or repair to [compare saved values side by side](docs/screenshots/backup-differences.png).
+**Current household** shows what you have now. **Backup** shows the selected
+copy. For changed records, check the fields that differ. Warranty scopes
+and terms stay together and actual costs include the currency. **Blank**
+means an empty field. **Absent** means the entire record is missing on
+that side. Use the record ID to distinguish entries with the same name.
+
+Only one record opens at a time. Choose **Hide differences** to conceal
+the list again. Reviewing a row never selects it for restore. Confirming
+a replacement still replaces the entire household.
+
 ### Review a replacement
 
 Choose a backup file to see a [restore preview](docs/screenshots/restore-preview.png)
