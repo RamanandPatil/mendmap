@@ -123,10 +123,12 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
   entries[index] = next
 }
 
+export class StalePreviewError extends Error {}
+
 export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal) {
   return change(current => {
     if (serializeRecord(current) !== serializeRecord(previewed)) {
-      throw new Error('Household changed since preview. Choose the file again to review the latest counts.')
+      throw new StalePreviewError('Household changed since preview. Choose the file again to review the latest changes.')
     }
     return incoming
   }, demo, signal)

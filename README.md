@@ -209,6 +209,18 @@ calculator clears its inputs.
   the household intact. Once you confirm, wait for the result. Leaving the
   screen cannot undo a submitted replacement.
 
+### Review a replacement
+
+The local build adds a [restore preview](docs/screenshots/restore-preview.png)
+under **What will change**. Compare the numbers of items and repairs that
+will be added, changed, removed or left unchanged. Even equal totals can
+hide removals. Records match by ID, so two items with the same name can
+count as one removal and one addition. The item counts include archived
+items. Moving an item into or out of the archive counts as a change.
+
+If another tab saves a change before replacement, MendMap stops the
+restore. Choose the file again and review the updated comparison.
+
 ### Keep a JSON file up to date
 
 In the local build, open **Household backup** outside the demo. In a

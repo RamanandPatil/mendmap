@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { downloadBackup, inspectBackup } from './backup'
+import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import { emptyCollection, maxBytes, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields } from './items'
 import { repairFields } from './repairs'
@@ -95,6 +95,66 @@ it('reports a lost read permission during export without downloading an empty ba
   expect(localStorage.getItem(collectionKey)).toBe(raw)
 })
 
+it('matches IDs independently of names, record order and key order, including older backups', async () => {
+  const current = await inspectBackup(file(versionTwo()))
+  const item = current.items[0]
+  const repair = current.repairs[0]
+  current.items.push({ ...item, id: 'second-oven' })
+  current.repairs.push({ ...repair, id: 'second-repair' })
+  const incoming = await inspectBackup(file({
+    ...current,
+    items: [current.items[1], { ...item, serial: undefined, warranties: [{ term: '2 years', scope: 'Heating element' }] }],
+    repairs: [current.repairs[1], Object.fromEntries(Object.entries(repair).reverse())],
+  }))
+  const identical = { added: 0, changed: 0, removed: 0, unchanged: 2 }
+  expect(compareBackup(current, incoming)).toEqual({ items: identical, repairs: identical })
+  incoming.items[0].id = 'other'
+  incoming.repairs[0].id = 'other-repair'
+  incoming.repairs[1].itemId = 'other'
+  expect(compareBackup(current, incoming)).toEqual({
+    items: { added: 1, changed: 0, removed: 1, unchanged: 1 },
+    repairs: { added: 1, changed: 1, removed: 1, unchanged: 0 },
+  })
+})
+
+it('counts only records with changed fields, including archive status, serials and component terms', () => {
+  const current = fixture()
+  for (const change of [{ archived: false }, { serial: '007' }, { name: 'Other oven' },
+    { warranties: [{ scope: 'Heating element', term: '1 year' }] }, { warranties: [] }]) {
+    const incoming = fixture()
+    Object.assign(incoming.items[0], change)
+    expect(compareBackup(current, incoming)).toEqual({
+      items: { added: 0, changed: 1, removed: 0, unchanged: 0 },
+      repairs: { added: 0, changed: 0, removed: 0, unchanged: 1 },
+    })
+  }
+})
+
+it('warns about losses despite equal totals and clears the preview on an invalid second file', async () => {
+  const user = userEvent.setup()
+  await restoreCollection(fixture(), emptyCollection())
+  render(<App />)
+  const choose = screen.getByLabelText('Choose backup file')
+  const incoming = fixture()
+  incoming.items[0].archived = false
+  incoming.repairs[0].id = 'different'
+  await user.upload(choose, file(incoming))
+  await screen.findByRole('table', { name: 'What will change' })
+  expect((choose as HTMLInputElement).files?.[0]?.name).toBe('household.json')
+  expect(screen.getByText(/1 now, 0 after replacement/)).toBeTruthy()
+  expect(screen.getByText('Removed records will be lost.')).toBeTruthy()
+  expect(screen.getByRole('row', { name: 'Changed 1 0' })).toBeTruthy()
+  expect(screen.getByRole('row', { name: 'Removed 0 1' })).toBeTruthy()
+  expect(screen.getByRole('row', { name: 'Added 0 1' })).toBeTruthy()
+  await user.upload(choose, file({ ...incoming, items: [] }))
+  expect((await screen.findByRole('alert')).textContent).toContain('missing item')
+  expect((choose as HTMLInputElement).files?.length).toBe(0)
+  expect(document.activeElement).toBe(choose)
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Replace household' })).toBeNull()
+  expect(readCollection()).toEqual(fixture())
+})
+
 it('keeps the household and preview when a confirmed restore runs out of space', async () => {
   const user = userEvent.setup()
   const raw = JSON.stringify(fixture())
@@ -105,6 +165,7 @@ it('keeps the household and preview when a confirmed restore runs out of space',
   vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('Quota', 'QuotaExceededError') })
   await user.click(replace)
   expect((await screen.findByRole('alert')).textContent).toContain('Do not clear MendMap site data')
+  expect(screen.getByRole('row', { name: 'Removed 1 1' })).toBeTruthy()
   expect(localStorage.getItem(collectionKey)).toBe(raw)
   await user.click(replace)
   await screen.findByText('Household backup restored.')
