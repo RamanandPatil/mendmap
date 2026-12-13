@@ -1,6 +1,7 @@
 import { decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields, type Fields, type Item, type Warranty } from './items'
 import type { Repair, RepairFields } from './repairs'
+import { captureSnapshot, historyEnabled, historyKey, historyUnavailable, listSnapshots, readSnapshot, removeSnapshot } from './backupHistory'
 
 export const collectionKey = 'mendmap.collection'
 export const householdSaved = 'mendmap:household-saved'
@@ -85,7 +86,16 @@ export function readItems(storage?: Storage) {
   return readCollection(storage).items.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-async function change(update: (current: Collection) => Collection, demo?: Storage, signal?: AbortSignal) {
+async function locked<T>(write: () => T | Promise<T>, signal?: AbortSignal) {
+  if (!navigator.locks) throw new Error('Saving requires browser locks. Open MendMap on HTTPS or localhost. You can still export your records.')
+  return navigator.locks.request(collectionKey, { signal }, () => {
+    signal?.throwIfAborted()
+    return write()
+  })
+}
+
+async function change(update: (current: Collection) => Collection, demo?: Storage, signal?: AbortSignal,
+  prepare?: () => Promise<(() => Promise<void>) | undefined>) {
   function write() {
     const source = readSource(demo)
     const { storage, legacy } = source
@@ -108,11 +118,56 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
     if (!demo) window.dispatchEvent(new Event(householdSaved))
   }
   if (demo) return write()
-  if (!navigator.locks) throw new Error('Saving requires browser locks. Open MendMap on HTTPS or localhost. You can still export your records.')
-  await navigator.locks.request(collectionKey, { signal }, () => {
-    // Cancel can race with lock acquisition. Once started, the write is synchronous.
-    signal?.throwIfAborted()
-    write()
+  await locked(async () => {
+    const undo = prepare && await prepare()
+    try {
+      // Re-read and check the household after any asynchronous snapshot work.
+      signal?.throwIfAborted()
+      write()
+    } catch (cause) {
+      if (undo) {
+        try { await undo() }
+        catch {
+          notifyHistory()
+          throw new Error('Replacement stopped. The household was not replaced. Check backup history before retrying.')
+        }
+      }
+      throw cause
+    }
+    if (undo) notifyHistory()
+  }, signal)
+}
+
+function notifyHistory() {
+  window.dispatchEvent(new Event(historyKey))
+  try {
+    const channel = new BroadcastChannel(historyKey)
+    channel.postMessage('refresh')
+    channel.close()
+  } catch { /* Other tabs also refresh on focus. */ }
+}
+
+export function setHistoryEnabled(enabled: boolean) {
+  return locked(async () => {
+    if (enabled) await listSnapshots()
+    try { localStorage.setItem(historyKey, enabled ? 'on' : 'off') }
+    catch { throw new Error(historyUnavailable) }
+    notifyHistory()
+  })
+}
+
+export function saveSnapshot() {
+  return locked(async () => {
+    if (!historyEnabled()) throw new Error('Turn on backup history before saving a snapshot.')
+    await captureSnapshot(readCollection())
+    notifyHistory()
+  })
+}
+
+export function deleteSnapshot(id: string) {
+  return locked(async () => {
+    await removeSnapshot(id)
+    notifyHistory()
   })
 }
 
@@ -125,13 +180,33 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
 
 export class StalePreviewError extends Error {}
 
-export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal) {
-  return change(current => {
+export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal,
+  review?: { snapshotId?: string; history: boolean }) {
+  function checked(current: Collection) {
     if (serializeRecord(current) !== serializeRecord(previewed)) {
-      throw new StalePreviewError('Household changed since preview. Choose the file again to review the latest changes.')
+      throw new StalePreviewError('Household changed since preview. Review the backup again.')
+    }
+    if (!demo && review && review.history !== historyEnabled()) {
+      throw new StalePreviewError('Backup history settings changed. Review the backup again.')
     }
     return incoming
-  }, demo, signal)
+  }
+  return change(checked, demo, signal, async () => {
+    if (!review?.snapshotId && !historyEnabled()) return
+    const current = readCollection()
+    checked(current)
+    validateCollection(incoming)
+    if (review?.snapshotId) {
+      const source = await readSnapshot(review.snapshotId)
+      if (serializeRecord(source) !== serializeRecord(incoming)) {
+        throw new StalePreviewError('Snapshot changed. Review backup history again.')
+      }
+    }
+    if (historyEnabled()) {
+      try { return await captureSnapshot(current, signal) }
+      catch { throw new Error('Replacement stopped. Could not save a recovery snapshot. Check storage space and permissions, then retry.') }
+    }
+  })
 }
 
 export async function saveItem(fields: Fields, original?: Item, demo?: Storage,

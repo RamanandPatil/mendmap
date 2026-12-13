@@ -234,6 +234,37 @@ comparison and returns focus to the file chooser for a fresh review.
 A failed storage write keeps the preview available for retry. There is
 no merge or automatic undo.
 
+### Backup history
+
+The [history panel](../src/BackupHistoryPanel.tsx) is available outside
+the demo. The `mendmap.history` preference in localStorage starts unset.
+Only `on` authorizes creation. Turning it off leaves existing snapshots
+available. A browser without IndexedDB can still restore a file with
+history off. Ordinary edits do not access the snapshot store.
+
+[Snapshot storage](../src/backupHistory.ts) keeps one newest-first list
+in a separate IndexedDB database. Each entry contains a random ID, the
+creation time and a serialized, validated household. Format 3 is unchanged.
+The history itself is never exported. The browser can hold up to five
+2 MiB payloads plus metadata, subject to quota. Matching the newest
+payload avoids an extra copy. Inserting a new snapshot and dropping the
+oldest share a transaction. Each read for preview or download runs the
+collection decoder. An unreadable payload can be deleted independently.
+
+The repository serializes history mutations with household writes using
+the same Web Lock. A restore rechecks the household, history setting
+and selected snapshot under that lock. With history on, a recovery copy
+must commit before replacing the household. The repository checks the
+household and cancellation again after the asynchronous work. IndexedDB
+and localStorage cannot commit together. If the household write fails,
+MendMap attempts to put the prior list back under the lock. A second
+failure or a browser interruption can leave the new snapshot in history.
+Only a successful household write triggers automatic file backup.
+
+Sibling tabs refresh on a BroadcastChannel message with no record values,
+on preference changes and on focus. See the
+[recovery checks](evidence-pack/README.md#backup-history).
+
 ### Automatic file backup
 
 The optional [file panel](../src/FileBackupPanel.tsx) connects one
