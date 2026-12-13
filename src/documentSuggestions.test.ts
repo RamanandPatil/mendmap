@@ -5,6 +5,7 @@ it('keeps identifiers verbatim and ignores ambiguous, unrecognized and sensitive
   const suggestions = documentSuggestions([
     'Product name: Sample washer',
     'Model no.: 0007-A/02',
+    'Serial number: 0007-MANUAL-ONLY',
     'Brand: Fictional Brand',
     'Brand: Competing Brand',
     'Purchase date: 02/03/2028',

@@ -1,14 +1,19 @@
 import Link from './Link'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { DraftGuard, useLeaveGuard } from './DraftGuard'
 import Backup from './BackupPage'
+import { FileStatusLine } from './FileBackupPanel'
+import { useFileBackup } from './useFileBackup'
 import Calculator from './Calculator'
+import RepairRequest from './RepairRequest'
 import Timeline from './Timeline'
-import { needsMigration, readCollection, setArchived } from './repository'
+import { HouseholdReadError, readHousehold, setArchived } from './repository'
+import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
-import type { Repair } from './repairs'
+import { itemRepairs, upcomingVisits, type Repair } from './repairs'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
-import { displayDate, localDay, warrantyStatus, type Item } from './items'
+import { displayDate, localDay, searchItems, warrantyStatus, type Item } from './items'
 import './App.css'
 
 function Status({ end, today }: { end: string; today: string }) {
@@ -23,51 +28,87 @@ function reminderDate(day: string, today: string) {
   return when + ' · ' + displayDate(day)
 }
 
-function DemoRepairs({ items, repairs, today }: { items: Item[]; repairs: Repair[]; today: string }) {
-  const active = new Map(items.map(item => [item.id, item]))
-  const upcoming = repairs.filter(repair => repair.serviceDate >= today && active.has(repair.itemId))
-    .sort((a, b) => a.serviceDate.localeCompare(b.serviceDate))
-  return <section className="sheet upcoming"><h2>Upcoming repairs</h2>
-    {upcoming.length ? <ul>{upcoming.map(repair => <li key={repair.id}>
+function UpcomingRepairs({ items, repairs, today }: { items: Item[]; repairs: Repair[]; today: string }) {
+  const upcoming = upcomingVisits(items, repairs, today)
+  return <section className="sheet upcoming" aria-labelledby="upcoming-repairs">
+    <h2 id="upcoming-repairs">Upcoming repairs</h2>
+    {upcoming.length ? <ul>{upcoming.map(({ item, repair }) => <li key={repair.id}>
       <time dateTime={repair.serviceDate}>{reminderDate(repair.serviceDate, today)}</time>
-      <Link href={'#item/' + repair.itemId}>{active.get(repair.itemId)?.name}</Link>
+      <Link href={'#item/' + item.id}>{item.name}</Link>
       <div>{repair.issue}</div>
-    </li>)}</ul> : <p>Set a service date on a repair to see an upcoming visit here.</p>}
+    </li>)}</ul> : <p>Set a repair’s service date to today or later to see it here.</p>}
   </section>
 }
 
-function Dashboard({ items: allItems, today, demoRepairs, enterDemo }: {
-  items: Item[]; today: string; demoRepairs?: Repair[]; enterDemo: () => void
+function ItemCollection({ items, today }: { items: Item[]; today: string }) {
+  const [query, setQuery] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const searching = Boolean(query.trim())
+  const matches = searchItems(items, query)
+  const active = matches.filter(item => !item.archived)
+  const archived = matches.filter(item => item.archived)
+  function record(item: Item) {
+    const details = [
+      searching && item.brand, item.model && 'Model ' + item.model,
+      searching && item.serial && 'Serial ' + item.serial, searching && item.part && 'Part ' + item.part,
+    ].filter(Boolean).join(' · ')
+    return <li key={item.id}>
+      <Link href={'#item/' + item.id} aria-describedby={details ? 'details-' + item.id : undefined}>
+        <strong>{item.name}</strong><span aria-hidden="true">↗</span>
+      </Link>
+      {details && <small id={'details-' + item.id}>{details}</small>}
+      {!item.archived && <div className="status-line"><Status end={item.warrantyEnd} today={today} />
+        {item.warrantyEnd && <time dateTime={item.warrantyEnd}>{displayDate(item.warrantyEnd)}</time>}</div>}
+    </li>
+  }
+  return <section className="sheet collection" aria-labelledby="collection-heading">
+    <h2 id="collection-heading">Your collection <span className="count">{active.length}</span></h2>
+    {(items.length > 0 || query) && <div className="collection-search">
+      <label htmlFor="item-search">Search items</label>
+      <div className="search-controls">
+        <input id="item-search" ref={input} type="search" autoComplete="off" spellCheck={false}
+          aria-describedby="search-hint" value={query} onChange={event => setQuery(event.target.value)} />
+        {query && <button type="button" className="secondary" aria-label="Clear search" onClick={() => {
+          setQuery('')
+          input.current?.focus()
+        }}>Clear</button>}
+      </div>
+      <p id="search-hint">Search by name, brand, model, serial or part number.</p>
+      <p role="status">{searching && (matches.length
+        ? `${active.length} active · ${archived.length} archived`
+        : 'No matching items. Try another name or number.')}</p>
+    </div>}
+    {active.length > 0 && <ul className="records">{active.map(record)}</ul>}
+    {!searching && !active.length && <div className="empty"><div className="paper" aria-hidden="true"><i /></div>
+      <h3>{archived.length ? 'No active items' : 'Your first repair passport'}</h3><p>Add an item by name. Keep its model, warranty date, and support contacts together here.</p>
+      <Link href="#add">Add your first item <span aria-hidden="true">→</span></Link></div>}
+    {archived.length > 0 && <details className="more" key={searching ? 'matches' : 'archive'} open={searching}>
+      <summary>Archived items ({archived.length})</summary>
+      <ul className="records">{archived.map(record)}</ul>
+    </details>}
+  </section>
+}
+
+function Dashboard({ items: allItems, today, repairs, demo, enterDemo, children }: {
+  items: Item[]; today: string; repairs: Repair[]; demo: boolean; enterDemo: () => void; children: ReactNode
 }) {
   const items = allItems.filter(item => !item.archived)
-  const archived = allItems.filter(item => item.archived)
   const upcoming = items.filter(item => item.warrantyEnd >= today)
     .sort((a, b) => a.warrantyEnd.localeCompare(b.warrantyEnd))
   return <>
     <div className="page-title"><div><h1 tabIndex={-1}>Household items</h1>
       <p className="hint">Your repair passports, from purchase to service.</p></div>
       <div className="actions"><Link className="button" href="#add"><span aria-hidden="true">＋ </span>Add item</Link>
-        {!demoRepairs && <button className="secondary" onClick={enterDemo}>Explore fictional demo</button>}
+        {!demo && <button className="secondary" onClick={enterDemo}>Explore fictional demo</button>}
       </div></div>
+    {children}
     <div className="dashboard">
-      <section className="sheet collection"><h2>Your collection <span className="count">{items.length}</span></h2>
-        {items.length ? <ul className="records">{items.map(item => <li key={item.id}>
-          <Link href={'#item/' + item.id}><strong>{item.name}</strong><span aria-hidden="true">↗</span></Link>
-          {item.model && <small>Model {item.model}</small>}
-          <div className="status-line"><Status end={item.warrantyEnd} today={today} />
-            {item.warrantyEnd && <time dateTime={item.warrantyEnd}>{displayDate(item.warrantyEnd)}</time>}</div>
-        </li>)}</ul> : <div className="empty"><div className="paper" aria-hidden="true"><i /></div>
-          <h3>{archived.length ? 'No active items' : 'Your first repair passport'}</h3><p>Add an item by name. Keep its model, warranty date, and support contacts together here.</p>
-          <Link href="#add">Add your first item <span aria-hidden="true">→</span></Link></div>}
-        {archived.length > 0 && <details className="more"><summary>Archived items ({archived.length})</summary>
-          <ul className="records">{archived.map(item => <li key={item.id}><Link href={'#item/' + item.id}>{item.name}</Link></li>)}</ul>
-        </details>}
-      </section>
+      <ItemCollection key={demo ? 'demo' : 'household'} items={allItems} today={today} />
       <div className="dashboard-dates">
-      {demoRepairs && <DemoRepairs items={items} repairs={demoRepairs} today={today} />}
+      <UpcomingRepairs items={items} repairs={repairs} today={today} />
       <section className="sheet upcoming"><h2>Upcoming warranty dates</h2>
         {upcoming.length ? <ul>{upcoming.map(item => <li key={item.id}>
-          <time dateTime={item.warrantyEnd}>{demoRepairs ? reminderDate(item.warrantyEnd, today) : displayDate(item.warrantyEnd)}</time>
+          <time dateTime={item.warrantyEnd}>{demo ? reminderDate(item.warrantyEnd, today) : displayDate(item.warrantyEnd)}</time>
           <Link href={'#item/' + item.id}>{item.name}</Link>
         </li>)}</ul> : <p>Items with a warranty end date of today or later will appear here.</p>}
       </section>
@@ -76,8 +117,19 @@ function Dashboard({ items: allItems, today, demoRepairs, enterDemo }: {
   </>
 }
 
-function Detail({ item, today, onArchive, children }: { item: Item; today: string; onArchive: () => Promise<void>; children: ReactNode }) {
+function Detail({ item, repairs, today, onArchive, children }: {
+  item: Item; repairs: Repair[]; today: string; onArchive: () => Promise<void>; children: ReactNode
+}) {
   const [error, setError] = useState('')
+  const guard = useContext(DraftGuard)
+  async function archive() {
+    try {
+      await onArchive()
+      setError('')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not update archive status.')
+    }
+  }
   function fact(label: string, value: ReactNode) {
     return <div><dt>{label}</dt><dd>{value || 'Not recorded'}</dd></div>
   }
@@ -88,7 +140,8 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
     <Link className="back" href="#home">← Dashboard</Link>
     <div className="page-title"><h1 tabIndex={-1}>{item.name}</h1><Link className="button" href={'#edit/' + item.id}>Edit item</Link></div>
     {item.archived && <p className="archive-label">Archived item</p>}
-    <article className="sheet detail"><h2>Request a repair</h2>
+    <article className="sheet detail">
+      <div className="section-head"><h2>Request a repair</h2><RepairRequest item={item} repairs={repairs} /></div>
       <h3>Support contacts</h3><dl>
         {fact('Phone', contact(item.phone, 'tel:' + encodeURIComponent(item.phone)))}
         {fact('Email', contact(item.email, 'mailto:' + encodeURIComponent(item.email).replace('%40', '@')))}
@@ -97,7 +150,8 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
         {item.note && fact('Support note', item.note)}
       </dl>
       <h3>Item and purchase</h3><dl>
-        {fact('Model number', item.model)}{fact('Part number', item.part)}{fact('Brand', item.brand)}
+        {fact('Model number', item.model)}{fact('Serial number', item.serial)}
+        {fact('Part number', item.part)}{fact('Brand', item.brand)}
         {fact('Purchase date', item.purchaseDate && displayDate(item.purchaseDate))}
         {fact('Purchase channel', item.channel)}{fact('Seller', item.seller)}
       </dl>
@@ -112,8 +166,8 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
     </article>
     <div className="calculator-link"><Link href={'#compare/' + item.id}>Compare repair and replacement</Link></div>
     {children}
-    <div className="actions"><button className="secondary" onClick={async () => {
-      try { await onArchive(); setError('') } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not update archive status.') }
+    <div className="actions"><button className="secondary" onClick={event => {
+      if (!guard?.confirm(archive, event.currentTarget)) void archive()
     }}>{item.archived ? 'Return to collection' : 'Archive item'}</button>
       {error && <p role="alert">{error}</p>}</div>
   </>
@@ -121,10 +175,11 @@ function Detail({ item, today, onArchive, children }: { item: Item; today: strin
 
 function load(storage?: Storage) {
   try {
-    const collection = readCollection(storage)
-    return { ...collection, legacy: needsMigration(storage), items: [...collection.items].sort((a, b) => a.name.localeCompare(b.name)), error: '' }
-  } catch {
-    return { items: [], repairs: [], legacy: false, error: 'Could not read saved items. Check browser storage access and retry. Existing records are preserved.' }
+    const { collection, legacy } = readHousehold(storage)
+    return { ...collection, legacy, items: [...collection.items].sort((a, b) => a.name.localeCompare(b.name)), error: undefined }
+  } catch (cause) {
+    const error = cause instanceof HouseholdReadError ? cause : new HouseholdReadError('access')
+    return { items: [], repairs: [], legacy: false, error }
   }
 }
 
@@ -133,7 +188,24 @@ export default function App() {
   const activeView = useRef(view)
   const { route, demo } = view
   const [store, setStore] = useState(() => load())
+  const fileBackup = useFileBackup(Boolean(demo || store.error))
   const [notice, setNotice] = useState({ route: '', text: '' })
+  const { watch, confirm, dismiss, dialog, draft } = useLeaveGuard()
+  const position = useRef<number>(history.state?.mendmapPosition ?? 0)
+  const commitRoute = useCallback(() => {
+    const route = location.hash
+    if (activeView.current.route !== route) {
+      activeView.current = { ...activeView.current, route }
+      setView(activeView.current)
+    }
+    setNotice(previous => previous.route === route ? previous : { route: '', text: '' })
+  }, [])
+  function follow(hash: string, link: HTMLAnchorElement) {
+    return confirm(() => {
+      location.hash = hash
+      commitRoute()
+    }, link)
+  }
   function switchHousehold() {
     setNotice({ route: '', text: '' })
     const next = demo ? undefined : createDemo()
@@ -145,22 +217,38 @@ export default function App() {
   const [today, setToday] = useState(localDay)
   const main = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const navigate = () => {
-      if (activeView.current.route !== location.hash) {
-        activeView.current = { ...activeView.current, route: location.hash }
-        setView(activeView.current)
-      }
-      setNotice(previous => previous.route === location.hash ? previous : { route: '', text: '' })
+    // A hash traversal has already moved the history cursor. Remember the
+    // entry number so Keep editing can undo Back or Forward without adding a visit.
+    if (history.state?.mendmapPosition == null) {
+      history.replaceState({ ...history.state, mendmapPosition: position.current }, '')
     }
-    const refresh = () => setStore(load(demo))
+    const navigate = () => {
+      const previous = position.current
+      const target = history.state?.mendmapPosition ?? previous + 1
+      if (history.state?.mendmapPosition == null) {
+        history.replaceState({ ...history.state, mendmapPosition: target }, '')
+      }
+      const accept = () => {
+        position.current = target
+        commitRoute()
+      }
+      const stay = () => {
+        if (previous !== target) history.go(previous - target)
+        else history.replaceState(history.state, '', location.pathname + location.search + activeView.current.route)
+      }
+      if (location.hash !== activeView.current.route && confirm(accept, undefined, stay)) return
+      dismiss()
+      accept()
+    }
     window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [commitRoute, confirm, dismiss])
+  useLayoutEffect(() => {
+    const refresh = () => setStore(load(demo))
     window.addEventListener('storage', refresh)
     // Reconcile any external write between the initial read and subscription.
     refresh()
-    return () => {
-      window.removeEventListener('hashchange', navigate)
-      window.removeEventListener('storage', refresh)
-    }
+    return () => window.removeEventListener('storage', refresh)
   }, [demo])
   useEffect(() => {
     const refresh = () => setToday(localDay())
@@ -177,7 +265,7 @@ export default function App() {
     const title = main.current?.querySelector('h1')
     title?.focus()
     document.title = (itemDetails ? 'Item details' : title?.textContent ?? 'Dashboard') + ' · MendMap'
-  }, [route, store.error, itemDetails])
+  }, [route, store.error?.reason, itemDetails])
   function afterWrite(destination?: string, message = '') {
     // A Web Lock may be granted after the user leaves this screen or household.
     if (activeView.current.demo !== demo) return
@@ -185,31 +273,47 @@ export default function App() {
     if (destination && activeView.current === view && location.hash === route) {
       setNotice({ route: destination, text: message })
       location.hash = destination
+      commitRoute()
     }
   }
   let page: ReactNode
+  const backupStatus = !demo && !store.error && <FileStatusLine status={fileBackup.status} shortcut />
   if (store.error) {
-    page = <><h1 tabIndex={-1}>Browser storage</h1><p role="alert">{store.error}</p>
-      <button onClick={() => setStore(load(demo))}>Retry</button></>
+    page = <StorageRecovery key={store.error.reason} error={store.error} retry={() => setStore(load(demo))} />
   } else if (screen === 'add' || screen === 'edit') {
     page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined}
       onSave={savedId => afterWrite('#item/' + savedId, 'Item saved.')} />
   } else if (screen === 'backup') {
-    page = <Backup storage={demo} onRestore={() => afterWrite('#home', 'Household backup restored.')} />
+    page = <Backup storage={demo} fileBackup={fileBackup} onRestore={() => afterWrite('#home', 'Household backup restored.')} />
   } else if (screen === 'compare' && item) {
     page = <Calculator key={item.id} item={item} />
   } else if (screen === 'item' && item) {
-    page = <Detail key={item.id} item={item} today={today} onArchive={async () => {
+    const repairs = itemRepairs(item.id, store.repairs)
+    page = <Detail key={item.id} item={item} repairs={repairs} today={today} onArchive={async () => {
+      const editor = draft.current
+      const approved = editor()
       await setArchived(item, !item.archived, demo)
+      // A repair may have been started or changed while archive waited for a lock.
+      const current = draft.current()
+      if (current && (editor !== draft.current || current !== approved)) return afterWrite()
       afterWrite('#home', item.archived ? 'Item returned to collection.' : 'Item archived.')
-    }}><Timeline itemId={item.id} repairs={store.repairs} storage={demo} refresh={() => afterWrite()} /></Detail>
+    }}><Timeline itemId={item.id} entries={repairs} storage={demo} refresh={() => afterWrite()} /></Detail>
   } else if (!screen || screen === 'home') {
-    page = <><Dashboard items={store.items} today={today} demoRepairs={demo ? store.repairs : undefined} enterDemo={switchHousehold} />
+    page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={Boolean(demo)} enterDemo={switchHousehold}>
+      {backupStatus}
+    </Dashboard>
       <div className="dashboard-tools"><Link href="#backup">Household backup</Link></div></>
   } else {
     page = <><h1 tabIndex={-1}>Page unavailable</h1><Link href="#home">Return to dashboard</Link></>
   }
-  return <Shell mainRef={main} demo={Boolean(demo)}>{demo && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
-    <button className="secondary" onClick={switchHousehold}>Exit demo</button></aside>}{store.legacy && <p className="legacy-note">Reload any other open MendMap tabs before saving. Your next save upgrades this household.</p>}
-    {page}<p role="status" className="notice">{route === notice.route && notice.text}</p></Shell>
+  return <DraftGuard.Provider value={{ watch, confirm, follow }}>
+    <Shell mainRef={main} demo={Boolean(demo)}>{demo && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
+      <button className="secondary" onClick={event => {
+        if (!confirm(switchHousehold, event.currentTarget)) switchHousehold()
+      }}>Exit demo</button></aside>}{store.legacy && <p className="legacy-note">Reload any other open MendMap tabs before saving. Your next save upgrades this household. Older versions of MendMap cannot open the upgraded records.</p>}
+      {page}<p role="status" className="notice">{!store.error && route === notice.route && notice.text}</p>
+      {screen && screen !== 'home' && screen !== 'backup' && backupStatus}
+      {dialog}
+    </Shell>
+  </DraftGuard.Provider>
 }

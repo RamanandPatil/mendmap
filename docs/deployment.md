@@ -2,7 +2,16 @@
 
 **December 13, 2026 · Release status.** Sites version 3 was published on
 December 12. Saved version 4 has the same archive hash and no recorded
-deployment. Neither contains the [local fixes](project-review.md#findings-and-fixes).
+deployment. Both predate the [review fixes](project-review.md#findings-and-fixes),
+[item save cancellation](evidence-pack/README.md#item-save-cancellation),
+[saved service visits](evidence-pack/README.md#saved-service-visits),
+[serial numbers](evidence-pack/README.md#serial-numbers),
+[collection search](evidence-pack/README.md#collection-search),
+[repair request drafts](evidence-pack/README.md#repair-request-drafts),
+[unsaved changes](evidence-pack/README.md#unsaved-changes),
+[form limits](evidence-pack/README.md#form-limits),
+[storage recovery guidance](evidence-pack/README.md#storage-recovery) and
+[automatic file backup](evidence-pack/README.md#automatic-file-backup).
 The [release recheck](evidence-pack/README.md#release-recheck) identifies
 the public and candidate bundles separately. MendMap uses the
 [public GitHub repository](https://github.com/RamanandPatil/mendmap) for source
@@ -25,13 +34,34 @@ file belong to version 3.
   apply only to that build.
 - [ ] Check the native file picker, TalkBack, cancellation and manual recovery
   on a physical phone. Record version and runtime. Use fictional data.
+- [ ] Verify a rollback build that understands household format 3. Public
+  Sites version 3 uses household format 2 and cannot read upgraded records.
+  Exercise a version 2 backup, add a serial, reload and restore the new
+  version 3 backup in a fresh profile. Check linked repairs and leading zeroes.
 - [ ] Follow the [Sites procedure](#publish-to-chatgpt-sites) with separate
   authorization for synchronization and deployment. Keep the prior verified
   release available. Confirm rollback can read the current household format.
 - [ ] Repeat the [live checks](#verify-after-publication) against the new
-  version. Verify the entry and reader hashes, cancellation under a held
-  lock, second repair draft, mixed receipt labels and exported JSON in a
-  fresh profile. Record UTC time, both source commits, version, results
+  version. Verify the entry and reader hashes, cancellation of Add, Edit,
+  repair and restore under a held lock, second drafts, mixed receipt labels
+  and exported JSON in a fresh profile. Reschedule one of two fictional
+  visits and check their order after reload outside the demo. Search for
+  a serial number and verify that the date panels remain unchanged.
+  Prepare a fictional repair request. In an isolated test environment,
+  verify the pasted text matches the edited message and excludes unselected
+  fields. Check the manual copy fallback when clipboard access is denied.
+  Use Back on a changed item and choose **Keep editing**. Check that
+  discarding a repair edit leaves the saved timeline unchanged.
+  Paste an overlong note, verify the warning, shorten it and save.
+  Check that the corrected text and other edits survive reload.
+  In isolated test profiles, check the blocked storage and unreadable
+  record screens. Restore a fictional backup in an empty second profile
+  and verify that the original data stays unchanged.
+  Use a disposable JSON download to check the native file picker on desktop.
+  Connect it, save a repair, reopen the browser, renew access if asked and
+  inspect the saved JSON. Test a conflict from another editor, disconnect,
+  then restore in an empty profile. Check the manual fallback on mobile.
+  Record UTC time, both source commits, version, results
   and gaps. Stop rollout if a record changes after a queued cancellation
   or a disallowed label reaches the backup.
 
@@ -139,7 +169,7 @@ approval checks through the end of this page describe that release.
   note only after the new deployment is verified.
 
 If a release breaks saving, isolation or document processing, pause rollout.
-With owner authorization, redeploy the last verified Sites version at the
+With owner authorization, redeploy a verified, data-compatible version at the
 same origin, check its entry script and repeat the smoke tests. Record the
 failure and rollback. A deployment rollback cannot restore browser data.
 Keep household backups private and avoid clearing site storage.

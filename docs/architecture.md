@@ -5,9 +5,17 @@ belongs to one browser profile and origin. Loading the page and document
 reader requires static assets. Reading and writing household records requires
 no application server. [Product decisions](plan.md) · [Deployment](../README.md#deployment)
 
-This describes the working tree. The December 13 cancellation and import
-changes are local. See the [project review](project-review.md#findings-and-fixes)
-for how the public build differs.
+This describes the working tree. The December 13 [review fixes](project-review.md#findings-and-fixes)
+are on `main`. [Item save cancellation](evidence-pack/README.md#item-save-cancellation),
+[saved service visits](evidence-pack/README.md#saved-service-visits),
+[serial numbers](evidence-pack/README.md#serial-numbers),
+[collection search](evidence-pack/README.md#collection-search),
+[repair request drafts](evidence-pack/README.md#repair-request-drafts),
+[unsaved changes](evidence-pack/README.md#unsaved-changes),
+[form limits](evidence-pack/README.md#form-limits),
+[storage recovery guidance](evidence-pack/README.md#storage-recovery) and
+[automatic file backup](evidence-pack/README.md#automatic-file-backup) are local follow-ups.
+The public build predates these changes.
 
 ## Screens and state
 
@@ -19,17 +27,32 @@ Item detail uses a generic tab title while the heading identifies the item.
 
 | Route | Responsibility |
 | --- | --- |
-| Empty hash or `#home` | Sort items by name. Separate archived items and order active whole-item end dates from today forward. |
+| Empty hash or `#home` | Sort items by name. Search active and archived items in separate groups. List upcoming service visits and whole-item end dates independently, soonest first. |
 | `#add`, `#edit/<id>` | [ItemForm](../src/ItemForm.tsx) holds a manual draft and the original edit snapshot. [WarrantyFields](../src/WarrantyFields.tsx) manages repeatable rows. Document review can fill this same form. |
-| `#item/<id>` | Show saved contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) filters repairs by parent and orders them by descending event date. Archive changes the item's flag. |
+| `#item/<id>` | Show contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) and the request dialog receive the same item-specific repairs, newest event first. Archive changes the item's flag. |
 | `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the two temporary amounts and currency. Closing the view discards them. |
 | `#backup` | [BackupPage](../src/BackupPage.tsx) owns the selected collection, preview snapshot and confirmation state. |
 
 [DemoStorage](../src/demo.ts) implements the Storage interface using an
 in-memory map. Entering the demo seeds nine active items, one archived item
-and six repairs relative to the local day. Only demo mode passes repairs to
-the dashboard's upcoming visits panel. Demo writes bypass browser locks and
+and six repairs relative to the local day. Demo writes bypass browser locks and
 affect only this map. Reload drops it. Exit reads the saved household again.
+
+The dashboard receives items and repairs from the same household. For both
+households, [upcomingVisits](../src/repairs.ts) matches repairs to active
+items by ID and sorts today's and future service dates. Each visit links
+to the item's detail page. Blank and past dates stay off the list. The
+dashboard derives the list on render, so edits, archive changes, storage
+events and the local day refresh need no separate schedule or stored copy.
+Event dates still order the timeline. Only the demo adds relative labels
+to warranty dates.
+
+`ItemCollection` in App.tsx owns the query. [searchItems](../src/items.ts)
+matches a trimmed, case-insensitive substring within the name, brand, model,
+serial or part number. It preserves the order and IDs of matching items.
+Only the collection uses these results. A storage event refreshes the matches
+for the current query. Leaving the dashboard or switching household unmounts
+the search component. The app keeps the query out of URLs, storage and backups.
 
 The app listens for hash and storage changes. It reads again immediately
 after subscribing so a change between initial load and subscription is visible.
@@ -37,18 +60,55 @@ A queued write can finish after navigation. Its completion refreshes only the
 originating household, and redirects only if the same screen visit is still
 active. This protects a new draft even when the user revisits the same hash.
 
+### Leaving an editor
+
+The active item or repair form registers a comparison with
+[DraftGuard](../src/DraftGuard.tsx). It reads the actual form controls on
+departure so applied document fields and removed component terms count.
+The opening values stay in the form's memory. The comparison ignores
+empty warranty pairs and treats incomplete date input as a change.
+It pauses during submission, when fields are inert and Cancel can still
+abort a queued write. A failed save resumes the original comparison.
+
+Links, repair cancellation, archive and demo exit check before acting.
+For Back and Forward, the browser has already changed the hash. App keeps
+the form mounted and uses a numeric history position to return to the
+original entry on **Keep editing**. No form values enter history state.
+The [dialog](../src/DiscardDialog.tsx) focuses **Keep editing** first.
+Leaving the document uses the browser's optional `beforeunload` warning.
+An archive that finishes after a new repair draft starts or changes
+refreshes the item in place so the editor stays open.
+
+### Preparing a repair request
+
+[RepairRequest](../src/RepairRequest.tsx) opens a native dialog with a
+snapshot of the item and its [event list](../src/repairs.ts). This prevents
+another tab from silently replacing a reviewed value. Only the name appears
+in the initial message. The issue selector uses event dates for context.
+Changing the issue resets selections for affected part, ticket and actual
+cost. The remaining choices belong to the item.
+
+Manual edits temporarily disable the choices so a change cannot overwrite
+the text. Only **Copy message** calls the clipboard API, with the exact
+nonblank preview. A failed write selects the text for manual copying.
+Closing the dialog discards its state and returns focus to the trigger.
+There is no application storage, backup field, provider request or outbound
+message for a draft. The device manages the clipboard independently.
+
 ### Canceling a queued write
 
 An editor can reopen without a hash change. A visit check alone cannot
-protect a second repair draft on the same item. The repair editor and
-backup page each create an `AbortController` per submission. Their explicit
+protect a second repair draft on the same item. The Add/Edit item form,
+repair editor and backup page each create an `AbortController` per submission. Their explicit
 Cancel actions abort a pending request. The repository passes the signal
 to Web Locks and checks it again before the synchronous read, validation
 and write. A canceled completion cannot close a new editor or redirect it.
 
 Canceling a preview requires no write. Once a write commits, cancellation
 cannot roll it back. Following another link does not cancel the operation.
-Item saves and archive actions still use the existing visit checks.
+The item form announces a pending save and keeps Cancel available while
+disabling repeat saves and document selection. Item saves and archive
+actions retain the existing visit checks. Archive has no cancellation step.
 Demo writes run synchronously against their separate in-memory map.
 
 ## Record model and rules
@@ -58,17 +118,18 @@ following is a valid empty collection. **Confirming this replacement clears
 the household.**
 
 ```json
-{"format":"MendMap","version":2,"items":[],"repairs":[]}
+{"format":"MendMap","version":3,"items":[],"repairs":[]}
 ```
 
 | Record | Stored fields and constraints |
 | --- | --- |
-| [Item](../src/items.ts) | `id`, boolean `archived`, `warranties` and string fields `name`, `brand`, `model`, `part`, `purchaseDate`, `channel`, `seller`, `warrantyEnd`, `coverage`, `phone`, `email`, `website`, `serviceUrl`, `note`. Only the name needs content. The channel can be blank, Online, In store or Other. Links require HTTP(S) with a host. Email has a single-address check. |
+| [Item](../src/items.ts) | `id`, boolean `archived`, `warranties` and string fields `name`, `brand`, `model`, `serial`, `part`, `purchaseDate`, `channel`, `seller`, `warrantyEnd`, `coverage`, `phone`, `email`, `website`, `serviceUrl`, `note`. Only the name needs content. The channel can be blank, Online, In store or Other. Links require HTTP(S) with a host. Email has a single-address check. |
 | Warranty row | Ordered `scope` and `term` strings. Either may be empty. The form omits wholly blank rows and the schema rejects them. Component terms never set the whole-item date. |
 | [Repair](../src/repairs.ts) | `id`, existing parent `itemId`, nonblank `issue`, required `eventDate` defaulting to today, plus `part`, `contact`, `ticket`, `serviceDate`, `outcome`, `cost` and `currency`. A cost can be blank. Currency defaults to INR. Editing preserves the repair ID. |
 
-Optional text fields use empty strings. Model and part identifiers remain
-strings, including leading zeroes. Calendar dates use valid local
+Optional text fields use empty strings in memory. Model, serial and part
+numbers preserve leading zeroes. The serial is single-line manual text
+and stays outside the document reader's suggested fields. Calendar dates use valid local
 `YYYY-MM-DD` values. The dashboard refreshes its day at local midnight and on
 window focus. A missing `warrantyEnd` yields “Unknown.” Earlier dates yield
 “Recorded period elapsed.” Today and later dates yield “Within recorded
@@ -101,11 +162,35 @@ and available browser storage matter.
 
 When the collection key is absent, the repository reads version 1
 `mendmap.item.*` entries. Each key suffix becomes the item ID. A nonblank
-legacy `terms` string becomes one verbatim term with an empty scope. Reload
-older tabs before the next write. After writing version 2, the repository
-reads it back and removes only unchanged legacy keys if verification matches.
-A present version 2 collection takes precedence even when empty. A corrupt
-collection triggers the storage error screen, preventing a silent reset.
+legacy `terms` string becomes one verbatim term with an empty scope. A
+present collection takes precedence even when empty. An invalid collection
+triggers the storage error screen, preventing a silent reset.
+
+The repository separates access to the storage object, keys and values
+from decoding the resulting snapshot. A `HouseholdReadError` identifies
+an access failure or unreadable records without exposing browser or parser
+messages. Locked writes use the same read and validation steps. Either
+failure stops the write before any replacement or legacy cleanup.
+
+[StorageRecovery](../src/StorageRecovery.tsx) takes the place of the
+requested screen during a failed read. Retry repeats the read on the same
+route. A successful read or a valid update in another tab restores the
+requested screen. The guidance points to the normal confirmed restore
+in an empty, separate profile. The affected household cannot supply a
+validated comparison snapshot, so recovery offers no in-place replacement.
+
+Version 3 adds the optional `serial` key. Storage and backup inspection use
+the same decoder. Version 2 must omit this key. Both versions supply an
+empty string for an absent serial before validation. An explicit number,
+null, line break or oversized value fails validation. The serializer omits
+empty serials for storage, export, size checks and snapshot comparisons.
+This keeps a full version 2 collection within the byte limit and avoids
+false conflicts when another tab upgrades an unrelated item.
+
+Reading or exporting an older household leaves storage unchanged. Reload
+older tabs before the first successful write, which stores version 3.
+The repository verifies the write before removing unchanged version 1
+keys. Builds that only understand version 2 cannot read upgraded households.
 
 The validator requires the exact field sets, scalar types, valid dates and
 contacts, supported currencies and existing repair parents. IDs must be
@@ -113,10 +198,23 @@ unique across both arrays and match `[a-zA-Z0-9_-]{1,128}` in full.
 Each text field allows 8,192 UTF-16 code units. Limits are 100 rows per item,
 2,000 items, 10,000 repairs and 2 MiB of serialized UTF-8 JSON.
 
+The item and repair forms share [limits](../src/limits.ts) with the collection
+validator. They compare the values that would be saved after normalizing
+whitespace. Warranty checks retain the displayed row index while skipping
+empty pairs. Import applies selected values without clipping review edits.
+Adding, removing or importing rows triggers a fresh check.
+
+[Form errors](../src/formError.tsx) associate the first problem with its
+control using `aria-invalid` and `aria-describedby`. Editing shows a limit
+warning without moving focus. Submit checks the draft before requesting
+a Web Lock, opens any enclosing disclosure and focuses the affected
+control. The locked write and backup validation still enforce all limits.
+
 ## Backup and restore
 
 [backup.ts](../src/backup.ts) exports the validated collection through a
-temporary blob URL. The readable JSON includes archived items and repair IDs.
+temporary blob URL. Version 3 JSON includes saved serial numbers, archived
+items and repair IDs. Both version 2 and version 3 backups can be restored.
 Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
@@ -125,6 +223,37 @@ invalidates outstanding reads. Review shows current and incoming counts,
 including a warning for an empty household. Cancel returns home. Confirming
 replaces both arrays after the locked snapshot check. A stale preview
 requires choosing the file again. There is no merge or automatic undo.
+
+### Automatic file backup
+
+The optional [file panel](../src/FileBackupPanel.tsx) connects one
+user-selected JSON file outside the demo. The browser household stays
+authoritative. The [file module](../src/fileBackup.ts) opens the file
+before writing. A [Save As picker](https://wicg.github.io/file-system-access/#api-showsavefilepicker)
+may clear a destination before inspection,
+so the manual download supplies the initial copy. The picker accepts a
+zero-byte file or a valid snapshot that serializes to the current household.
+Differences require a separate, explicitly confirmed restore or a new file.
+
+IndexedDB stores the file handle. A separate `mendmap.file` localStorage
+entry holds a random connection ID, SHA-256 fingerprint of the last verified
+bytes and an optional write time. None of this enters the collection or
+export. Loss of the marker disables the connection. Disconnect removes
+the marker and forgets the handle without deleting the user's file.
+
+After a successful non-demo write the repository emits a local event
+with no record data. The [backup hook](../src/useFileBackup.ts) takes a
+separate Web Lock across tabs, reads the latest household and checks
+permission without prompting. Only a user action requests permission.
+Reload, window focus and sibling updates check the file without writing.
+Browser saves remain independent of file failures.
+
+The writer checks the fingerprint, stages the new JSON, then checks the
+original bytes and household again before closing. A conflict aborts the
+staged replacement. Readback must match before the fingerprint and last
+write time advance. An external program can still race the final check and
+close. Closing the tab can interrupt a write. This file has no version
+history. Keep independent copies before replacing a household.
 
 ## Document import and privacy
 
@@ -170,7 +299,8 @@ action. Storage and JSON exports have no app-level encryption.
 | Failure | Recovery and evidence |
 | --- | --- |
 | Missing record or invalid item or repair | Unavailable routes link home. Field errors focus the invalid control and describe the problem. [Browser checks](../tests/browser/acceptance.e2e.ts) |
-| Blocked storage, quota, missing locks or concurrent edits | Retry a failed read. Failed writes leave the previous collection intact. Export remains possible if records are readable. Reopen stale records. [Storage tests](../src/backup.test.tsx) |
+| Blocked storage or unreadable records | Check site permissions or version compatibility, then retry. Keep the original intact when restoring elsewhere. [Recovery guidance](../README.md#if-mendmap-cannot-open-your-household) |
+| Quota, missing locks or concurrent edits | Failed writes leave the previous collection intact. Export remains possible if records are readable. Reopen stale records. [Storage tests](../src/backup.test.tsx) |
 | Unsupported backup or changed preview | Reject before replacement and allow a new selection. [Backup tests](../src/backup.test.tsx) |
 | Missing reader asset, timeout, unreadable file or cancellation | Preserve the editable draft and allow manual entry. [Import tests](../tests/browser/document-import.e2e.ts) |
 

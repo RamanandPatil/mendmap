@@ -1,7 +1,8 @@
 # MendMap
 
 MendMap helps you prepare a household repair request, even if all you know
-today is the item's name. Your records stay in this browser.
+today is the item's name. MendMap saves records in this browser. The local
+build can also keep a private JSON file on your device up to date.
 
 [Open MendMap](https://mendmap.boxypaper32.chatgpt.site) ·
 [Run locally](#local-setup) · [Eight-stage review](docs/project-review.md) ·
@@ -22,7 +23,8 @@ informed this design. The provider decides whether the fault qualifies.
 ## Try a fictional repair
 
 Choose **Explore fictional demo** and open **Laundry washer**. Find model
-`007-FW`. For a control-board fault, read the one-year term beside
+`007-FW`. In the local build, look for serial number `00073-AX-9281`
+beside the model. For a control-board fault, read the one-year term beside
 **Control board**. The ten-year term belongs to **Motor only**. The sample
 contacts are placeholders. **Exit demo** or reload to discard demo edits.
 
@@ -34,7 +36,7 @@ replaces your saved household if you confirm.
 **Release status, December 13, 2026.** Sites version 3 is public. Version 4
 is saved with the same archive hash and has no recorded deployment.
 The local fixes have **not been published**. On the public site, **Cancel**
-can leave a submitted repair save or household replacement in the queue.
+can leave a submitted item save, repair save or household replacement in the queue.
 Wait for the result before opening another draft. Check every receipt value
 for unrelated billing or payment text.
 [Release evidence](docs/evidence-pack/README.md#release-recheck) ·
@@ -43,10 +45,12 @@ for unrelated billing or payment text.
 ## Prepare a repair request
 
 1. Choose **Add item**, type a name and select **Save item**. Use **Edit item**
-   as you find more details. Every field supports manual entry. Open **More
+   as you find more details. In the local build, type the optional **Serial
+   number** after **Model number**. Leading zeroes and punctuation are kept.
+   The document reader leaves the serial number alone. Open **More
    details** for the part number, service link, coverage notes and component terms.
 2. Open the item from **Your collection**. **Request a repair** shows saved
-   phone, email and web links first, then model and part numbers, purchase
+   phone, email and web links first, then model, serial and part numbers, purchase
    details and warranty information. Missing facts read “Not recorded.”
    You decide what to share with the provider. MendMap never submits a ticket.
 3. Pair each **Warranty term** with **Applies to**. Only the **Whole-item
@@ -57,25 +61,94 @@ for unrelated billing or payment text.
    to add a ticket reference, service date, outcome or actual cost to that same
    event. The timeline shows the newest event first.
 
-The dashboard lists upcoming whole-item end dates from today onward, soonest
-first. **Archive item** hides a record from the active collection and date
-list while keeping its history. Open **Archived items** and choose **Return
-to collection** to bring it back. The **Upcoming repairs** panel is specific
-to the fictional demo. In your household, check service dates on each timeline.
+### Copy a repair request
 
-In the local build, **Cancel** withdraws a repair save or backup replacement
-while it is still waiting for the browser lock. A completed write has no
-undo. Following a different link can leave a submitted write pending.
+In the local build, open an item and choose **Prepare repair request**.
+The draft starts with the item name. Select a **Saved issue** from that
+item's timeline, or describe the problem yourself. Check only the details
+you want to share. Open **Other saved details** for saved support contacts,
+the support note and any ticket or actual cost for the selected repair.
+
+Review and edit **Message**, then choose **Copy message**. Paste it into
+your preferred app and decide whether to send it. If copying is unavailable,
+MendMap selects the message so you can copy it manually. Text you copy can
+remain on the device clipboard after you close MendMap.
+
+While you have custom wording, **Discard edits and change details** restores
+the generated text so you can adjust your choices. **Close** or Escape
+discards the draft without changing the item or repair. Reopen the dialog
+to pick up changes made in another tab.
+
+### Find an item
+
+In the local build, **Search items** appears under **Your collection** once
+you have an active or archived item. Type part of a name, brand, model,
+serial or part number. Capitalization doesn't matter and leading zeroes
+count. Results show identifiers to help distinguish items with the same
+name. Matching **Archived items** open in a separate group.
+
+Try `Fernworks` in the fictional demo. Look for the active Laundry washer
+and the archived Retired desk fan. Choose **Clear** to show the full list
+and return focus to the search box. Search leaves both upcoming date
+lists alone. Leaving the dashboard or switching households clears the query.
+
+### Find your next service visit
+
+In the local build, **Upcoming repairs** lists visits for active items from
+today onward, soonest first. Each entry shows the service date, item and
+issue. Select the item to open its repair timeline below the call summary.
+On the public version 3 site, this panel is still limited to the demo.
+
+Use **Log repair** or **Edit repair** to set **Service date**. Change it to
+reschedule or clear it to remove the visit from the list. The event date
+keeps its place in the repair history. Visits drop off after their local
+calendar day. MendMap sends no notifications.
+
+**Upcoming warranty dates** lists whole-item end dates separately.
+**Archive item** hides a record from the active collection and both date
+lists while keeping its history. Open **Archived items** and choose
+**Return to collection** to bring it back.
+
+### Correct a long field or extra warranty row
+
+In the local build, an item or repair form shows a message beside the
+first field over the limit. Each text field allows up to 8,192 characters.
+Some symbols count as two. Shorten the text in place, including any details
+you applied from a document. Your other edits stay in the form.
+
+Each item can have 100 filled warranty rows. A scope or term alone counts.
+Blank rows don't count. If you exceed the limit, clear both fields in a
+row or use its **Remove** button. **Save item** and **Save repair** focus
+the field that needs attention and open **More details** when necessary.
+After correcting the problem, save again.
+
+### Leave an item or repair form
+
+In the local build, leaving a changed item or repair form opens **Discard
+unsaved changes?** This includes details applied from a document. Choose
+**Keep editing** or press Escape to return to your draft. **Discard changes**
+continues the action without saving those edits. Restoring the original
+values or adding an empty warranty row lets you leave without a warning.
+
+MendMap keeps drafts in memory only. Your browser may show its own warning
+on reload, closing the tab or leaving the site. Some browsers skip this
+warning, especially on phones. Save before you leave.
+
+In the local build, **Add item** and **Edit item** show “Saving item…” while
+a save is pending. Choose **Cancel** to withdraw the save while it waits for
+the browser lock. The same rule applies to repair saves and backup replacements.
+Following another link leaves the request active. Cancel cannot undo a completed save.
 
 ## Screenshots
 
 These screenshots use fictional records from the local production build.
 Open either image for a larger view. Demo dates change with the local day.
 
-| Dashboard with nine active items and one archived item | Laundry washer ready for a support call |
+| Search results for the fictional brand Fernworks | Laundry washer ready for a support call |
 | --- | --- |
-| [![Demo collection with service visits and upcoming warranty dates](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![Saved support link, model and purchase facts, with separate motor and control board terms](docs/screenshots/repair-summary.png)](docs/screenshots/repair-summary.png) |
+| [![One active washer and one archived fan with unfiltered service visits and warranty dates](docs/screenshots/collection-search.png)](docs/screenshots/collection-search.png) | [![Saved support link, model, serial and part numbers, with separate motor and control board terms](docs/screenshots/repair-summary-serial.png)](docs/screenshots/repair-summary-serial.png) |
 
+[Repair request preview](docs/screenshots/repair-request.png) ·
 [Repair timeline](docs/screenshots/repair-timeline.png) ·
 [Receipt review](docs/screenshots/document-review.png) ·
 [Cost comparison](docs/screenshots/comparison.png)
@@ -110,9 +183,14 @@ calculator clears its inputs.
   origin (scheme, host and port). Development, preview and hosted addresses
   have separate households. Clearing site data or losing the profile can
   erase your only copy. Anyone with access to the profile may read it.
-- If you see an upgrade notice, reload other MendMap tabs before saving.
-  The next write migrates older item records. An old free-text term appears
-  as an editable warranty row with a blank scope.
+- The local build reads older items and version 2 backups with a blank
+  serial number. An old free-text term appears as an editable warranty row
+  with a blank scope. Reload other MendMap tabs before saving. The next
+  successful write upgrades the household to format 3.
+- **Older builds, including the current public site, cannot read format 3.**
+  Keep a copy of your original backup if you need it for an older build.
+  This local build exports format 3 even before you save an edit. Exporting
+  alone leaves the stored household unchanged.
 - MendMap has no account, sync service, analytics or document upload server.
   It loads reader assets from the app's origin and processes files on-device.
   Only approved fields can enter the saved item. Source documents, extracted
@@ -122,7 +200,7 @@ calculator clears its inputs.
   are separate from MendMap's document reader. See the
   [live verification](docs/evidence-pack/README.md#ship) for what was observed.
 - From **Household backup**, select **Download JSON backup**. Keep this
-  unencrypted file private. It includes archived items, warranty terms and
+  unencrypted file private. It includes saved serial numbers, archived items, warranty terms and
   repairs. Demo exports contain only the temporary household.
 - To move devices or sites, download from the old address first. At the
   destination, back up any existing household, then use **Choose backup file**
@@ -130,6 +208,61 @@ calculator clears its inputs.
   An empty backup clears them. Use **Cancel** before confirming to leave
   the household intact. Once you confirm, wait for the result. Leaving the
   screen cannot undo a submitted replacement.
+
+### Keep a JSON file up to date
+
+In the local build, open **Household backup** outside the demo. In a
+supporting desktop browser such as Chrome or Edge, use **Automatic file
+backup** to keep one readable, unencrypted copy on your device.
+
+1. Choose **Download JSON backup** and keep the file somewhere private.
+   You can also start with an empty `.json` file.
+2. Choose **Connect JSON file**, select that file and allow read and write
+   access. MendMap accepts an empty file or a backup matching the saved
+   household. A different or invalid file stays untouched.
+3. Wait for **Backup up to date** before closing the tab. The dashboard
+   shows the filename and **Manage backup**. **Last confirmed write**
+   appears after MendMap writes and verifies the file. Connecting an
+   already matching copy requires no write.
+
+Saving an item or repair, changing archive status or confirming a restore
+updates the connected file. **Disconnect file** before restoring if you
+want to preserve the previous copy. Disconnecting stops updates and leaves
+the file on disk. You can then connect another file.
+
+If permission expires or a write fails, the browser save still stands.
+Use **Retry backup** to grant access or try again. If another app changed
+the file, MendMap stops updating it. Disconnect, keep that file and either
+connect a fresh download or restore the changed file after reviewing it.
+
+**To recover after losing browser data**, use **Choose backup file**,
+review the counts and confirm **Replace household**. Connect that file
+again after restoring. A connected file holds a single snapshot. Keep
+separate copies to protect against accidental replacement or device loss.
+There is no cloud sync. Where direct updates are unavailable, the manual
+download and restore controls still work.
+
+### If MendMap cannot open your household
+
+**Do not clear MendMap site data.** This browser profile may contain your
+only copy. The local build offers two kinds of help.
+
+- **Browser storage unavailable** means MendMap could not access the
+  browser's storage. Check whether the site can store data, then return to
+  the same profile and site address and choose **Retry**.
+- **Saved records unavailable** means MendMap found data it could not
+  open. Choose **Retry** to read it again. If a newer version saved the
+  records, try that version in the same profile at the same address.
+
+Retry only reads the household. If it still fails, open **Recover from a
+JSON backup** for instructions. With a saved backup, open a compatible
+version of MendMap in a separate browser profile with storage enabled.
+Outside the demo, open **Household backup** and use **Choose backup file**.
+Verify that the destination shows zero items and repairs and that the
+incoming counts match your backup. Choose **Cancel** if unsure. Otherwise
+choose **Replace household**, then reload and check the recovered records.
+This restores the backup in the separate profile. Keep the original intact.
+MendMap has no cloud copy and cannot recreate edits missing from the backup.
 
 ## Local setup
 
@@ -215,8 +348,8 @@ build and reader-path verification.
 
 ## Known limitations
 
-- No automatic notifications, shared households, dedicated serial-number
-  field or guaranteed offline launch. Reader assets may need a connection.
+- No automatic notifications, shared households or guaranteed offline launch.
+  Reader assets may need a connection.
   If saving is unavailable, export readable records before changing origins.
 - English OCR can miss unclear or unfamiliar labels. The reader looks for
   labeled lines like `Model number: 007-W` and dates in `YYYY-MM-DD` format.

@@ -11,6 +11,259 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Automatic file backup
+
+**December 13, 2026 · Local working tree.** [Unit checks](../../src/fileBackup.test.ts)
+covered a missing or damaged connection, wrong file extension and oversized
+selection. Lint, build and all 95 Vitest tests passed on Windows with Node
+26.14.0 and npm 12.2.3.
+
+The [browser tests](../../tests/browser/file-backup.e2e.ts) supplied a
+disposable origin-private file through a simulated picker in Edge. The
+browser provided the actual file handle, writable stream, IndexedDB and
+Web Locks. Permission prompts, denial, a change during staging and disk
+failure were simulated. The [connected panel](../screenshots/automatic-backup.png)
+was captured from a separate isolated Edge preview with fictional data.
+
+The first targeted Edge run expected an empty serial field that the
+serializer intentionally omits. The assertion now uses the export format.
+The initial touch-enabled WebKit run could not exercise the simulated
+picker path, including errors creating the test file. The six direct-write
+cases now target Chromium. WebKit checks the manual fallback. The rebuilt
+preview passed all 56 Edge tests (1.1 min). Touch-enabled WebKit passed 50
+with six direct-write tests skipped (1.1 min). The pre-existing incomplete
+axe contrast check on the empty dashboard's decorative arrow remains.
+
+Edge checks included reload, sibling edits, repairs, archive, demo
+isolation, cancellation, externally modified files, failure and retry,
+disconnect, confirmed replacement and reconnect after clearing the test
+profile's localStorage. The connected panel fit 320 CSS pixels with no
+axe violations. Native desktop dialogs, persistent OS file permissions,
+physical phones, screen readers and deployment remain unverified.
+
+## Storage recovery
+
+**December 13, 2026 · Local working tree.** The [storage tests](../../src/backup.test.tsx)
+cover failed key enumeration and reads, invalid legacy fields, malformed
+JSON, unsupported versions and missing repair parents. Retry, rejected saves
+and rejected replacements preserved the stored text. Losing access during
+export produced no download. A simulated quota error during replacement
+kept the original household and allowed another confirmed attempt.
+
+In [isolated browser tests](../../tests/browser/acceptance.e2e.ts), a
+simulated denial of access to `localStorage` showed permission guidance.
+Retry returned to the requested item after the denial was lifted. An
+unreadable fictional record in a sibling tab triggered the other screen.
+The [recovery steps](../screenshots/storage-recovery.png) opened by
+keyboard. Restoring a fictional JSON file in a separate empty context
+required confirmation. The item and linked repair survived reload and
+the unreadable original stayed byte-for-byte unchanged.
+
+Captured the screenshot in Edge. The lowest calculated text contrast
+was 6.10:1 for retry feedback. Lint, build and 89 Vitest tests passed
+on Windows with Node 26.14.0 and npm 12.2.3. The rebuilt preview passed
+49/49 cases in Edge (1.2 min) and 49/49 in touch-enabled WebKit (1.4 min).
+The expanded steps fit at 320 CSS pixels with no axe violations. The
+existing incomplete contrast result on the empty dashboard's decorative
+arrow remains. Real browser permission changes, physical phones, screen
+reader speech and deployment were untested.
+
+## Form limits
+
+**December 13, 2026 · Local working tree.** The [rule tests](../../src/items.test.ts)
+cover 8,192 and 8,193 UTF-16 units, including a two-unit symbol, and
+100 and 101 filled rows. The [form test](../../src/App.test.tsx) checks
+that deleting an earlier blank row keeps the error on the correct term.
+Submitting opens **More details** and focuses that term. Only the
+corrected draft requests a lock. [Backup tests](../../src/backup.test.tsx)
+reject an oversized scope, repair outcome or warranty list and verify
+that the original household stays intact.
+
+Captured the [support note warning](../screenshots/field-limit.png)
+with fictional text in an isolated Edge profile. The note had focus and
+local storage remained empty. The warning's calculated contrast against
+the form background is 8.40:1. Lint, the build and all 81 Vitest tests
+passed on Windows with Node 26.14.0 and npm 12.2.3.
+
+The rebuilt preview passed 47/47 tests in Edge and 47/47 in touch-enabled
+WebKit (1.0 min each). The [browser tests](../../tests/browser/acceptance.e2e.ts)
+verified focus and accessible descriptions, no queued write while a lock
+was held, successful correction and reload, and row 102 after a blank row
+101. The [document test](../../tests/browser/document-import.e2e.ts) applied
+an edited 8,193-unit term without clipping and saved the corrected pair.
+Both item and repair warnings fit at 320 CSS pixels with no axe violations.
+The existing incomplete contrast check on the empty dashboard's decorative
+arrow remains. Physical phones, screen readers and deployment were untested.
+
+## Unsaved changes
+
+**December 13, 2026 · Local working tree.** The [form tests](../../src/App.test.tsx)
+check that reverted edits and blank warranty rows let users leave freely.
+A simulated quota failure keeps the warning active until a successful retry.
+The [navigation tests](../../tests/browser/acceptance.e2e.ts) exercise
+Back and Forward, keyboard focus, Escape, removed warranty terms, Cancel,
+demo exit, archive and a new repair while archive waits for a Web Lock.
+The [import case](../../tests/browser/document-import.e2e.ts) applies a
+model number without typing, keeps it through the warning, then clears it.
+
+The first full run exposed a second prompt after canceling queued Add
+and Edit saves. The abort handler had resumed draft checking before the
+hash change. Now only a failed save resumes editing. Cancel keeps the
+waiting request aborted as the form closes. Both engines initially passed
+41 of 43 cases.
+
+After the fix, lint, build and all 75 Vitest tests passed on Windows with
+Node 26.14.0 and npm 12.2.3. The production preview passed 43/43 cases
+in Edge (1.2 min) and 43/43 in touch-enabled WebKit (1.4 min). The dialog
+fit at 320 CSS pixels and axe found no violations. The empty dashboard's
+decorative arrow still has an incomplete automated contrast result.
+
+The [dialog screenshot](../screenshots/unsaved-changes.png) comes from
+the rebuilt preview in an isolated Edge profile. **Keep editing** has
+initial focus and local storage was empty. The lowest calculated text
+contrast in the dialog is 6.10:1 for the explanatory text. Edge showed
+a native tab-close warning and dismissing it kept the draft. Touch-enabled
+WebKit used a synthetic `beforeunload` event to check the app's response.
+Browser prompts can be suppressed. Physical phones, screen reader speech
+and live deployment remain unverified.
+
+## Repair request drafts
+
+**December 13, 2026 · Local working tree.** Captured the [item page](../screenshots/repair-summary-serial.png)
+and [request dialog](../screenshots/repair-request.png) from the local
+production build in an isolated Edge profile. The fictional message uses
+the washer name, brand, model, purchase date and a selected issue. The
+serial and part numbers remain unchecked.
+
+[UI tests](../../src/RepairRequest.test.tsx) covered a name-only item,
+empty text and recovery, selecting only the current item's issues, switching
+repairs, removing sensitive details, resetting edits and retrying after
+clipboard denial. [Browser checks](../../tests/browser/acceptance.e2e.ts)
+verified keyboard selection, exact edited text passed to a simulated
+clipboard, manual text selection when the API was unavailable, Escape and
+Close focus return, draft disposal, unchanged storage after reload and a
+serial edited in a sibling tab while the dialog was open.
+
+On Windows with Node 26.14.0 and npm 12.2.3, lint, build and all 74 Vitest
+tests passed. The production preview passed 36/36 cases in Edge (56.8 s)
+and 36/36 in touch-enabled WebKit (1.0 min). The dialog fit 320 CSS pixels
+and axe found no violations. The existing incomplete decorative arrow
+contrast result on the empty dashboard remains. No real clipboard contents
+were changed. Device clipboard permissions, pasting into another app,
+physical phone use, screen reader speech and live deployment remain untested.
+
+## Collection search
+
+**December 13, 2026 · Local working tree.** The [demo screenshot](../screenshots/collection-search.png)
+shows the active washer and archived fan found by searching for Fernworks.
+The two date panels still include other items. Checked this example in a
+fresh Edge profile at 1280 and 320 CSS pixels.
+
+The [UI tests](../../src/App.test.tsx) covered partial matches in all five
+fields, case, leading zeroes, whitespace, no matches, demo isolation and
+unchanged date panels. An initial test counted a collapsed archive link
+in jsdom. It now checks the active count and the native disclosure state.
+The [browser tests](../../tests/browser/acceptance.e2e.ts) covered duplicate
+names, accessible link descriptions, archived-only results, keyboard focus
+after Clear, navigation and an edit in another tab.
+
+With 2,000 fictional items already rendered, filling a serial query and
+verifying the single matching link took 69 ms in Edge and 449 ms in
+touch-enabled WebKit. Each value is one desktop observation including
+Playwright overhead. Clearing the query restored all 2,000 items.
+
+On Windows with Node 26.14.0 and npm 12.2.3, lint, build and all 71 Vitest
+tests passed. The local production build passed 34/34 cases in Edge (47.5 s)
+and 34/34 in touch-enabled WebKit (50.7 s). Search results fit 320 CSS pixels
+and axe found no violations. The earlier incomplete contrast result for
+the empty dashboard arrow remains. No handset, screen reader or live
+deployment was tested.
+
+## Serial numbers
+
+**December 13, 2026 · Local working tree.** The approved manual field
+appears after Model number on Add and Edit. The [updated repair summary](../screenshots/repair-summary-serial.png)
+shows the fictional washer's model `007-FW`, serial `00073-AX-9281` and part
+`DG-003`. Captured from the local production preview in a fresh Edge profile.
+The earlier [summary](../screenshots/repair-summary.png) remains available.
+
+The [migration tests](../../src/backup.test.tsx) exposed a false conflict
+when saving another item upgraded a version 1 household. The same blank
+serial appeared at different positions in the two JSON snapshots. The
+comparison now uses the same serialization as storage and export. The
+regression passed, and a real serial change still blocked stale edits and
+restore previews. A simulated quota failure left version 2 intact for retry.
+An exact 2 MiB version 2 backup remained 2 MiB after conversion. Tests also
+covered legacy terms, archived items, linked repairs, leading zeroes, clearing
+the field, invalid values and re-export after restore.
+
+On Windows with Node 26.14.0 and npm 12.2.3, lint, build and all 69 Vitest
+tests passed. The rebuilt preview passed 32/32 [browser cases](../../tests/browser/acceptance.e2e.ts)
+in Edge (57.8 s) and 32/32 in touch-enabled WebKit (1.0 min). Both checked
+keyboard entry, reload, sibling tabs, an unchanged version 2 record before
+save, export and confirmed replacement from each backup format. A [PDF case](../../tests/browser/document-import.e2e.ts)
+preserved a typed serial and excluded the printed serial from suggestions,
+storage and export. The 320 px and axe checks passed with the same incomplete
+decorative arrow contrast result described below.
+
+No physical phone, screen reader, deployment or rollback was tested. Older
+builds cannot read household format 3. The [release checklist](../deployment.md#next-release)
+includes a compatible rollback check.
+
+## Saved service visits
+
+**December 13, 2026 · Local working tree after item save cancellation.**
+The [dashboard tests](../../src/App.test.tsx) first failed because the saved
+household lacked the visits panel. After adding it, one assertion still
+expected an empty collection despite the new oven fixture. The test now
+compares the full saved household before and after demo edits.
+
+The [browser exercise](../../tests/browser/acceptance.e2e.ts) used a fictional
+dryer due tomorrow and washer due in two days. Opening the washer by keyboard
+and changing its service date to today moved it first in both tabs. Archiving
+hid it, returning it restored the visit, and clearing its date left only the
+dryer after reload. A separate case advanced past local leap-day midnight
+in Asia/Kolkata. That day's visit disappeared while UTC was still February 29.
+
+On Windows with Node 26.14.0 and npm 12.2.3, all 59 Vitest tests, lint and
+the production build passed. Edge first passed 30/31 with a five-second
+file chooser timeout in the keyboard PDF case. Touch-enabled WebKit passed
+31/31. The final build passed 31/31 in Edge (49.5 s) and 31/31 in touch-enabled
+WebKit (50.1 s), including the unchanged PDF case. The timeout cause is unknown.
+
+The populated visits panel fit 320 CSS pixels and its axe scan found no
+violations. The existing incomplete contrast check for the empty dashboard
+arrow remains [documented below](#item-save-cancellation). These automated
+checks did not include a participant, physical phone, screen reader or
+live deployment.
+
+## Item save cancellation
+
+**December 13, 2026 · Local follow-up to `d7a63f8`.** The [main CI run](https://github.com/RamanandPatil/mendmap/actions/runs/49019297076)
+passed after the three review fixes merged. Sites still showed a successful
+public version 3 deployment and the same archive hash on undeployed version 4.
+Neither includes this follow-up.
+
+Before the change, two new [browser cases](../../tests/browser/acceptance.e2e.ts)
+failed in Edge. A sibling tab held the household lock. After Save item,
+keyboard Cancel and release of the lock, Add had created an unwanted item
+and Edit had renamed the original. The first sandboxed launch exited before
+testing. After stopping its leftover preview, the isolated Edge run outside
+the sandbox reproduced both writes.
+
+With the fix, the tests checked the pending status and 320 px reflow, canceled
+each request, opened a new draft and released the lock. Reloading the sibling
+tab showed the original household unchanged. The second draft survived and
+saved once. The sibling tab saw that save and the linked repair survived reload.
+
+On Windows with Node 26.14.0 and npm 12.2.3, lint and production build passed,
+as did all 58 Vitest tests. The rebuilt preview passed 30/30 cases in Edge
+(42.4 s) and 30/30 in touch-enabled WebKit (43.0 s). Axe reported no violations
+in the eight scanned views. The empty dashboard arrow still returned an
+incomplete contrast check. Stylesheet contrast was 8.71:1 for the arrow
+and 10.50:1 for the pending message. No physical phone, screen reader,
+clean checkout or live deployment was tested for this change.
+
 ## Release recheck
 
 **December 13, 2026 · Read-only checks.** GitHub main at

@@ -147,14 +147,58 @@ test('reviews a text PDF by keyboard, requires explicit replacement and saves on
   expect(await downloadedBackup(page)).toBe(raw)
 })
 
+test('warranty length limit preserves a reviewed edit for correction without clipping it', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Item name (required)').fill('Sample washer')
+  await page.getByLabel('Upload warranty').setInputFiles({
+    name: 'terms.pdf', mimeType: 'application/pdf', buffer: textPdf(['Applies to: Motor', 'Warranty term: 10 years']),
+  })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  const long = 'x'.repeat(8193)
+  await dialog.getByLabel('Suggested warranty term').fill(long)
+  await dialog.getByRole('checkbox', { name: 'Use component warranty term' }).check()
+  await dialog.getByRole('button', { name: 'Apply selected details' }).click()
+  const save = page.getByRole('button', { name: 'Save item' })
+  await save.click()
+  const term = page.getByLabel('Warranty term 2', { exact: true })
+  await expect(term).toBeFocused()
+  await expect(term).toHaveValue(long)
+  await expect(term).toHaveAccessibleDescription(/8,192/)
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  await term.fill('10 years')
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Sample washer' })).toBeFocused()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!).items[0].warranties))
+    .toEqual([{ scope: 'Motor', term: '10 years' }])
+})
+
+test('applying a document field alone protects the unsaved item', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Upload receipt').setInputFiles({
+    name: 'sample.pdf', mimeType: 'application/pdf', buffer: textPdf(['Model number: 0008-NEW']),
+  })
+  await page.getByRole('checkbox', { name: 'Use model number' }).check()
+  await page.getByRole('button', { name: 'Apply selected details' }).click()
+  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  const model = page.getByLabel('Model number', { exact: true })
+  await expect(model).toHaveValue('0008-NEW')
+  await model.clear()
+  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Household items' })).toBeFocused()
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+})
+
 test('mixed payment and billing lines stay out of review, storage and backup', async ({ page }) => {
   await page.goto('/#add')
   await page.getByLabel('Item name (required)').pressSequentially('Sample appliance')
   await page.getByLabel('Seller').fill('Typed seller')
+  await page.getByLabel('Serial number').fill('0007-MANUAL')
   await page.getByLabel('Upload receipt').setInputFiles({
     name: 'combined.pdf', mimeType: 'application/pdf', buffer: textPdf([
       'Seller: Fictional Market Payment details: SAMPLE',
       'Brand: Sample Billing address: SAMPLE',
+      'Serial number: SAMPLE-FROM-PDF',
       'Model number: 008-CLEAN',
     ]),
   })
@@ -165,8 +209,10 @@ test('mixed payment and billing lines stay out of review, storage and backup', a
   await dialog.getByRole('checkbox', { name: 'Use model number' }).check()
   await dialog.getByRole('button', { name: 'Apply selected details' }).click()
   await expect(page.getByLabel('Seller')).toHaveValue('Typed seller')
+  await expect(page.getByLabel('Serial number')).toHaveValue('0007-MANUAL')
   await page.getByRole('button', { name: 'Save item' }).click()
   await expect(page.getByText('008-CLEAN')).toBeVisible()
+  await expect(page.getByText('0007-MANUAL')).toBeVisible()
   const raw = await page.evaluate(() => localStorage.getItem('mendmap.collection')!)
   expect(raw).not.toContain('SAMPLE')
   expect(await downloadedBackup(page)).toBe(raw)

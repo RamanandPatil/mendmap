@@ -4,32 +4,130 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { downloadBackup, inspectBackup } from './backup'
-import { emptyCollection, maxBytes, validateCollection, type Collection } from './collection'
+import { emptyCollection, maxBytes, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields } from './items'
 import { repairFields } from './repairs'
-import { collectionKey, readCollection, restoreCollection, saveItem } from './repository'
+import { collectionKey, readCollection, readHousehold, restoreCollection, saveItem } from './repository'
 
 function fixture(): Collection {
   return { ...emptyCollection(), items: [{ ...emptyFields, id: 'oven', name: 'Fictional oven', model: '001-X',
+    serial: '0007-A/02', part: '002-P',
     archived: true, warranties: [{ scope: 'Heating element', term: '2 years' }], phone: '+1 202 555 0100',
     website: 'https://example.invalid', warrantyEnd: '2028-02-29' }],
     repairs: [{ ...repairFields, id: 'first', itemId: 'oven', issue: 'Loose knob',
       eventDate: '2026-12-01', serviceDate: '2026-12-02', ticket: '001', outcome: 'Reattached', cost: '0.00', currency: 'USD' }] }
+}
+function versionTwo() {
+  const { items, repairs } = fixture()
+  const item = { ...items[0], serial: undefined }
+  return { format: 'MendMap', version: 2, items: [item], repairs }
 }
 function file(value: unknown) { return new File([JSON.stringify(value)], 'household.json', { type: 'application/json' }) }
 
 beforeEach(() => { localStorage.clear(); history.replaceState(null, '', '/#backup') })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it.each(['current', 'edited Week 1'])('downloads and restores every field and ID from a %s record', async kind => {
+it.each(['getItem', 'key'] as const)('distinguishes a failed %s call from invalid data and retries in place', async method => {
+  const key = 'mendmap.item.oven'
+  const raw = JSON.stringify({ version: 1, fields: { name: 'Sample oven' } })
+  localStorage.setItem(key, raw)
+  const denied = vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+    throw new Error('Private fixture error')
+  })
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  const remove = vi.spyOn(Storage.prototype, 'removeItem')
+  const user = userEvent.setup()
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Browser storage unavailable' })).toBe(document.activeElement)
+  expect(screen.getByRole('alert').textContent).toContain('site data permissions')
+  expect(screen.queryByText(/Private fixture/)).toBeNull()
+  expect(screen.queryByLabelText('Choose backup file')).toBeNull()
+  const retry = screen.getByRole('button', { name: 'Retry' })
+  await user.click(retry)
+  expect(screen.getByText(/Still unable/)).toBeTruthy()
+  expect(document.activeElement).toBe(retry)
+  denied.mockRestore()
+  await user.click(retry)
+  expect(screen.getByRole('heading', { name: 'Household backup' })).toBe(document.activeElement)
+  expect(localStorage.getItem(key)).toBe(raw)
+  expect(write).not.toHaveBeenCalled()
+  expect(remove).not.toHaveBeenCalled()
+})
+
+it.each([
+  [collectionKey, 'PRIVATE SAMPLE malformed JSON'],
+  [collectionKey, JSON.stringify({ ...fixture(), version: 99 })],
+  [collectionKey, JSON.stringify({ ...fixture(), items: [] })],
+  ['mendmap.item.oven', JSON.stringify({ version: 1, fields: { name: 42 } })],
+])('keeps unreadable %s data intact during retry and rejected writes', async (key, raw) => {
+  localStorage.setItem(key, raw)
+  if (key === collectionKey) {
+    localStorage.setItem('mendmap.item.old', JSON.stringify({ version: 1, fields: { name: 'Hidden oven' } }))
+  }
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  const remove = vi.spyOn(Storage.prototype, 'removeItem')
+  const user = userEvent.setup()
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Saved records unavailable' })).toBe(document.activeElement)
+  expect(screen.getByText(/Do not clear MendMap site data/)).toBeTruthy()
+  await user.click(screen.getByText('Recover from a JSON backup'))
+  expect(screen.getByText(/separate browser profile/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Replace household' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(document.body.textContent).not.toMatch(/PRIVATE SAMPLE|Hidden oven|Fictional oven|Loose knob/)
+  await expect(saveItem({ ...emptyFields, name: 'New washer' })).rejects.toMatchObject({ reason: 'records' })
+  await expect(restoreCollection(fixture(), emptyCollection())).rejects.toMatchObject({ reason: 'records' })
+  expect(localStorage.getItem(key)).toBe(raw)
+  expect(write).not.toHaveBeenCalled()
+  expect(remove).not.toHaveBeenCalled()
+})
+
+it('reports a lost read permission during export without downloading an empty backup', async () => {
+  const raw = JSON.stringify(fixture())
+  localStorage.setItem(collectionKey, raw)
+  const user = userEvent.setup()
+  render(<App />)
+  const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new DOMException('Blocked', 'SecurityError') })
+  await user.click(screen.getByRole('button', { name: 'Download JSON backup' }))
+  expect(screen.getByRole('alert').textContent).toContain('site data permissions')
+  expect(download).not.toHaveBeenCalled()
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+})
+
+it('keeps the household and preview when a confirmed restore runs out of space', async () => {
+  const user = userEvent.setup()
+  const raw = JSON.stringify(fixture())
+  localStorage.setItem(collectionKey, raw)
+  render(<App />)
+  await user.upload(screen.getByLabelText('Choose backup file'), file(emptyCollection()))
+  const replace = await screen.findByRole('button', { name: 'Replace household' })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new DOMException('Quota', 'QuotaExceededError') })
+  await user.click(replace)
+  expect((await screen.findByRole('alert')).textContent).toContain('Do not clear MendMap site data')
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+  await user.click(replace)
+  await screen.findByText('Household backup restored.')
+  expect(readCollection()).toEqual(emptyCollection())
+})
+
+it.each(['current', 'edited version 2', 'edited Week 1'])('downloads and restores every field and ID from a %s record', async kind => {
   let source: Collection
   if (kind === 'current') {
     source = fixture()
     await restoreCollection(source, emptyCollection())
+  } else if (kind === 'edited version 2') {
+    const incoming = await inspectBackup(file(versionTwo()))
+    expect(incoming.items[0].serial).toBe('')
+    await restoreCollection(incoming, emptyCollection())
+    const [original] = readCollection().items
+    await saveItem({ ...original, serial: '0007-A/02' }, original)
+    source = fixture()
   } else {
     const fields = { name: 'Sample washer', model: '007-W', part: '001-P', terms: '  As printed: 10 years  ' }
     localStorage.setItem('mendmap.item.washer', JSON.stringify({ version: 1, fields }))
     const [original] = readCollection().items
+    expect(original.serial).toBe('')
     await saveItem({ ...original, seller: 'Sample outlet' }, original)
     source = { ...emptyCollection(), items: [{ ...emptyFields, id: 'washer', archived: false, name: fields.name,
       model: fields.model, part: fields.part, seller: 'Sample outlet', warranties: [{ scope: '', term: fields.terms }] }] }
@@ -44,6 +142,51 @@ it.each(['current', 'edited Week 1'])('downloads and restores every field and ID
   localStorage.clear()
   await restoreCollection(incoming, readCollection())
   expect(readCollection()).toEqual(source)
+  downloadBackup()
+  expect(await inspectBackup(new File([exported!], 'again.json'))).toEqual(source)
+})
+
+it('upgrades version 2 only on a successful write and rejects stale serial edits', async () => {
+  const raw = JSON.stringify(versionTwo())
+  localStorage.setItem(collectionKey, raw)
+  const { collection, legacy } = readHousehold()
+  expect(legacy).toBe(true)
+  const [original] = collection.items
+  expect(original.serial).toBe('')
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+  const changed = { ...original, serial: '0007-A/02' }
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('Quota') })
+  await expect(saveItem(changed, original)).rejects.toThrow('Could not save')
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+  await saveItem(changed, original)
+  expect(readHousehold()).toEqual({ collection: fixture(), legacy: false })
+  await expect(saveItem(original, original)).rejects.toThrow('another tab')
+  await expect(restoreCollection(emptyCollection(), collection)).rejects.toThrow('changed since preview')
+  expect(readCollection()).toEqual(fixture())
+})
+
+it('keeps a legacy edit valid when a different item triggers migration', async () => {
+  localStorage.setItem('mendmap.item.oven', JSON.stringify({ version: 1, fields: { name: 'Sample oven' } }))
+  const [original] = readCollection().items
+  await saveItem({ ...emptyFields, name: 'Sample kettle' })
+  await saveItem({ ...original, serial: '0007-A' }, original)
+  expect(readCollection().items.map(item => item.serial)).toEqual(['0007-A', ''])
+})
+
+it('keeps a version 2 backup at the byte limit readable and exportable', async () => {
+  const data = versionTwo()
+  data.items = Array.from({ length: 250 }, (_, index) => ({
+    ...data.items[0], id: index ? 'extra' + index : 'oven', note: '',
+  }))
+  let remaining = maxBytes - file(data).size
+  for (const item of data.items) {
+    item.note = 'x'.repeat(Math.min(8192, remaining))
+    remaining -= item.note.length
+  }
+  expect(file(data).size).toBe(maxBytes)
+  const incoming = await inspectBackup(file(data))
+  expect(new Blob([serializeRecord(incoming)]).size).toBe(maxBytes)
+  expect(incoming.items.every(item => item.serial === '')).toBe(true)
 })
 
 it('rejects malformed or oversized files before a restore', async () => {
@@ -64,9 +207,17 @@ it.each<[string, (data: Collection) => void]>([
   ['bad email', data => { data.items[0].email = 'unknown' }],
   ['unknown format', data => Object.assign(data, { format: 'Other' })],
   ['unsupported version', data => Object.assign(data, { version: 99 })],
+  ['serial in version 2', data => Object.assign(data, { version: 2 })],
+  ['numeric serial', data => Object.assign(data.items[0], { serial: 7 })],
+  ['null serial', data => Object.assign(data.items[0], { serial: null })],
+  ['multiline serial', data => { data.items[0].serial = '0007\nA' }],
+  ['oversized serial', data => { data.items[0].serial = 'a'.repeat(8193) }],
   ['unexpected field', data => Object.assign(data.items[0], { receipt: 'raw text' })],
   ['wrong type', data => Object.assign(data.items[0], { archived: 'false' })],
   ['empty scope and term', data => { data.items[0].warranties = [{ scope: ' ', term: '' }] }],
+  ['oversized warranty scope', data => { data.items[0].warranties[0].scope = 'x'.repeat(8193) }],
+  ['excess warranty rows', data => { data.items[0].warranties = Array(101).fill({ scope: '', term: '1 year' }) }],
+  ['oversized repair outcome', data => { data.repairs[0].outcome = 'x'.repeat(8193) }],
   ['invalid amount', data => { data.repairs[0].cost = '-0.5' }],
   ['extra precision', data => { data.repairs[0].cost = '1.123' }],
   ['invalid currency', data => { data.repairs[0].currency = 'XYZ' }],
