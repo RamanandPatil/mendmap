@@ -23,7 +23,7 @@ informed this design. The provider decides whether the fault qualifies.
 ## Try a fictional repair
 
 Choose **Explore fictional demo** and open **Laundry washer**. Find model
-`007-FW`. In the local build, look for serial number `00073-AX-9281`
+`007-FW`. Look for serial number `00073-AX-9281`
 beside the model. For a control-board fault, read the one-year term beside
 **Control board**. The ten-year term belongs to **Motor only**. The sample
 contacts are placeholders. **Exit demo** or reload to discard demo edits.
@@ -33,19 +33,17 @@ are fictional. Saving outside the demo writes to your browser. A downloaded
 demo backup stays on your device after exit. Restoring it outside demo mode
 replaces your saved household if you confirm.
 
-**Release status, December 13, 2026.** Sites version 3 is public. Version 4
-is saved with the same archive hash and has no recorded deployment.
-The local fixes have **not been published**. On the public site, **Cancel**
-can leave a submitted item save, repair save or household replacement in the queue.
-Wait for the result before opening another draft. Check every receipt value
-for unrelated billing or payment text.
-[Release evidence](docs/evidence-pack/README.md#release-recheck) ·
+**Release status, December 13, 2026.** Sites version 7 is public.
+Before replacing a household, you can now [review what will change](#review-a-replacement).
+Reload other MendMap tabs before saving. The first successful save upgrades
+older households to format 3. Keep any original backups for older builds.
+[Release evidence](docs/evidence-pack/README.md#sites-version-7) ·
 [Review findings](docs/project-review.md#release-decision)
 
 ## Prepare a repair request
 
 1. Choose **Add item**, type a name and select **Save item**. Use **Edit item**
-   as you find more details. In the local build, type the optional **Serial
+   as you find more details. Type the optional **Serial
    number** after **Model number**. Leading zeroes and punctuation are kept.
    The document reader leaves the serial number alone. Open **More
    details** for the part number, service link, coverage notes and component terms.
@@ -63,7 +61,7 @@ for unrelated billing or payment text.
 
 ### Copy a repair request
 
-In the local build, open an item and choose **Prepare repair request**.
+Open an item and choose **Prepare repair request**.
 The draft starts with the item name. Select a **Saved issue** from that
 item's timeline, or describe the problem yourself. Check only the details
 you want to share. Open **Other saved details** for saved support contacts,
@@ -81,7 +79,7 @@ to pick up changes made in another tab.
 
 ### Find an item
 
-In the local build, **Search items** appears under **Your collection** once
+**Search items** appears under **Your collection** once
 you have an active or archived item. Type part of a name, brand, model,
 serial or part number. Capitalization doesn't matter and leading zeroes
 count. Results show identifiers to help distinguish items with the same
@@ -94,10 +92,9 @@ lists alone. Leaving the dashboard or switching households clears the query.
 
 ### Find your next service visit
 
-In the local build, **Upcoming repairs** lists visits for active items from
+**Upcoming repairs** lists visits for active items from
 today onward, soonest first. Each entry shows the service date, item and
 issue. Select the item to open its repair timeline below the call summary.
-On the public version 3 site, this panel is still limited to the demo.
 
 Use **Log repair** or **Edit repair** to set **Service date**. Change it to
 reschedule or clear it to remove the visit from the list. The event date
@@ -111,7 +108,7 @@ lists while keeping its history. Open **Archived items** and choose
 
 ### Correct a long field or extra warranty row
 
-In the local build, an item or repair form shows a message beside the
+An item or repair form shows a message beside the
 first field over the limit. Each text field allows up to 8,192 characters.
 Some symbols count as two. Shorten the text in place, including any details
 you applied from a document. Your other edits stay in the form.
@@ -124,7 +121,7 @@ After correcting the problem, save again.
 
 ### Leave an item or repair form
 
-In the local build, leaving a changed item or repair form opens **Discard
+Leaving a changed item or repair form opens **Discard
 unsaved changes?** This includes details applied from a document. Choose
 **Keep editing** or press Escape to return to your draft. **Discard changes**
 continues the action without saving those edits. Restoring the original
@@ -134,7 +131,7 @@ MendMap keeps drafts in memory only. Your browser may show its own warning
 on reload, closing the tab or leaving the site. Some browsers skip this
 warning, especially on phones. Save before you leave.
 
-In the local build, **Add item** and **Edit item** show “Saving item…” while
+**Add item** and **Edit item** show “Saving item…” while
 a save is pending. Choose **Cancel** to withdraw the save while it waits for
 the browser lock. The same rule applies to repair saves and backup replacements.
 Following another link leaves the request active. Cancel cannot undo a completed save.
@@ -156,7 +153,7 @@ Open either image for a larger view. Demo dates change with the local day.
 ## Fill gaps from a receipt or warranty
 
 On **Add item** or **Edit item**, choose **Upload receipt** or **Upload warranty**
-below the manual form. The local build skips suggestions that contain
+below the manual form. MendMap skips suggestions that contain
 recognized billing or payment labels. It can miss unfamiliar wording.
 Check each value against the source, correct it and select only the fields
 you want. **Apply selected details** updates the draft. **Save item** commits
@@ -183,13 +180,13 @@ calculator clears its inputs.
   origin (scheme, host and port). Development, preview and hosted addresses
   have separate households. Clearing site data or losing the profile can
   erase your only copy. Anyone with access to the profile may read it.
-- The local build reads older items and version 2 backups with a blank
+- MendMap reads older items and version 2 backups with a blank
   serial number. An old free-text term appears as an editable warranty row
   with a blank scope. Reload other MendMap tabs before saving. The next
   successful write upgrades the household to format 3.
-- **Older builds, including the current public site, cannot read format 3.**
+- **Older builds, including Sites versions 3 through 5, cannot read format 3.**
   Keep a copy of your original backup if you need it for an older build.
-  This local build exports format 3 even before you save an edit. Exporting
+  MendMap exports format 3 even before you save an edit. Exporting
   alone leaves the stored household unchanged.
 - MendMap has no account, sync service, analytics or document upload server.
   It loads reader assets from the app's origin and processes files on-device.
@@ -211,7 +208,7 @@ calculator clears its inputs.
 
 ### Review a replacement
 
-The local build adds a [restore preview](docs/screenshots/restore-preview.png)
+Choose a backup file to see a [restore preview](docs/screenshots/restore-preview.png)
 under **What will change**. Compare the numbers of items and repairs that
 will be added, changed, removed or left unchanged. Even equal totals can
 hide removals. Records match by ID, so two items with the same name can
@@ -223,7 +220,7 @@ restore. Choose the file again and review the updated comparison.
 
 ### Keep a JSON file up to date
 
-In the local build, open **Household backup** outside the demo. In a
+Open **Household backup** outside the demo. In a
 supporting desktop browser such as Chrome or Edge, use **Automatic file
 backup** to keep one readable, unencrypted copy on your device.
 
@@ -257,7 +254,7 @@ download and restore controls still work.
 ### If MendMap cannot open your household
 
 **Do not clear MendMap site data.** This browser profile may contain your
-only copy. The local build offers two kinds of help.
+only copy. MendMap offers two kinds of help.
 
 - **Browser storage unavailable** means MendMap could not access the
   browser's storage. Check whether the site can store data, then return to

@@ -12,8 +12,10 @@ dates or new integrations have been agreed.
 merged into `main` at `d7a63f8` and [CI passed](https://github.com/RamanandPatil/mendmap/actions/runs/49019297076).
 The [first nine improvements](https://github.com/RamanandPatil/mendmap/pull/4)
 merged at `e40ef59`, including the [Add and Edit cancellation fix](evidence-pack/README.md#item-save-cancellation).
-Serial numbers introduced household format 3. Verify a compatible rollback
-build before publishing the restore comparison.
+[Sites version 6](evidence-pack/README.md#sites-version-6) introduced household
+format 3. [Version 7](evidence-pack/README.md#sites-version-7) shipped the
+restore comparison from `cd7976e` and kept that format. Version 6 remains a
+rollback candidate. An actual rollback has not been tested.
 
 | Order | Work remaining | How to decide it is ready |
 | --- | --- | --- |
@@ -63,7 +65,7 @@ It reuses repair records and requires no new permissions or backup fields.
 See the [two-visit verification](evidence-pack/README.md#saved-service-visits).
 Observing a household member use the list remains an open research task.
 
-## Restore preview in the local build
+## Restore preview in Sites version 7
 
 Before replacement, review added, changed, removed and unchanged items
 and repairs. Archived items are included. If a concurrent save makes the
