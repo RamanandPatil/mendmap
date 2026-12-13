@@ -11,6 +11,37 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Restore comparison
+
+**December 13, 2026 · Local working tree after `e40ef59`.** The
+[restore preview](../screenshots/restore-preview.png) uses fictional data
+in an isolated Edge profile. Three items appear on each side, but one is
+added, one is removed and one changes archive status. The first capture
+showed an empty file chooser during review. It now retains the selected
+filename until the choice is rejected, replaced or the screen closes.
+
+The [backup tests](../../src/backup.test.tsx) cover duplicate names,
+field and record order, version 2 normalization, serial numbers, scoped
+terms, linked repairs and a second file with a missing parent. A failed
+write retains the comparison for retry. Lint, all 98 Vitest tests and the
+production build passed.
+
+An additional in-memory check compared two validated 2 MiB snapshots,
+each with 2,000 items and 8,500 repairs. Reversing both lists and changing
+one archive flag, one repair ID and one repair link produced one changed
+item and one added, one removed and one changed repair.
+
+The rebuilt preview passed 57 Edge tests and 51 touch-enabled WebKit
+tests. WebKit skipped six desktop file-writing cases. In both browsers,
+the [restore workflow](../../tests/browser/acceptance.e2e.ts) queued a
+sibling edit ahead of a replacement under a real Web Lock. The stale
+preview closed, the chooser regained focus, and reselecting the same
+file showed the new changes. Keyboard confirmation persisted after
+reload. The restore view fit 320 CSS pixels and had no axe violations
+or incomplete findings. The empty dashboard's decorative arrow contrast
+check remains incomplete. Physical phones, screen readers and deployment
+were outside this local check.
+
 ## Automatic file backup
 
 **December 13, 2026 · Local working tree.** [Unit checks](../../src/fileBackup.test.ts)

@@ -454,6 +454,41 @@ test('keyboard add, edit, repair and comparison survive a real reload', async ({
   await expect(page.getByText('Handle secured')).toBeVisible()
 })
 
+test('restore rechecks an equal-sized preview after a queued sibling edit and allows fresh review', async ({ page, context }) => {
+  await seed(page, 'backup')
+  const incoming = { ...sample, repairs: [{ ...sample.repairs[0], outcome: 'Seal replaced' }] }
+  const choose = page.getByLabel('Choose backup file')
+  const replace = page.getByRole('button', { name: 'Replace household' })
+  const select = () => choose.setInputFiles({
+    name: 'previous.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)),
+  })
+  await select()
+  await expect(page.getByRole('row', { name: 'Unchanged 1 0' })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Changed 0 1' })).toBeVisible()
+
+  const sibling = await context.newPage()
+  await sibling.goto('/#edit/' + washer.id)
+  await sibling.getByLabel('Serial number').fill('NEW-SERIAL')
+  await holdHouseholdLock(page)
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.length)).toBe(1)
+  await replace.click()
+  await expect(replace).toBeDisabled()
+  await releaseHouseholdLock(page)
+  await expect(page.getByRole('alert')).toContainText('Household changed since preview')
+  await expect(choose).toBeFocused()
+  await expect(replace).toHaveCount(0)
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(sibling.getByText('NEW-SERIAL')).toBeVisible()
+
+  await select()
+  await expect(page.getByRole('row', { name: 'Changed 1 1' })).toBeVisible()
+  await activate(page, replace)
+  await expect(page.getByText('Household backup restored.')).toBeVisible()
+  await page.reload()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(incoming)
+})
+
 test('cancel and confirm deletion by empty backup, then reload and open the old item link', async ({ page }) => {
   await seed(page, 'backup')
   const choose = page.getByLabel('Choose backup file')
@@ -467,6 +502,7 @@ test('cancel and confirm deletion by empty backup, then reload and open the old 
     })
     await expect(page.getByText('1 item, 1 repair')).toBeVisible()
     await expect(page.getByText('0 items, 0 repairs')).toBeVisible()
+    await expect(page.getByRole('row', { name: 'Removed 1 1' })).toBeVisible()
     await expect(page.getByText('This backup will empty the household.')).toBeVisible()
   }
   await preview()

@@ -1,8 +1,8 @@
 import Link from './Link'
-import { useRef, useState } from 'react'
-import { downloadBackup, inspectBackup } from './backup'
+import { useEffect, useRef, useState } from 'react'
+import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
-import { HouseholdReadError, readCollection, restoreCollection } from './repository'
+import { HouseholdReadError, readCollection, restoreCollection, StalePreviewError } from './repository'
 import FileBackupPanel from './FileBackupPanel'
 import type { useFileBackup } from './useFileBackup'
 
@@ -12,16 +12,48 @@ function counts(collection: Collection) {
     repairs.length + (repairs.length === 1 ? ' repair' : ' repairs')
 }
 
+type Preview = { incoming: Collection; current: Collection; changes: ReturnType<typeof compareBackup> }
+
+function RestoreChanges({ current, incoming, changes: { items, repairs } }: Preview) {
+  const before = current.items.filter(item => item.archived).length
+  const after = incoming.items.filter(item => item.archived).length
+  return <>
+    <table className="restore-changes">
+      <caption>What will change</caption>
+      <thead><tr><th scope="col">Change</th><th scope="col">Items</th><th scope="col">Repairs</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Added</th><td>{items.added}</td><td>{repairs.added}</td></tr>
+        <tr><th scope="row">Changed</th><td>{items.changed}</td><td>{repairs.changed}</td></tr>
+        <tr><th scope="row">Removed</th><td>{items.removed}</td><td>{repairs.removed}</td></tr>
+        <tr><th scope="row">Unchanged</th><td>{items.unchanged}</td><td>{repairs.unchanged}</td></tr>
+      </tbody>
+    </table>
+    <p className="hint">Records match by ID, even if their names change. Item counts include archived items
+      {' '}({before} now, {after} after replacement).</p>
+    {items.removed + repairs.removed > 0 && incoming.items.length > 0 &&
+      <p className="error"><strong>Removed records will be lost.</strong> Download a separate copy first to keep them.</p>}
+  </>
+}
+
 export default function Backup({ storage, onRestore, fileBackup }: {
   storage?: Storage; onRestore: () => void; fileBackup: ReturnType<typeof useFileBackup>
 }) {
-  const [preview, setPreview] = useState<{ incoming: Collection; current: Collection }>()
+  const [preview, setPreview] = useState<Preview>()
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [pending, setPending] = useState<AbortController>()
   const selection = useRef(0)
+  const chooser = useRef<HTMLInputElement>(null)
+  const [chooseAgain, setChooseAgain] = useState(false)
+  useEffect(() => {
+    if (!chooseAgain || !chooser.current) return
+    // Clear rejected selections so the same file can be reviewed again.
+    chooser.current.value = ''
+    chooser.current.focus()
+  }, [chooseAgain])
   async function select(file?: File) {
     const token = ++selection.current
+    setChooseAgain(false)
     setPreview(undefined)
     setError('')
     setStatus(file ? 'Checking file…' : '')
@@ -29,10 +61,14 @@ export default function Backup({ storage, onRestore, fileBackup }: {
     try {
       const incoming = await inspectBackup(file)
       if (selection.current !== token) return
-      setPreview({ incoming, current: readCollection(storage) })
-      setStatus('Backup ready for review.')
+      const current = readCollection(storage)
+      const changes = compareBackup(current, incoming)
+      setPreview({ incoming, current, changes })
+      const removed = changes.items.removed + changes.repairs.removed
+      setStatus(removed ? 'Backup ready for review. Replacement will remove records.' : 'Backup ready for review.')
     } catch (cause) {
       if (selection.current !== token) return
+      setChooseAgain(true)
       setError(cause instanceof Error ? cause.message : 'Could not inspect backup.')
       setStatus('')
     }
@@ -51,6 +87,10 @@ export default function Backup({ storage, onRestore, fileBackup }: {
       if (request.signal.aborted) {
         setStatus('Replacement canceled.')
         return
+      }
+      if (cause instanceof StalePreviewError) {
+        setPreview(undefined)
+        setChooseAgain(true)
       }
       setError(cause instanceof Error ? cause.message : 'Could not restore backup.')
       setStatus('')
@@ -71,12 +111,14 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         }}>Download JSON backup</button>
       </section>
       <section className="sheet"><h2>Restore a backup</h2>
-        <p className="hint">Select a MendMap JSON file from this device. Review the counts before replacing this household.</p>
-        <label>Choose backup file<input type="file" accept=".json,application/json" disabled={Boolean(pending)}
-          onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void select(file) }} /></label>
+        <p className="hint">Select a MendMap JSON file from this device. Review the changes before replacing this household.</p>
+        <label>Choose backup file<input ref={chooser} type="file" accept=".json,application/json" disabled={Boolean(pending)}
+          aria-describedby={chooseAgain && error ? 'backup-error' : undefined}
+          onChange={event => void select(event.target.files?.[0])} /></label>
         {preview && <div className="restore-review"><h3>Review replacement</h3>
           <dl><div><dt>Current household</dt><dd>{counts(preview.current)}</dd></div>
             <div><dt>Incoming backup</dt><dd>{counts(preview.incoming)}</dd></div></dl>
+          <RestoreChanges {...preview} />
           <p>Confirming replaces all current items and repairs with the incoming records.</p>
           {!storage && <p>Any connected backup file will also be updated. Disconnect it first to keep its contents.</p>}
           {!preview.incoming.items.length && <p><strong>This backup will empty the household.</strong></p>}
@@ -84,6 +126,6 @@ export default function Backup({ storage, onRestore, fileBackup }: {
             <Link href="#home" onClick={() => pending?.abort()}>Cancel</Link></div></div>}
       </section>
     </div>
-    <p role="status" className="hint">{status}</p>{error && <p className="error" role="alert">{error}</p>}
+    <p role="status" className="hint">{status}</p>{error && <p id="backup-error" className="error" role="alert">{error}</p>}
   </>
 }

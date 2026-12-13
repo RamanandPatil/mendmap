@@ -14,8 +14,9 @@ are on `main`. [Item save cancellation](evidence-pack/README.md#item-save-cancel
 [unsaved changes](evidence-pack/README.md#unsaved-changes),
 [form limits](evidence-pack/README.md#form-limits),
 [storage recovery guidance](evidence-pack/README.md#storage-recovery) and
-[automatic file backup](evidence-pack/README.md#automatic-file-backup) are local follow-ups.
-The public build predates these changes.
+[automatic file backup](evidence-pack/README.md#automatic-file-backup) merged at
+`e40ef59`. The [restore comparison](evidence-pack/README.md#restore-comparison)
+is a local follow-up and keeps household format 3.
 
 ## Screens and state
 
@@ -219,10 +220,19 @@ Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
 the collection validator. A new selection clears the previous preview and
-invalidates outstanding reads. Review shows current and incoming counts,
-including a warning for an empty household. Cancel returns home. Confirming
-replaces both arrays after the locked snapshot check. A stale preview
-requires choosing the file again. There is no merge or automatic undo.
+invalidates outstanding reads. After validation, the local restore preview
+indexes each current array by ID and compares incoming records of the
+same kind. It counts additions, changes, removals and unchanged records
+separately for items and repairs. The comparison ignores JSON key order
+and the order of records. It preserves warranty row order, compares
+archive status and detects changes to a repair's parent ID. The preview
+holds counts in memory and never writes either snapshot.
+
+Cancel returns home. Only explicit confirmation replaces both arrays
+after the stricter locked snapshot check. A stale preview clears the
+comparison and returns focus to the file chooser for a fresh review.
+A failed storage write keeps the preview available for retry. There is
+no merge or automatic undo.
 
 ### Automatic file backup
 

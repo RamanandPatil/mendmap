@@ -6,15 +6,14 @@ the demo's extra behavior and ideas to test. The order reflects the risk of
 losing a household record, then the value of preparing a call. No delivery
 dates or new integrations have been agreed.
 
-## First release after the review
+## Next release checks
 
 **Release status.** The three [review fixes](project-review.md#findings-and-fixes)
 merged into `main` at `d7a63f8` and [CI passed](https://github.com/RamanandPatil/mendmap/actions/runs/49019297076).
-The [Add and Edit cancellation fix](evidence-pack/README.md#item-save-cancellation)
-is a local follow-up. All four fixes preserve the stored format and hosting
-origin. Public Sites version 3 and saved version 4 share the same archive
-hash and predate these fixes. The separate serial number change introduces
-household format 3. Verify a compatible rollback build before publishing it.
+The [first nine improvements](https://github.com/RamanandPatil/mendmap/pull/4)
+merged at `e40ef59`, including the [Add and Edit cancellation fix](evidence-pack/README.md#item-save-cancellation).
+Serial numbers introduced household format 3. Verify a compatible rollback
+build before publishing the restore comparison.
 
 | Order | Work remaining | How to decide it is ready |
 | --- | --- | --- |
@@ -22,7 +21,7 @@ household format 3. Verify a compatible rollback build before publishing it.
 | 2 | Check the reader and cancellation on a physical phone. | Use the [handset procedure](evidence-pack/test-matrix.md#physical-phone-verification). Record picker labels, time to review, selected fields, cancellation, focus and TalkBack speech. Try a failed first reader load and recover manually. Keep the model typed before import. |
 | 3 | Publish only after separate authorization and verify the exact package. | Follow the [release checklist](deployment.md#next-release). Verify both the entry script and reader chunk. Repeat the cancellation, receipt and two-visit cases with fictional data. Record the live URL, version, hashes and fallback version. |
 
-## Implemented locally
+## Included in the first nine improvements
 
 **Automatic JSON file backup.** A supporting browser can update a chosen
 file after each successful household save. The dashboard shows the latest
@@ -62,8 +61,14 @@ The field is manual. Older records open with a blank serial. See the
 lists today's and future visits for active items in service-date order.
 It reuses repair records and requires no new permissions or backup fields.
 See the [two-visit verification](evidence-pack/README.md#saved-service-visits).
-The published version still limits this panel to the demo. Observing a
-household member use the list remains an open research task.
+Observing a household member use the list remains an open research task.
+
+## Restore preview in the local build
+
+Before replacement, review added, changed, removed and unchanged items
+and repairs. Archived items are included. If a concurrent save makes the
+preview stale, review the file again. See the
+[restore comparison checks](evidence-pack/README.md#restore-comparison).
 
 ## What to build next
 
@@ -72,7 +77,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Area | Missing capability | Evidence or safeguard needed first |
 | --- | --- | --- |
 | Backup history | The connected file keeps one snapshot. Backups are unencrypted. Browsers without direct file access require manual export. | Evaluate versioned copies and retention limits. Test accidental replacement and recovery. Never imply that requesting a download proves it was kept. |
-| Restore and deletion | Replacement is all or nothing. No merge, selective restore, undo or individual permanent deletion for items or repairs. | Design a preview for duplicates, conflicts, archived items and linked repairs. Require explicit confirmation for destructive changes. Test cancellation, stale previews and rollback from a separate backup. Keep archive reversible. |
+| Restore and deletion | Replacement is all or nothing. No merge, selective restore, undo or individual permanent deletion for items or repairs. | Test whether people need record-level details beyond the counts. Resolve conflicting IDs and repair links before allowing partial restores. Keep explicit confirmation and reversible archiving. |
 | Document reading | English labels, limited date formats and three PDF pages. Mixed layouts, OCR errors and unfamiliar labels can hide or combine fields. Multiple suggested terms reuse control labels. | Build fictional multi-column, multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Skip ambiguous values, number repeated review controls and retain the manual route. Test that unselected content stays out of storage and export. |
 | Service follow-up | No explicit open, completed or canceled visit state, recurring maintenance, or notification when the app is closed. | Observe how people handle reschedules before adding states. Start with an in-app view. Make reminders optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Six currencies, one pair of amounts, no fee breakdown, saved quotes or spending reports. | Ask whether a real decision needed any of these. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |
