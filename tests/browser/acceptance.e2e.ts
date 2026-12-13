@@ -103,6 +103,53 @@ test('file recovery cancels a queued write, rejects a stale preview and adds onl
   expect(await saved()).toEqual({ ...sample, items: [updated, dryer], repairs: [...sample.repairs, ...repairs] })
 })
 
+test('single repair recovery cancels behind a lock, blocks stale data and restores only the reviewed visit', async ({ page, context }) => {
+  await seed(page, 'backup')
+  const visit = { ...sample.repairs[0], id: 'visit', issue: 'Motor replacement', eventDate: '2026-08-12',
+    serviceDate: '2026-08-14', cost: '2500.00', ticket: 'SR-00124', part: '0008' }
+  const incoming = { ...sample, items: [{ ...washer, name: 'Old name' }],
+    repairs: [visit, { ...visit, id: 'different', issue: 'Other fault' }] }
+  const choose = page.getByLabel('Choose backup file')
+  const trigger = page.getByRole('button', { name: 'Recover this repair' })
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'Confirm recovery' })
+  async function review() {
+    await choose.setInputFiles({ name: 'visits.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)) })
+    await page.getByRole('button', { name: 'View differences' }).click()
+    await page.getByRole('button', { name: /Repair · Added.*Motor replacement/ }).click()
+    await trigger.click()
+  }
+  await review()
+  await expect(dialog).toContainText('Sample washer · Active')
+  await expect(dialog).toContainText('Motor replacement')
+  await expect(dialog.locator('dd')).toHaveText(['Aug 12, 2026', 'Aug 14, 2026', 'INR 2500.00', 'SR-00124'])
+  await holdHouseholdLock(page)
+  await confirm.click()
+  await expect(dialog.getByRole('status')).toHaveText('Recovering repair…')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await releaseHouseholdLock(page)
+  await expect(trigger).toBeFocused()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))
+  expect(await saved()).toEqual(sample)
+  await trigger.click()
+  const sibling = await context.newPage()
+  await sibling.goto('/#edit/' + washer.id)
+  await sibling.getByLabel('Serial number').fill('0012')
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect(sibling.getByText('Item saved.')).toBeVisible()
+  await confirm.click()
+  await expect(page.getByRole('alert')).toContainText('Household changed since preview')
+  await expect(choose).toBeFocused()
+  const updated = { ...sample, items: [{ ...washer, serial: '0012' }] }
+  expect(await saved()).toEqual(updated)
+  await review()
+  await confirm.click()
+  await expect(page.getByText('Repair recovered.')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.timeline h3')).toHaveText(['Sample fault', 'Motor replacement'])
+  expect(await saved()).toEqual({ ...updated, repairs: [...sample.repairs, visit] })
+})
+
 async function queueItemSave(page: Page) {
   await page.goto('/#add')
   await holdHouseholdLock(page)

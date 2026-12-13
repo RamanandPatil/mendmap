@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { emptyCollection, serializeRecord } from '../../src/collection'
 import { emptyFields } from '../../src/items'
+import { repairFields } from '../../src/repairs'
 
 const sample = { ...emptyCollection(), items: [{
   ...emptyFields, id: 'oven', name: 'Sample oven', model: '007', archived: false, warranties: [],
@@ -69,6 +70,22 @@ test('confirmed item recovery updates the connected file with the combined house
   expect(await contents(page)).toBe(serializeRecord(sample))
   await page.getByRole('button', { name: 'Confirm recovery' }).click()
   await expect.poll(() => contents(page)).toBe(serializeRecord({ ...sample, items: [...sample.items, item] }))
+})
+
+test('a connected file receives only the confirmed repair and keeps the current item', async ({ page, browserName }) => {
+  await setup(page, browserName)
+  await link(page)
+  const visit = { ...repairFields, id: 'visit', itemId: 'oven', issue: 'Loose handle', eventDate: '2026-06-01' }
+  const backup = { ...sample, items: [{ ...sample.items[0], model: 'older' }], repairs: [visit, { ...visit, id: 'other' }] }
+  await page.getByLabel('Choose backup file').setInputFiles({
+    name: 'older.json', mimeType: 'application/json', buffer: Buffer.from(serializeRecord(backup)),
+  })
+  await page.getByRole('button', { name: 'View differences' }).click()
+  await page.getByRole('button', { name: /Repair · Added.*Loose handle/ }).first().click()
+  await page.getByRole('button', { name: 'Recover this repair' }).click()
+  expect(await contents(page)).toBe(serializeRecord(sample))
+  await page.getByRole('button', { name: 'Confirm recovery' }).click()
+  await expect.poll(() => contents(page)).toBe(serializeRecord({ ...sample, repairs: [visit] }))
 })
 
 test('automatic file backup survives reload, sibling saves and demo isolation', async ({ page, context, browserName }) => {

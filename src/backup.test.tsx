@@ -377,7 +377,59 @@ it.each<[string, (data: Collection) => void]>([
   expect(localStorage.getItem(collectionKey)).toBe(before)
 })
 
-const recoverOven = { history: false, recoverItemId: 'oven' }
+const recoverFirst = { history: false, recovery: { kind: 'Repair', id: 'first' } } as const
+
+it('adds just the chosen repair to its original item despite renames, archive status and other backup changes', async () => {
+  const current = fixture()
+  current.items.unshift({ ...current.items[0], id: 'same-name' })
+  Object.assign(current.items[1], { name: 'Updated oven', serial: '0004' })
+  Object.assign(current.repairs[0], { id: 'newer', ticket: '002', eventDate: '2026-12-09' })
+  await restoreCollection(current, emptyCollection())
+  const incoming = fixture()
+  incoming.items[0].archived = false
+  const selected = incoming.repairs[0]
+  incoming.repairs.unshift({ ...selected, id: 'other' }, { ...selected, id: 'newer', ticket: 'outdated' })
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  await restoreCollection(incoming, current, undefined, undefined, recoverFirst)
+  expect(write).toHaveBeenCalledOnce()
+  const expected = { ...current, repairs: [...current.repairs, selected] }
+  expect(readCollection()).toEqual(expected)
+  expect(await inspectBackup(file(readCollection()))).toEqual(expected)
+  await expect(restoreCollection(incoming, expected, undefined, undefined, recoverFirst)).rejects.toThrow('already in use')
+  expect(write).toHaveBeenCalledOnce()
+})
+
+it('blocks missing repair selections, same-name substitutes, cross-type IDs and changed households', async () => {
+  const current = fixture()
+  current.repairs = []
+  await restoreCollection(current, emptyCollection())
+  const recover = (source: Collection) => restoreCollection(source, current, undefined, undefined, recoverFirst)
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  await expect(recover(current)).rejects.toThrow('Repair missing')
+  const source = fixture()
+  source.items[0].id = 'other'
+  source.repairs[0].itemId = 'other'
+  await expect(recover(source)).rejects.toThrow('linked item is missing')
+  source.repairs[0].eventDate = 'invalid'
+  await expect(recover(source)).rejects.toThrow('event date')
+  expect(write).not.toHaveBeenCalled()
+  const changed = { ...current, items: [...current.items, { ...current.items[0], id: 'first' }] }
+  await restoreCollection(changed, current)
+  await expect(recover(fixture())).rejects.toThrow('changed since preview')
+  await expect(restoreCollection(fixture(), changed, undefined, undefined, recoverFirst)).rejects.toThrow('already in use')
+  expect(readCollection()).toEqual(changed)
+})
+
+it('does not use an existing repair ID as the recovered visit’s parent', async () => {
+  const current = fixture()
+  current.items[0].id = 'other'
+  Object.assign(current.repairs[0], { id: 'oven', itemId: 'other' })
+  await restoreCollection(current, emptyCollection())
+  await expect(restoreCollection(fixture(), current, undefined, undefined, recoverFirst)).rejects.toThrow('linked item ID')
+  expect(readCollection()).toEqual(current)
+})
+
+const recoverOven = { history: false, recovery: { kind: 'Item', id: 'oven' } } as const
 
 it('recovers just one archived item and its repairs alongside a newer item of the same name', async () => {
   const current = fixture()
@@ -448,6 +500,10 @@ it('rejects a recovery that would exceed the repair limit', async () => {
   }))
   await restoreCollection(current, emptyCollection())
   await expect(restoreCollection(fixture(), current, undefined, undefined, recoverOven)).rejects.toThrow('repair limit')
+  const source = fixture()
+  source.items[0].id = 'a'
+  source.repairs[0].itemId = 'a'
+  await expect(restoreCollection(source, current, undefined, undefined, recoverFirst)).rejects.toThrow('repair limit')
   expect(localStorage.getItem(collectionKey)).toBe(serializeRecord(current))
 })
 

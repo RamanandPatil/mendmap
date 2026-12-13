@@ -284,9 +284,11 @@ export default function App() {
     page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined}
       onSave={savedId => afterWrite('#item/' + savedId, 'Item saved.')} />
   } else if (screen === 'backup') {
-    page = <Backup storage={demo} fileBackup={fileBackup} onRestore={itemId => itemId
-      ? afterWrite('#item/' + itemId, 'Item recovered with all linked repairs.')
-      : afterWrite('#home', 'Household backup restored.')} />
+    page = <Backup storage={demo} fileBackup={fileBackup} onRestore={result => {
+      if (!result) return afterWrite('#home', 'Household backup restored.')
+      const message = result.kind === 'Repair' ? 'Repair recovered.' : 'Item recovered with all linked repairs.'
+      afterWrite('#item/' + result.itemId, message)
+    }} />
   } else if (screen === 'compare' && item) {
     page = <Calculator key={item.id} item={item} />
   } else if (screen === 'item' && item) {

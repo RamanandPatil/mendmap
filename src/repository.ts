@@ -180,22 +180,33 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
 
 export class StalePreviewError extends Error {}
 
+export type RecoveryTarget = { kind: 'Item' | 'Repair'; id: string }
+
 // Item and repair IDs share a namespace. Never drop a conflicting repair or
 // give it a new identity to make the recovery fit.
-export function withRecoveredItem(current: Collection, incoming: Collection, itemId: string): Collection {
-  const item = incoming.items.find(entry => entry.id === itemId)
-  if (!item) throw new StalePreviewError('Item missing from the backup. Review the backup again.')
-  const repairs = incoming.repairs.filter(entry => entry.itemId === itemId)
+export function prepareRecovery(current: Collection, incoming: Collection, { kind, id }: RecoveryTarget) {
   const ids = new Set([...current.items, ...current.repairs].map(entry => entry.id))
-  if (ids.has(itemId) || repairs.some(entry => ids.has(entry.id))) {
+  if (kind === 'Repair') {
+    const repair = incoming.repairs.find(entry => entry.id === id)
+    if (!repair) throw new StalePreviewError('Repair missing from the backup. Review the backup again.')
+    if (ids.has(id)) throw new Error('Cannot recover this repair. Its ID is already in use in this household.')
+    const item = current.items.find(entry => entry.id === repair.itemId)
+    if (!item && ids.has(repair.itemId)) throw new Error('Cannot recover this repair. A repair already uses the linked item ID.')
+    if (!item) throw new Error('The linked item is missing. Open the added item to recover it with all its repairs.')
+    return { item, repair, next: { ...current, repairs: [...current.repairs, repair] } }
+  }
+  const item = incoming.items.find(entry => entry.id === id)
+  if (!item) throw new StalePreviewError('Item missing from the backup. Review the backup again.')
+  const repairs = incoming.repairs.filter(entry => entry.itemId === id)
+  if (ids.has(id) || repairs.some(entry => ids.has(entry.id))) {
     throw new Error('Cannot recover this item. Its ID or a linked repair ID is already in use in this household.')
   }
-  return { ...current, items: [...current.items, item], repairs: [...current.repairs, ...repairs] }
+  return { item, next: { ...current, items: [...current.items, item], repairs: [...current.repairs, ...repairs] } }
 }
 
 export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal,
-  review?: { snapshotId?: string; history: boolean; recoverItemId?: string }) {
-  const itemId = review?.recoverItemId
+  review?: { snapshotId?: string; history: boolean; recovery?: RecoveryTarget }) {
+  const recovery = review?.recovery
   function checked(current: Collection) {
     if (serializeRecord(current) !== serializeRecord(previewed)) {
       throw new StalePreviewError('Household changed since preview. Review the backup again.')
@@ -203,9 +214,9 @@ export function restoreCollection(incoming: Collection, previewed: Collection, d
     if (!demo && review && review.history !== historyEnabled()) {
       throw new StalePreviewError('Backup history settings changed. Review the backup again.')
     }
-    if (itemId === undefined) return incoming
+    if (!recovery) return incoming
     validateCollection(incoming)
-    return withRecoveredItem(current, incoming, itemId)
+    return prepareRecovery(current, incoming, recovery).next
   }
   return change(checked, demo, signal, async () => {
     if (!review?.snapshotId && !historyEnabled()) return
@@ -220,7 +231,7 @@ export function restoreCollection(incoming: Collection, previewed: Collection, d
     if (historyEnabled()) {
       try { return await captureSnapshot(current, signal) }
       catch {
-        const stopped = itemId === undefined ? 'Replacement stopped.' : 'Item recovery stopped.'
+        const stopped = recovery ? recovery.kind + ' recovery stopped.' : 'Replacement stopped.'
         throw new Error(stopped + ' Could not save a recovery snapshot. Check storage space and permissions, then retry.')
       }
     }

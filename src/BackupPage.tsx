@@ -1,12 +1,12 @@
 import Link from './Link'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
 import { HouseholdReadError, readCollection, restoreCollection, StalePreviewError } from './repository'
 import FileBackupPanel from './FileBackupPanel'
 import VerifyBackup from './VerifyBackup'
-import BackupComparison from './BackupComparison'
-import RecoverItem from './RecoverItem'
+import BackupComparison, { type RecoveryAction } from './BackupComparison'
+import RecoverRecord, { type Recovered } from './RecoverRecord'
 import BackupHistoryPanel from './BackupHistoryPanel'
 import { historyEnabled, readSnapshot, SnapshotUnavailable, snapshotTime, type Snapshot } from './backupHistory'
 import type { useFileBackup } from './useFileBackup'
@@ -23,13 +23,13 @@ type Preview = {
 }
 
 function RestoreChanges({ current, incoming, changes: { counts, records }, recovery }: Preview & {
-  recovery: (itemId: string) => ReactNode
+  recovery: RecoveryAction
 }) {
   const before = current.items.filter(item => item.archived).length
   const after = incoming.items.filter(item => item.archived).length
   return <>
-    {counts.items.added > 0 && <p className="hint">To keep your current records, choose <strong>View differences</strong> and
-      open an added item to recover it with its linked repairs.</p>}
+    {counts.items.added + counts.repairs.added > 0 && <p className="hint">To keep your current records,
+      choose <strong>View differences</strong> and open an added item or repair to review recovery options.</p>}
     <BackupComparison {...counts} records={records} recovery={recovery} />
     <p className="hint">Records match by ID, even if their names change. Item counts include archived items
       {' '}({before} now, {after} after replacement).</p>
@@ -39,7 +39,7 @@ function RestoreChanges({ current, incoming, changes: { counts, records }, recov
 }
 
 export default function Backup({ storage, onRestore, fileBackup }: {
-  storage?: Storage; onRestore: (itemId?: string) => void; fileBackup: ReturnType<typeof useFileBackup>
+  storage?: Storage; onRestore: (result?: Recovered) => void; fileBackup: ReturnType<typeof useFileBackup>
 }) {
   const [preview, setPreview] = useState<Preview>()
   const [error, setError] = useState('')
@@ -128,7 +128,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
         </div>
       </section>
       <section className="sheet"><h2>Restore a backup</h2>
-        <p className="hint">Select a MendMap JSON file from this device to recover a missing item or review a full replacement.</p>
+        <p className="hint">Select a MendMap JSON file from this device. Recover a missing item or repair, or review a full replacement.</p>
         <label>Choose backup file<input ref={chooser} type="file" accept=".json,application/json" disabled={Boolean(pending)}
           aria-describedby={chooseAgain && error ? 'backup-error' : undefined}
           onChange={event => void select(event.target.files?.[0])} /></label>
@@ -136,7 +136,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
           {preview.snapshot && <p className="hint">Snapshot from {snapshotTime(preview.snapshot)}</p>}
           <dl><div><dt>Current household</dt><dd>{counts(preview.current)}</dd></div>
             <div><dt>Incoming backup</dt><dd>{counts(preview.incoming)}</dd></div></dl>
-          <RestoreChanges {...preview} recovery={itemId => <RecoverItem itemId={itemId} current={preview.current}
+          <RestoreChanges {...preview} recovery={target => <RecoverRecord target={target} current={preview.current}
             incoming={preview.incoming} history={preview.history} snapshotId={preview.snapshot?.id} storage={storage}
             disabled={Boolean(pending)} invalidate={invalidate} onRestore={onRestore} />} />
           <p>Choose <strong>Replace household</strong> only if you want to overwrite all current items and repairs.</p>

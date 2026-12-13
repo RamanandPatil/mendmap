@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as history from './backupHistory'
 import { emptyCollection, serializeRecord } from './collection'
 import { emptyFields } from './items'
+import { repairFields } from './repairs'
 import { collectionKey, readCollection, restoreCollection, saveItem, saveSnapshot, setHistoryEnabled } from './repository'
 
 const household = { ...emptyCollection(), items: [
@@ -47,7 +48,7 @@ it('does not create a snapshot for invalid data, a stale preview or a changed pr
 it('checks the whole snapshot, history setting and item conflicts before saving a recovery copy', async () => {
   const source = { ...household, items: [...household.items, { ...household.items[0], id: 'second' }] }
   const recover = (id: string) => restoreCollection(source, household, undefined, undefined,
-    { history: true, snapshotId: 'snapshot', recoverItemId: id })
+    { history: true, snapshotId: 'snapshot', recovery: { kind: 'Item', id } })
   const capture = vi.spyOn(history, 'captureSnapshot').mockResolvedValue(undefined)
   await expect(recover('second')).rejects.toThrow('settings changed')
   localStorage.setItem(history.historyKey, 'on')
@@ -65,6 +66,27 @@ it('checks the whole snapshot, history setting and item conflicts before saving 
   await expect(recover('second')).rejects.toThrow('Could not save')
   expect(undo).toHaveBeenCalledOnce()
   expect(readCollection()).toEqual(household)
+})
+
+it('rechecks a repair snapshot and keeps the household intact on snapshot or write failure before retry', async () => {
+  localStorage.setItem(history.historyKey, 'on')
+  const source = { ...household, repairs: [{ ...repairFields, id: 'visit', itemId: 'lamp', issue: 'Flicker', eventDate: '2026-08-01' }] }
+  const recover = () => restoreCollection(source, household, undefined, undefined,
+    { history: true, snapshotId: 'backup', recovery: { kind: 'Repair', id: 'visit' } })
+  vi.spyOn(history, 'readSnapshot').mockResolvedValueOnce(household).mockResolvedValue(source)
+  const undo = vi.fn().mockResolvedValue(undefined)
+  const capture = vi.spyOn(history, 'captureSnapshot').mockRejectedValueOnce(new Error('Quota')).mockResolvedValue(undo)
+  await expect(recover()).rejects.toThrow('Snapshot changed')
+  expect(capture).not.toHaveBeenCalled()
+  await expect(recover()).rejects.toThrow('Repair recovery stopped')
+  expect(readCollection()).toEqual(household)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('Quota') })
+  await expect(recover()).rejects.toThrow('Could not save')
+  expect(undo).toHaveBeenCalledOnce()
+  expect(readCollection()).toEqual(household)
+  await recover()
+  expect(capture).toHaveBeenLastCalledWith(household, undefined)
+  expect(readCollection()).toEqual(source)
 })
 
 it('protects the current household even when cancellation arrives during snapshot creation', async () => {
