@@ -234,6 +234,23 @@ comparison and returns focus to the file chooser for a fresh review.
 A failed storage write keeps the preview available for retry. There is
 no merge or automatic undo.
 
+### Read-only verification
+
+[Verify backup](../src/VerifyBackup.tsx) opens a dialog with a separate
+file input. It shares the restore file reader, decoder, ID comparison and
+[comparison table](../src/BackupComparison.tsx). The reader retains the
+original validated version number for display before comparing normalized
+records. The dialog keeps only counts and status in React state. A match
+requires zero additions, removals and changes for both record types.
+File access, validation and household read failures have distinct messages.
+
+Verification reads the active household after decoding the file. A newer
+selection supersedes any pending result. Household saves and relevant
+storage events invalidate a displayed comparison outside the demo. The
+dialog never sets the restore preview, writes storage, creates a snapshot
+or connects a file. Closing it discards the result and returns focus to
+the trigger.
+
 ### Backup history
 
 The [history panel](../src/BackupHistoryPanel.tsx) is available outside

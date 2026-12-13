@@ -11,6 +11,40 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Backup verification
+
+**December 13, 2026 · Local working tree after `c5c73f0`.** The
+[verification dialog](../screenshots/verify-backup.png) shows fictional
+data from an isolated Edge preview. The [backup tests](../../src/backup.test.tsx)
+exercise versions 2 and 3, archived items, repair changes, invalid values,
+unsupported formats, file read errors and blocked household storage.
+
+The first build rejected property access on the two different verification
+result types. Checking which result was returned fixed the type errors.
+Lint, 105 Vitest tests, the production build and a separate TypeScript
+check of both changed browser test files passed.
+
+An additional isolated Edge check on a fresh profile verified a version 2
+file of exactly 2,097,152 bytes. All 255 items and one repair appeared
+only in the file, and localStorage remained empty. One additional byte
+triggered the size limit without changing storage.
+
+Edge passed 66 browser tests. Touch-enabled WebKit passed 60 and skipped
+six desktop file-writing cases. Both passed the four
+[verification workflows](../../tests/browser/verify-backup.e2e.ts).
+Checks covered a downloaded file, equal counts with changed content,
+missing repair parents, keyboard focus, retry, overlapping reads, demo
+isolation, sibling edits and a separate restore preview. Verification
+left the household and snapshot history unchanged. The comparison dialog
+fit 320 CSS pixels with no axe violations. The empty dashboard's decorative
+arrow still had an incomplete contrast result.
+
+The [connected file check](../../tests/browser/file-backup.e2e.ts) in Edge
+verified that choosing a different file for comparison preserved the
+original file contents and connection metadata. It used a disposable
+file and simulated picker and permission prompts. Physical devices,
+screen readers and deployment remain unverified for this change.
+
 ## Backup history
 
 **December 13, 2026 · Local working tree after `7e8571b`.** The

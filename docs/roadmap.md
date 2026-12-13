@@ -79,6 +79,12 @@ before a confirmed replacement. Preview, download or delete individual
 copies. A failed recovery snapshot stops replacement. See the
 [retention and recovery checks](evidence-pack/README.md#backup-history).
 
+## Backup verification in the local build
+
+**Verify backup** checks the selected file, reports counts and repair
+links, and compares it with the active household without restoring it.
+See the [verification checks](evidence-pack/README.md#backup-verification).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.

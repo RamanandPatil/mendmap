@@ -4,6 +4,8 @@ import { compareBackup, downloadBackup, inspectBackup } from './backup'
 import type { Collection } from './collection'
 import { HouseholdReadError, readCollection, restoreCollection, StalePreviewError } from './repository'
 import FileBackupPanel from './FileBackupPanel'
+import VerifyBackup from './VerifyBackup'
+import BackupComparison from './BackupComparison'
 import BackupHistoryPanel from './BackupHistoryPanel'
 import { historyEnabled, readSnapshot, SnapshotUnavailable, snapshotTime, type Snapshot } from './backupHistory'
 import type { useFileBackup } from './useFileBackup'
@@ -23,16 +25,7 @@ function RestoreChanges({ current, incoming, changes: { items, repairs } }: Prev
   const before = current.items.filter(item => item.archived).length
   const after = incoming.items.filter(item => item.archived).length
   return <>
-    <table className="restore-changes">
-      <caption>What will change</caption>
-      <thead><tr><th scope="col">Change</th><th scope="col">Items</th><th scope="col">Repairs</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Added</th><td>{items.added}</td><td>{repairs.added}</td></tr>
-        <tr><th scope="row">Changed</th><td>{items.changed}</td><td>{repairs.changed}</td></tr>
-        <tr><th scope="row">Removed</th><td>{items.removed}</td><td>{repairs.removed}</td></tr>
-        <tr><th scope="row">Unchanged</th><td>{items.unchanged}</td><td>{repairs.unchanged}</td></tr>
-      </tbody>
-    </table>
+    <BackupComparison items={items} repairs={repairs} />
     <p className="hint">Records match by ID, even if their names change. Item counts include archived items
       {' '}({before} now, {after} after replacement).</p>
     {items.removed + repairs.removed > 0 && incoming.items.length > 0 &&
@@ -113,13 +106,16 @@ export default function Backup({ storage, onRestore, fileBackup }: {
     <div className="backup-grid">
       <section className="sheet"><h2>Export your records</h2>
         <p className="hint">Download a readable JSON file with your items, archived passports, and repair history. Keep it somewhere private.</p>
-        <button className="secondary" onClick={() => {
-          try { downloadBackup(storage); setStatus('Backup download requested.'); setError('') }
-          catch (cause) {
-            setError(cause instanceof HouseholdReadError ? cause.message : 'Could not download the backup. Try exporting again.')
-            setStatus('')
-          }
-        }}>Download JSON backup</button>
+        <div className="file-actions">
+          <button className="secondary" onClick={() => {
+            try { downloadBackup(storage); setStatus('Backup download requested.'); setError('') }
+            catch (cause) {
+              setError(cause instanceof HouseholdReadError ? cause.message : 'Could not download the backup. Try exporting again.')
+              setStatus('')
+            }
+          }}>Download JSON backup</button>
+          <VerifyBackup storage={storage} disabled={Boolean(pending)} />
+        </div>
       </section>
       <section className="sheet"><h2>Restore a backup</h2>
         <p className="hint">Select a MendMap JSON file from this device. Review the changes before replacing this household.</p>
