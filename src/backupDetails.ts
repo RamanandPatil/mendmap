@@ -93,7 +93,7 @@ export function describeRecords(records: Records) {
       ? 'Linked repairs · ' + before + ' current, ' + after + ' in backup'
       : count + (count === 1 ? ' linked repair' : ' linked repairs')
     return {
-      kind: 'Item', id: item.id, title: item.name, status: pair.status, context,
+      kind: 'Item' as const, id: item.id, title: item.name, status: pair.status, context,
       fields: () => itemFields(pair),
     }
   })
@@ -101,7 +101,7 @@ export function describeRecords(records: Records) {
     const repair = pair.before ?? pair.after!
     const parent = (pair.before ? current : incoming).get(repair.itemId)!
     return {
-      kind: 'Repair', id: repair.id, title: repair.issue, status: pair.status,
+      kind: 'Repair' as const, id: repair.id, title: repair.issue, status: pair.status,
       context: parent.name + ' · ' + repair.eventDate,
       fields: () => repairFields(pair, current, incoming),
     }

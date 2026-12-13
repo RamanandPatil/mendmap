@@ -107,7 +107,7 @@ and write. A canceled completion cannot close a new editor or redirect it.
 
 Canceling a preview requires no write. Once a write commits, cancellation
 cannot roll it back. Following another link does not cancel a submitted
-form or full replacement. Closing or leaving an item recovery dialog
+form or full replacement. Closing or leaving a recovery dialog
 aborts its pending request.
 The item form announces a pending save and keeps Cancel available while
 disabling repeat saves and document selection. Item saves and archive
@@ -273,7 +273,7 @@ state or telemetry.
 
 ### Recovering a missing item
 
-Only file and snapshot restore previews supply a [recovery action](../src/RecoverItem.tsx)
+Only file and snapshot restore previews supply a [recovery action](../src/RecoverRecord.tsx)
 for an expanded added item. The preview builds a proposed household by
 appending the item and every repair whose parent ID matches it. It checks
 all selected IDs against both current arrays and validates the combined
@@ -287,6 +287,21 @@ household and history setting after asynchronous work. It saves the combined
 collection once, preserving IDs, archive flags and repair links in format 3.
 The usual save event updates a connected file. Demo recovery uses only
 the in-memory store. A successful recovery opens the item on the same visit.
+
+### Recovering a missing repair
+
+The same dialog handles an added repair. The recovery target carries the
+record kind and ID. Both preview and submission use `prepareRecovery` to
+find the repair in the validated backup, check the ID against both current
+arrays and resolve its parent in the current items by `itemId`. A missing
+parent blocks individual recovery. A renamed or archived parent keeps its
+current details. The dialog shows that current parent and the incoming
+repair, including distinct event and service dates.
+
+The proposed household appends exactly one original repair. It passes
+through the same combined validation, locked snapshot checks and write as
+item recovery. The [timeline](../src/Timeline.tsx) uses the existing
+descending event-date order. Verification has no recovery action.
 
 ### Backup history
 
@@ -308,7 +323,7 @@ collection decoder. An unreadable payload can be deleted independently.
 The repository serializes history mutations with household writes using
 the same Web Lock. A restore rechecks the household, history setting
 and selected snapshot under that lock. With history on, a recovery copy
-must commit before replacing the household. The repository checks the
+must commit before the restore writes the household. The repository checks the
 household and cancellation again after the asynchronous work. IndexedDB
 and localStorage cannot commit together. If the household write fails,
 MendMap attempts to put the prior list back under the lock. A second

@@ -11,6 +11,44 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Individual repair recovery
+
+**December 14, 2026 · Local working tree after `5677494`.** The
+[repair confirmation](../screenshots/recover-repair.png) uses a fictional
+household in an isolated Edge profile. All 120 Vitest tests, lint, the
+production build and separate TypeScript checks for the four changed
+browser suites passed.
+
+The [repository tests](../../src/backup.test.tsx) check ID conflicts,
+missing parents, renamed and archived items, unrelated changes in the
+backup, the repair limit and export after recovery. The
+[history tests](../../src/backupHistory.test.ts) exercise a changed
+snapshot, failed snapshot creation, rollback after a failed household
+write and a successful retry.
+
+The first full runs failed two tests in both Edge and touch-enabled
+WebKit. Giving the shared heading a tab index moved initial focus away
+from **Cancel** in item recovery. Only the longer repair dialog now
+focuses its heading. The demo test looked for a repair on the first
+page of 18 differences. It now selects **Added** before opening the row.
+
+In a separate 320 CSS pixel Edge check, a 128-character repair ID and
+8,192-character issue and ticket fields fit without horizontal overflow.
+A simulated quota error left the original household intact. Retrying in
+the dialog recovered one repair. Both long fields and the recorded zero
+cost survived reload.
+
+On the rebuilt app, Edge passed all 75 browser tests. Touch-enabled
+WebKit passed 67 and skipped eight desktop file-writing cases. Both
+passed [cancellation under a held lock, sibling edits and timeline order](../../tests/browser/acceptance.e2e.ts),
+[keyboard recovery from history](../../tests/browser/backup-history.e2e.ts)
+and [missing parent, verification and demo isolation checks](../../tests/browser/verify-backup.e2e.ts).
+Edge verified the [connected file](../../tests/browser/file-backup.e2e.ts)
+kept the current item and received only the selected repair. The recovery
+dialog fit 320 CSS pixels with no axe violations. The decorative arrow on
+the empty dashboard still had an inconclusive contrast result. Physical
+phones, screen readers and deployment were outside these checks.
+
 ## Selective item recovery
 
 **December 13, 2026 · Local working tree after `62a272c`.** The

@@ -267,11 +267,33 @@ you added yesterday.
 Recovery preserves the original IDs and archive status. It adds the item
 and its repairs together. An ID conflict or a household limit blocks the
 whole recovery. If the household or snapshot changes, preview it again.
-You cannot overwrite an existing item or recover a repair on its own.
+You cannot overwrite an existing item through individual recovery.
 **Verify backup** remains read-only.
 
 With history on, MendMap saves a recovery snapshot first. A connected JSON
 file updates after recovery. Disconnect it first to keep its previous contents.
+
+### Recover one missing repair
+
+If an item is still in your household but one service visit is missing,
+you can bring back just that visit in the local build.
+
+1. In **Household backup**, choose a JSON backup or preview a history
+   snapshot. Select **View differences**, set **Show records** to **Added**
+   and open the missing repair.
+2. Choose **Recover this repair**. In the [confirmation](docs/screenshots/recover-repair.png),
+   check the current linked item, repair ID, event and service dates,
+   actual cost and ticket reference.
+3. Choose **Confirm recovery** to open the item. The repair appears on
+   its timeline by event date, newest first. **Cancel** or Escape returns
+   to the comparison.
+
+MendMap matches the original item ID even if you renamed or archived the
+item. A matching name alone is insufficient. If the item is missing,
+[recover the item with its repairs](#recover-one-missing-item). An ID
+already in use, a stale preview or a collection limit blocks recovery.
+The item and all other repairs stay unchanged. The same recovery snapshot
+and connected file settings apply as for item recovery.
 
 ### Review a replacement
 
@@ -327,8 +349,8 @@ JSON file.
 
 - Choose **Save snapshot** to keep the current household before making
   edits. Everyday edits do not create snapshots. With history on, MendMap
-  also saves the current household before recovering an item or replacing
-  the household. If it cannot save that copy, the restore stops. Check
+  also saves the current household before each restore, including when you
+  recover one repair or item. If it cannot save that copy, the restore stops. Check
   storage space and site permissions, then retry.
 - The list holds the five newest snapshots. An exact match with the latest
   copy reuses it. A sixth different copy removes the oldest. Each row

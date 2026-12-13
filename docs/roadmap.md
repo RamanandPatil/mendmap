@@ -99,6 +99,14 @@ From a file or snapshot preview, open an added item and choose
 without changing existing records. See the [recovery steps](../README.md#recover-one-missing-item)
 and [verification results](evidence-pack/README.md#selective-item-recovery).
 
+## Individual repair recovery in the local build
+
+Open an added repair in a file or snapshot restore preview and choose
+**Recover this repair**. The original item ID must still exist. Recovery
+keeps the current item and every other repair intact. See the
+[recovery steps](../README.md#recover-one-missing-repair) and
+[verification results](evidence-pack/README.md#individual-repair-recovery).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -106,7 +114,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Area | Missing capability | Evidence or safeguard needed first |
 | --- | --- | --- |
 | Backup portability | Local history disappears with browser site data. The connected file keeps one snapshot. Backups are unencrypted. | Check whether people can locate and restore a downloaded copy in a fresh profile. Never imply that requesting a download proves it was kept. |
-| Restore and deletion | A missing repair cannot be recovered on its own for an existing item. There is no conflict resolution, undo or individual permanent deletion. | Evaluate recovering one missing repair when the original item ID exists. Show the parent and repair details before confirmation. Reject conflicting IDs, stale previews and collection limit violations. |
+| Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
 | Document reading | English labels, limited date formats and three PDF pages. Mixed layouts, OCR errors and unfamiliar labels can hide or combine fields. Multiple suggested terms reuse control labels. | Build fictional multi-column, multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Skip ambiguous values, number repeated review controls and retain the manual route. Test that unselected content stays out of storage and export. |
 | Service follow-up | No explicit open, completed or canceled visit state, recurring maintenance, or notification when the app is closed. | Observe how people handle reschedules before adding states. Start with an in-app view. Make reminders optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Six currencies, one pair of amounts, no fee breakdown, saved quotes or spending reports. | Ask whether a real decision needed any of these. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |

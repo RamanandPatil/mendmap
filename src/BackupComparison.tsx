@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { compareBackup } from './backup'
 import { describeRecords, type Records } from './backupDetails'
+import type { RecoveryTarget } from './repository'
 
 const restoreLabels = { added: 'Added', changed: 'Changed', removed: 'Removed', unchanged: 'Unchanged' }
 const verifyLabels = { added: 'Only in file', changed: 'Different', removed: 'Only in household', unchanged: 'Identical' }
 const pageSize = 10
 
-type RecoveryAction = (itemId: string) => ReactNode
+export type RecoveryAction = (target: RecoveryTarget) => ReactNode
 
 function Differences({ records, labels, recovery }: {
   records: Records; labels: typeof restoreLabels; recovery?: RecoveryAction
@@ -55,7 +56,7 @@ function Differences({ records, labels, recovery }: {
               <td>{field.incoming || <em>{row.status === 'removed' ? 'Absent' : 'Blank'}</em>}</td>
             </tr>)}</tbody>
           </table>
-          {row.kind === 'Item' && row.status === 'added' && recovery?.(row.id)}
+          {row.status === 'added' && recovery?.(row)}
         </div>}
       </li>
     })}</ul>

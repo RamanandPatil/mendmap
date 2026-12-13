@@ -93,7 +93,7 @@ export default function BackupHistoryPanel({ disabled, preview }: {
       <span className="count">{!state ? 'Checking…' : enabled ? 'On' : 'Off'}</span>
     </div>
     <p className="hint">Keep up to {historyLimit} snapshots in this browser. When history is on, save one here or let
-      MendMap take one before recovering an item or replacing your household. The oldest copy expires when a new one takes its place.</p>
+      MendMap take one before each restore, including a single item or repair. The oldest copy expires when a new one takes its place.</p>
     <p className="hint">Clearing site data deletes history. Download a separate JSON copy to keep it on your device.</p>
     <div className="file-actions">
       {enabled && <button disabled={blocked} onClick={() => act(saveSnapshot, 'Snapshot up to date.')}>Save snapshot</button>}
