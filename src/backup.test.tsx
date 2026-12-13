@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { compareBackup, downloadBackup, inspectBackup } from './backup'
+import { BackupReadError, compareBackup, downloadBackup, inspectBackup, verifyBackup } from './backup'
 import { emptyCollection, maxBytes, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields } from './items'
 import { repairFields } from './repairs'
@@ -93,6 +93,42 @@ it('reports a lost read permission during export without downloading an empty ba
   expect(screen.getByRole('alert').textContent).toContain('site data permissions')
   expect(download).not.toHaveBeenCalled()
   expect(localStorage.getItem(collectionKey)).toBe(raw)
+})
+
+it('verifies older backups against archived items without migrating storage or returning record values', async () => {
+  const raw = JSON.stringify(versionTwo())
+  localStorage.setItem(collectionKey, raw)
+  const result = await verifyBackup(file(versionTwo()))
+  expect(result).toMatchObject({ version: 2, items: 1, repairs: 1, matches: true })
+  expect(JSON.stringify(result)).not.toContain('Fictional oven')
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+  const incoming = fixture()
+  incoming.items[0].serial = ''
+  expect(await verifyBackup(file(incoming))).toMatchObject({ version: 3, matches: true })
+  incoming.repairs[0].ticket = '002'
+  expect(await verifyBackup(file(incoming))).toMatchObject({
+    matches: false, changes: { items: { unchanged: 1 }, repairs: { changed: 1 } },
+  })
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+})
+
+it('handles an empty household and distinguishes unreadable storage from a damaged backup', async () => {
+  expect(await verifyBackup(file(emptyCollection()))).toMatchObject({ matches: true, items: 0, repairs: 0 })
+  expect(localStorage.length).toBe(0)
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementationOnce(() => { throw new Error('private browser details') })
+  const result = await verifyBackup(file(fixture()))
+  expect(result).toHaveProperty('problem', expect.stringContaining('site data permissions'))
+  expect(JSON.stringify(result)).not.toContain('private browser details')
+  expect(result).not.toHaveProperty('matches')
+  expect(result.items).toBe(1)
+})
+
+it('keeps file read failures separate from validation errors and supports a retry', async () => {
+  vi.spyOn(FileReader.prototype, 'readAsText').mockImplementationOnce(() => { throw new Error('private filename') })
+  await expect(verifyBackup(file(fixture()))).rejects.toBeInstanceOf(BackupReadError)
+  await expect(verifyBackup(new File(['{'], 'bad.json'))).rejects.toThrow('valid MendMap JSON')
+  await expect(verifyBackup(new File([new Uint8Array(maxBytes + 1)], 'large.json'))).rejects.toThrow('2 MiB')
+  expect(await verifyBackup(file(fixture()))).toMatchObject({ matches: false, items: 1, repairs: 1 })
 })
 
 it('matches IDs independently of names, record order and key order, including older backups', async () => {
@@ -289,6 +325,7 @@ it.each<[string, (data: Collection) => void]>([
   const incoming = fixture()
   mutate(incoming)
   await expect(inspectBackup(file(incoming))).rejects.toThrow()
+  await expect(verifyBackup(file(incoming))).rejects.toThrow()
   await expect(restoreCollection(incoming, readCollection())).rejects.toThrow()
   expect(localStorage.getItem(collectionKey)).toBe(before)
 })

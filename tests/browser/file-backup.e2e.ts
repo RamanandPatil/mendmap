@@ -208,6 +208,16 @@ test('automatic file backup follows confirmed replacements and reconnects after 
   await setup(page, browserName)
   await link(page)
   const restored = serializeRecord({ ...sample, items: [{ ...sample.items[0], name: 'Updated oven' }] })
+  const connection = await page.evaluate(() => localStorage.getItem('mendmap.file'))
+  await page.getByRole('button', { name: 'Verify backup' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Verify backup' })
+  await dialog.getByLabel('Choose file to verify').setInputFiles({
+    name: 'different.json', mimeType: 'application/json', buffer: Buffer.from(restored),
+  })
+  await expect(dialog.getByRole('status')).toHaveText('Valid but different')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  expect(await contents(page)).toBe(serializeRecord(sample))
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.file'))).toBe(connection)
   const restore = async () => {
     await page.getByLabel('Choose backup file').setInputFiles({
       name: 'sample.json', mimeType: 'application/json', buffer: Buffer.from(restored),

@@ -206,6 +206,29 @@ calculator clears its inputs.
   the household intact. Once you confirm, wait for the result. Leaving the
   screen cannot undo a submitted replacement.
 
+### Verify a downloaded backup
+
+In the local build, open **Household backup** and select **Verify backup**
+beside **Download JSON backup**. Use **Choose file to verify** to open the
+copy you saved. This read-only check runs on your device. It leaves your
+household, snapshots and connected file alone. In the demo, the comparison
+uses only the fictional household.
+
+- **Verified and up to date** means the file matches all saved items,
+  archived items and repairs at the time of the check.
+- **Valid but different** means the file is readable. The
+  [record comparison](docs/screenshots/verify-backup.png) shows how many
+  items and repairs differ, match or exist on only one side. It cannot tell
+  which copy is newer.
+- **Invalid backup** means the file failed validation. Check the reason
+  shown and try another MendMap JSON file.
+
+For a valid file, check the format version, counts and repair links. If
+browser storage is unavailable, MendMap can validate the file without
+confirming a match. If another tab changes your records, choose the file
+again. Close the dialog with **Close** or Escape. A successful check
+applies only to the file you selected.
+
 ### Review a replacement
 
 Choose a backup file to see a [restore preview](docs/screenshots/restore-preview.png)

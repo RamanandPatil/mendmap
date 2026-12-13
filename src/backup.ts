@@ -1,6 +1,6 @@
 import { decodeCollection, maxBytes, serializeRecord, type Collection } from './collection'
 import { localDay } from './items'
-import { readCollection } from './repository'
+import { HouseholdReadError, readCollection } from './repository'
 
 // Both snapshots have already passed validation, so IDs are unique and
 // matching records have the same fields regardless of JSON key order.
@@ -31,17 +31,41 @@ export function compareBackup(current: Collection, incoming: Collection) {
   return { items, repairs }
 }
 
-export async function inspectBackup(file: File): Promise<Collection> {
+export class BackupReadError extends Error {}
+
+async function readBackupFile(file: File) {
   if (file.size > maxBytes) throw new Error('Choose a JSON backup of 2 MiB or less.')
   const reader = new FileReader()
   const raw = await new Promise<string>((resolve, reject) => {
     reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(new Error('Could not read the selected file. Choose it again.'))
-    reader.readAsText(file, 'UTF-8')
+    const failed = () => reject(new BackupReadError('Could not read the selected file. Choose it again.'))
+    reader.onerror = failed
+    reader.onabort = failed
+    try { reader.readAsText(file, 'UTF-8') } catch { failed() }
   })
   let value: unknown
   try { value = JSON.parse(raw) } catch { throw new Error('Choose a valid MendMap JSON backup.') }
-  return decodeCollection(value)
+  const collection = decodeCollection(value)
+  // The decoder normalizes older files to the current household format.
+  return { collection, version: (value as { version: number }).version }
+}
+
+export async function inspectBackup(file: File): Promise<Collection> {
+  return (await readBackupFile(file)).collection
+}
+
+export async function verifyBackup(file: File, demo?: Storage) {
+  const { collection, version } = await readBackupFile(file)
+  const summary = { version, items: collection.items.length, repairs: collection.repairs.length }
+  try {
+    const changes = compareBackup(readCollection(demo), collection)
+    const matches = [changes.items, changes.repairs].every(row => !row.added && !row.changed && !row.removed)
+    return { ...summary, changes, matches }
+  } catch (cause) {
+    // A storage failure does not make a validated file invalid.
+    if (!(cause instanceof HouseholdReadError)) throw cause
+    return { ...summary, problem: cause.message }
+  }
 }
 
 export function downloadBackup(demo?: Storage) {
