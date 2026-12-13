@@ -50,6 +50,7 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .record-fields .restore-changes :is(th, td) { text-align: left; vertical-align: top; }
 .record-fields td { white-space: pre-wrap; }
 .record-fields em { color: var(--muted); }
+.recovery-dialog p:not(:empty) { margin: .75rem 0 0; font-size: 1rem; }
 .backup-history { margin-top: 1.25rem; }
 .backup-history > p { max-width: 75ch; }
 .backup-history [role="status"]:not(:empty), .backup-history ul { margin-top: 1rem; }

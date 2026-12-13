@@ -58,6 +58,51 @@ async function releaseHouseholdLock(page: Page) {
   })
 }
 
+test('file recovery cancels a queued write, rejects a stale preview and adds only the selected item and its repairs', async ({ page, context }) => {
+  await seed(page, 'backup')
+  const dryer = { ...washer, id: 'dryer', name: 'Sample dryer' }
+  const repairs = ['first', 'second'].map(id => ({ ...sample.repairs[0], id, itemId: dryer.id }))
+  const incoming = { ...sample, items: [dryer, { ...washer, id: 'other' }], repairs: [
+    ...repairs, { ...sample.repairs[0], id: 'unrelated', itemId: 'other' },
+  ] }
+  const choose = page.getByLabel('Choose backup file')
+  const recover = page.getByRole('button', { name: 'Recover this item' })
+  async function review() {
+    await choose.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)) })
+    await page.getByRole('button', { name: 'View differences' }).click()
+    await page.getByRole('button', { name: /Item · Added.*Sample dryer/ }).click()
+    await recover.click()
+    await expect(page.getByRole('dialog')).toContainText('2 linked repairs')
+  }
+  await review()
+  const confirm = page.getByRole('button', { name: 'Confirm recovery' })
+  await holdHouseholdLock(page)
+  await confirm.click()
+  await expect(page.getByText('Recovering item…')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(recover).toBeFocused()
+  await releaseHouseholdLock(page)
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))
+  expect(await saved()).toEqual(sample)
+  await recover.click()
+  const sibling = await context.newPage()
+  await sibling.goto('/#edit/' + washer.id)
+  await sibling.getByLabel('Serial number').fill('NEW-SERIAL')
+  await sibling.getByRole('button', { name: 'Save item' }).click()
+  await expect(sibling.getByText('Item saved.')).toBeVisible()
+  await confirm.click()
+  await expect(page.getByRole('alert')).toContainText('Household changed since preview')
+  await expect(choose).toBeFocused()
+  await expect(recover).toHaveCount(0)
+  const updated = { ...washer, serial: 'NEW-SERIAL' }
+  expect(await saved()).toEqual({ ...sample, items: [updated] })
+  await review()
+  await confirm.click()
+  await expect(page.getByText('Item recovered with all linked repairs.')).toBeVisible()
+  await page.reload()
+  expect(await saved()).toEqual({ ...sample, items: [updated, dryer], repairs: [...sample.repairs, ...repairs] })
+})
+
 async function queueItemSave(page: Page) {
   await page.goto('/#add')
   await holdHouseholdLock(page)
@@ -330,7 +375,7 @@ test('prepare and copy an edited repair request by keyboard without changing hou
   await page.exposeFunction('recordTestCopy', (text: string) => { copies.push(text) })
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {
-      writeText: (text: string) => (window as Window & { recordTestCopy: (text: string) => Promise<void> }).recordTestCopy(text),
+      writeText: (text: string) => (window as typeof window & { recordTestCopy: (text: string) => Promise<void> }).recordTestCopy(text),
     } })
   })
   await seed(page, 'item/' + washer.id)

@@ -248,6 +248,31 @@ Only one record opens at a time. Choose **Hide differences** to conceal
 the list again. Reviewing a row never selects it for restore. Confirming
 a replacement still replaces the entire household.
 
+### Recover one missing item
+
+In the local build, you can bring back an item and all its linked repairs
+without replacing newer records. For example, if an older backup contains
+a missing dryer, you can recover its service history and keep the washer
+you added yesterday.
+
+1. In **Household backup**, use **Choose backup file** or **Preview** a
+   snapshot under **Backup history**.
+2. Select **View differences** and open an **Added** item. Check the
+   record ID if two items have the same name.
+3. Choose **Recover this item**. Check the archive status and number of
+   linked repairs in the [confirmation](docs/screenshots/recover-item.png).
+   Choose **Confirm recovery** to open the recovered
+   item, or **Cancel** to return to the comparison.
+
+Recovery preserves the original IDs and archive status. It adds the item
+and its repairs together. An ID conflict or a household limit blocks the
+whole recovery. If the household or snapshot changes, preview it again.
+You cannot overwrite an existing item or recover a repair on its own.
+**Verify backup** remains read-only.
+
+With history on, MendMap saves a recovery snapshot first. A connected JSON
+file updates after recovery. Disconnect it first to keep its previous contents.
+
 ### Review a replacement
 
 Choose a backup file to see a [restore preview](docs/screenshots/restore-preview.png)
@@ -302,9 +327,9 @@ JSON file.
 
 - Choose **Save snapshot** to keep the current household before making
   edits. Everyday edits do not create snapshots. With history on, MendMap
-  also saves the current household before a confirmed replacement. If it
-  cannot save that copy, replacement stops. Check storage space and site
-  permissions, then retry.
+  also saves the current household before recovering an item or replacing
+  the household. If it cannot save that copy, the restore stops. Check
+  storage space and site permissions, then retry.
 - The list holds the five newest snapshots. An exact match with the latest
   copy reuses it. A sixth different copy removes the oldest. Each row
   shows the local date, time and counts, including archived items.

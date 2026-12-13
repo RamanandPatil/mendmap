@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { compareBackup } from './backup'
 import { describeRecords, type Records } from './backupDetails'
 
@@ -6,7 +6,11 @@ const restoreLabels = { added: 'Added', changed: 'Changed', removed: 'Removed', 
 const verifyLabels = { added: 'Only in file', changed: 'Different', removed: 'Only in household', unchanged: 'Identical' }
 const pageSize = 10
 
-function Differences({ records, labels }: { records: Records; labels: typeof restoreLabels }) {
+type RecoveryAction = (itemId: string) => ReactNode
+
+function Differences({ records, labels, recovery }: {
+  records: Records; labels: typeof restoreLabels; recovery?: RecoveryAction
+}) {
   const rows = useMemo(() => describeRecords(records), [records])
   const [filter, setFilter] = useState('differences')
   const [page, setPage] = useState(0)
@@ -51,14 +55,15 @@ function Differences({ records, labels }: { records: Records; labels: typeof res
               <td>{field.incoming || <em>{row.status === 'removed' ? 'Absent' : 'Blank'}</em>}</td>
             </tr>)}</tbody>
           </table>
+          {row.kind === 'Item' && row.status === 'added' && recovery?.(row.id)}
         </div>}
       </li>
     })}</ul>
   </div>
 }
 
-export default function BackupComparison({ items, repairs, verifying, records }: ReturnType<typeof compareBackup>['counts'] & {
-  verifying?: boolean; records?: Records
+export default function BackupComparison({ items, repairs, verifying, records, recovery }: ReturnType<typeof compareBackup>['counts'] & {
+  verifying?: boolean; records?: Records; recovery?: RecoveryAction
 }) {
   const [open, setOpen] = useState(false)
   const labels = verifying ? verifyLabels : restoreLabels
@@ -78,7 +83,7 @@ export default function BackupComparison({ items, repairs, verifying, records }:
       <button className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide differences' : 'View differences'}
       </button>
-      {open && <Differences records={records} labels={labels} />}
+      {open && <Differences records={records} labels={labels} recovery={verifying ? undefined : recovery} />}
     </div>}
   </>
 }

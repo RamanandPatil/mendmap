@@ -44,6 +44,29 @@ it('does not create a snapshot for invalid data, a stale preview or a changed pr
   expect(readCollection()).toEqual(household)
 })
 
+it('checks the whole snapshot, history setting and item conflicts before saving a recovery copy', async () => {
+  const source = { ...household, items: [...household.items, { ...household.items[0], id: 'second' }] }
+  const recover = (id: string) => restoreCollection(source, household, undefined, undefined,
+    { history: true, snapshotId: 'snapshot', recoverItemId: id })
+  const capture = vi.spyOn(history, 'captureSnapshot').mockResolvedValue(undefined)
+  await expect(recover('second')).rejects.toThrow('settings changed')
+  localStorage.setItem(history.historyKey, 'on')
+  await expect(recover('lamp')).rejects.toThrow('already in use')
+  vi.spyOn(history, 'readSnapshot').mockResolvedValueOnce({ ...source, items: source.items.slice(1) })
+    .mockResolvedValue(source)
+  await expect(recover('second')).rejects.toThrow('Snapshot changed')
+  expect(capture).not.toHaveBeenCalled()
+  capture.mockRejectedValueOnce(new Error('blocked'))
+  await expect(recover('second')).rejects.toThrow('Item recovery stopped')
+  expect(readCollection()).toEqual(household)
+  const undo = vi.fn().mockResolvedValue(undefined)
+  capture.mockResolvedValueOnce(undo)
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('Quota') })
+  await expect(recover('second')).rejects.toThrow('Could not save')
+  expect(undo).toHaveBeenCalledOnce()
+  expect(readCollection()).toEqual(household)
+})
+
 it('protects the current household even when cancellation arrives during snapshot creation', async () => {
   localStorage.setItem(history.historyKey, 'on')
   const controller = new AbortController()

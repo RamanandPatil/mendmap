@@ -129,7 +129,7 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
         try { await undo() }
         catch {
           notifyHistory()
-          throw new Error('Replacement stopped. The household was not replaced. Check backup history before retrying.')
+          throw new Error('Restore stopped. The household was not changed. Check backup history before retrying.')
         }
       }
       throw cause
@@ -180,8 +180,22 @@ function upsert<T extends { id: string }>(entries: T[], next: T, original?: T) {
 
 export class StalePreviewError extends Error {}
 
+// Item and repair IDs share a namespace. Never drop a conflicting repair or
+// give it a new identity to make the recovery fit.
+export function withRecoveredItem(current: Collection, incoming: Collection, itemId: string): Collection {
+  const item = incoming.items.find(entry => entry.id === itemId)
+  if (!item) throw new StalePreviewError('Item missing from the backup. Review the backup again.')
+  const repairs = incoming.repairs.filter(entry => entry.itemId === itemId)
+  const ids = new Set([...current.items, ...current.repairs].map(entry => entry.id))
+  if (ids.has(itemId) || repairs.some(entry => ids.has(entry.id))) {
+    throw new Error('Cannot recover this item. Its ID or a linked repair ID is already in use in this household.')
+  }
+  return { ...current, items: [...current.items, item], repairs: [...current.repairs, ...repairs] }
+}
+
 export function restoreCollection(incoming: Collection, previewed: Collection, demo?: Storage, signal?: AbortSignal,
-  review?: { snapshotId?: string; history: boolean }) {
+  review?: { snapshotId?: string; history: boolean; recoverItemId?: string }) {
+  const itemId = review?.recoverItemId
   function checked(current: Collection) {
     if (serializeRecord(current) !== serializeRecord(previewed)) {
       throw new StalePreviewError('Household changed since preview. Review the backup again.')
@@ -189,13 +203,14 @@ export function restoreCollection(incoming: Collection, previewed: Collection, d
     if (!demo && review && review.history !== historyEnabled()) {
       throw new StalePreviewError('Backup history settings changed. Review the backup again.')
     }
-    return incoming
+    if (itemId === undefined) return incoming
+    validateCollection(incoming)
+    return withRecoveredItem(current, incoming, itemId)
   }
   return change(checked, demo, signal, async () => {
     if (!review?.snapshotId && !historyEnabled()) return
     const current = readCollection()
-    checked(current)
-    validateCollection(incoming)
+    validateCollection(checked(current))
     if (review?.snapshotId) {
       const source = await readSnapshot(review.snapshotId)
       if (serializeRecord(source) !== serializeRecord(incoming)) {
@@ -204,7 +219,10 @@ export function restoreCollection(incoming: Collection, previewed: Collection, d
     }
     if (historyEnabled()) {
       try { return await captureSnapshot(current, signal) }
-      catch { throw new Error('Replacement stopped. Could not save a recovery snapshot. Check storage space and permissions, then retry.') }
+      catch {
+        const stopped = itemId === undefined ? 'Replacement stopped.' : 'Item recovery stopped.'
+        throw new Error(stopped + ' Could not save a recovery snapshot. Check storage space and permissions, then retry.')
+      }
     }
   })
 }

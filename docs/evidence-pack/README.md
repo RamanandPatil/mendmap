@@ -11,6 +11,32 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Selective item recovery
+
+**December 13, 2026 · Local working tree after `62a272c`.** The
+[confirmation](../screenshots/recover-item.png) shows fictional data in
+an isolated Edge profile. Lint, all 116 Vitest tests and the production
+build passed. A separate TypeScript check of the four changed browser
+suites initially rejected the clipboard mock's window type. Using the
+actual window type for the injected test function fixed the check.
+
+The [repository tests](../../src/backup.test.tsx) cover same-name items,
+cross-type ID collisions, archived items with linked repairs, mismatched
+sources, failed saves and combined item, repair and byte limits. The
+[history tests](../../src/backupHistory.test.ts) check changed preferences,
+changed snapshot contents, snapshot failure and rollback on a failed write.
+
+Edge passed all 71 browser tests. Touch-enabled WebKit passed 64 and
+skipped seven desktop file-writing cases. Both passed [queued cancellation,
+sibling edits and reload](../../tests/browser/acceptance.e2e.ts),
+[keyboard recovery from history](../../tests/browser/backup-history.e2e.ts)
+and [conflicts, read-only verification and demo isolation](../../tests/browser/verify-backup.e2e.ts).
+Edge also verified the [connected file](../../tests/browser/file-backup.e2e.ts)
+contained the combined household. The recovery dialog fit at 320 CSS pixels
+and axe reported no violations. Contrast for the decorative arrow on the
+empty dashboard remained inconclusive. Physical phones, screen readers
+and deployment were outside this check.
+
 ## Detailed backup comparison
 
 **December 13, 2026 · Local working tree after `237bc65`.** The

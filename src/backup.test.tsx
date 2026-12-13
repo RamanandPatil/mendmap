@@ -218,7 +218,7 @@ it('warns about losses despite equal totals and clears the preview on an invalid
   await screen.findByRole('table', { name: 'What will change' })
   expect((choose as HTMLInputElement).files?.[0]?.name).toBe('household.json')
   expect(screen.getByText(/1 now, 0 after replacement/)).toBeTruthy()
-  expect(screen.getByText('Removed records will be lost.')).toBeTruthy()
+  expect(screen.getByText('records marked Removed will be lost.')).toBeTruthy()
   expect(screen.getByRole('row', { name: 'Changed 1 0' })).toBeTruthy()
   expect(screen.getByRole('row', { name: 'Removed 0 1' })).toBeTruthy()
   expect(screen.getByRole('row', { name: 'Added 0 1' })).toBeTruthy()
@@ -226,6 +226,7 @@ it('warns about losses despite equal totals and clears the preview on an invalid
   await user.click(screen.getByRole('button', { name: 'View differences' }))
   await user.click(screen.getByRole('button', { name: /Item · Changed.*Fictional oven/ }))
   expect(screen.getByRole('row', { name: 'Archive status Archived Active' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Recover this item' })).toBeNull()
   expect(screen.queryByText('0007-A/02')).toBeNull()
   await user.upload(choose, file({ ...incoming, items: [] }))
   expect((await screen.findByRole('alert')).textContent).toContain('missing item')
@@ -374,6 +375,80 @@ it.each<[string, (data: Collection) => void]>([
   await expect(verifyBackup(file(incoming))).rejects.toThrow()
   await expect(restoreCollection(incoming, readCollection())).rejects.toThrow()
   expect(localStorage.getItem(collectionKey)).toBe(before)
+})
+
+const recoverOven = { history: false, recoverItemId: 'oven' }
+
+it('recovers just one archived item and its repairs alongside a newer item of the same name', async () => {
+  const current = fixture()
+  current.items[0].id = 'newer'
+  current.items[0].model = '0009'
+  Object.assign(current.repairs[0], { id: 'new-visit', itemId: 'newer' })
+  await restoreCollection(current, emptyCollection())
+  const selected = fixture()
+  selected.repairs.push({ ...selected.repairs[0], id: 'second', cost: '100.00', currency: 'INR' })
+  const incoming = {
+    ...selected, items: [...selected.items, { ...current.items[0], model: 'old' }],
+    repairs: [...selected.repairs, { ...current.repairs[0], ticket: 'old' }],
+  }
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  await restoreCollection(incoming, current, undefined, undefined, recoverOven)
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(readCollection()).toEqual({ ...current, items: [...current.items, ...selected.items],
+    repairs: [...current.repairs, ...selected.repairs] })
+})
+
+it.each([
+  ['oven', 'visit'], ['first', 'visit'], ['local', 'first'], ['local', 'oven'],
+])('blocks recovery when the household already uses item ID %s or repair ID %s', async (id, repairId) => {
+  const current = fixture()
+  current.items[0].id = id
+  Object.assign(current.repairs[0], { id: repairId, itemId: id })
+  await restoreCollection(current, emptyCollection())
+  await expect(restoreCollection(fixture(), current, undefined, undefined, recoverOven)).rejects.toThrow('already in use')
+  expect(readCollection()).toEqual(current)
+})
+
+it('rejects missing selections, invalid sources, stale households and a failed save without partial recovery', async () => {
+  const recover = (data: Collection) => restoreCollection(data, emptyCollection(), undefined, undefined, recoverOven)
+  await expect(recover(emptyCollection())).rejects.toThrow('Item missing')
+  const invalid = fixture()
+  invalid.repairs[0].itemId = 'absent'
+  await expect(recover(invalid)).rejects.toThrow('missing item')
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('Quota') })
+  await expect(recover(fixture())).rejects.toThrow('Could not save')
+  expect(localStorage.getItem(collectionKey)).toBeNull()
+  await saveItem({ ...emptyFields, name: 'Newer entry' })
+  const newer = readCollection()
+  await expect(recover(fixture())).rejects.toThrow('changed since preview')
+  expect(readCollection()).toEqual(newer)
+})
+
+it('checks the combined item and byte limits before writing', async () => {
+  const current = emptyCollection()
+  const item = fixture().items[0]
+  current.items = Array.from({ length: 2000 }, (_, i) => ({ ...item, id: 'item' + i }))
+  await restoreCollection(current, emptyCollection())
+  await expect(restoreCollection(fixture(), current, undefined, undefined, recoverOven)).rejects.toThrow('item limit')
+  const incoming = fixture()
+  const large = 'x'.repeat(8192)
+  incoming.items[0].warranties = Array(100).fill({ scope: large, term: large })
+  validateCollection(incoming)
+  current.items.pop()
+  await restoreCollection(current, readCollection())
+  await expect(restoreCollection(incoming, current, undefined, undefined, recoverOven)).rejects.toThrow('2 MiB')
+  expect(readCollection()).toEqual(current)
+})
+
+it('rejects a recovery that would exceed the repair limit', async () => {
+  const current = fixture()
+  current.items[0].id = 'a'
+  current.repairs = Array.from({ length: 10000 }, (_, i) => ({
+    ...repairFields, issue: 'A', eventDate: '2026-01-01', id: String(i), itemId: 'a',
+  }))
+  await restoreCollection(current, emptyCollection())
+  await expect(restoreCollection(fixture(), current, undefined, undefined, recoverOven)).rejects.toThrow('repair limit')
+  expect(localStorage.getItem(collectionKey)).toBe(serializeRecord(current))
 })
 
 it('checks the preview inside the lock, preserves newer data and permits quota retry', async () => {

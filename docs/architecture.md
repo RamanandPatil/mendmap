@@ -106,7 +106,9 @@ to Web Locks and checks it again before the synchronous read, validation
 and write. A canceled completion cannot close a new editor or redirect it.
 
 Canceling a preview requires no write. Once a write commits, cancellation
-cannot roll it back. Following another link does not cancel the operation.
+cannot roll it back. Following another link does not cancel a submitted
+form or full replacement. Closing or leaving an item recovery dialog
+aborts its pending request.
 The item form announces a pending save and keeps Cancel available while
 disabling repeat saves and document selection. Item saves and archive
 actions retain the existing visit checks. Archive has no cancellation step.
@@ -233,7 +235,7 @@ Cancel returns home. Only explicit confirmation replaces both arrays
 after the stricter locked snapshot check. A stale preview clears the
 comparison and returns focus to the file chooser for a fresh review.
 A failed storage write keeps the preview available for retry. There is
-no merge or automatic undo.
+no conflict resolution or automatic undo.
 
 ### Read-only verification
 
@@ -266,8 +268,25 @@ The changed-field table compares stored strings, preserving leading
 zeroes. It keeps each warranty scope with its term by row position because
 warranty rows have no IDs. Repair costs retain their own currency, and
 a moved repair shows both parent IDs even if the names are identical.
-Values are rendered as plain text. This adds no persistence, telemetry,
-format changes or partial restore path.
+Values are rendered as plain text. The comparison itself has no persistent
+state or telemetry.
+
+### Recovering a missing item
+
+Only file and snapshot restore previews supply a [recovery action](../src/RecoverItem.tsx)
+for an expanded added item. The preview builds a proposed household by
+appending the item and every repair whose parent ID matches it. It checks
+all selected IDs against both current arrays and validates the combined
+collection before offering confirmation. Names never determine identity.
+
+On confirmation, the [repository](../src/repository.ts) repeats the checks
+under the household lock. It compares the entire household and, for history,
+the entire source snapshot with the preview. The optional recovery snapshot
+contains the household before any additions. The write rechecks the current
+household and history setting after asynchronous work. It saves the combined
+collection once, preserving IDs, archive flags and repair links in format 3.
+The usual save event updates a connected file. Demo recovery uses only
+the in-memory store. A successful recovery opens the item on the same visit.
 
 ### Backup history
 
