@@ -1,11 +1,37 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { emptyFields, itemIssue, localDay, validate, warrantyIssue, warrantyStatus } from './items'
+import { documentDay, emptyFields, itemIssue, localDay, validDay, validate, warrantyIssue, warrantyStatus } from './items'
 import { repairFields, repairIssue } from './repairs'
 
 import { readItems, saveItem } from './repository'
 
 beforeEach(() => localStorage.clear())
+
+describe('dates printed on documents', () => {
+  it.each([
+    '2026-12-14', '14 Dec 2026', '14 December 2026', 'December 14, 2026',
+    '14/12/2026', '14-12-2026', '12/14/2026', '14.12.2026', '14-DEC-2026',
+  ])('reads %s as a single calendar day', printed => {
+    expect(documentDay(printed)).toBe('2026-12-14')
+  })
+
+  it('pads fields, accepts identical readings and keeps stored date validation strict', () => {
+    expect(documentDay('  Sept. 3, 2026 ')).toBe('2026-09-03')
+    expect(documentDay('2026/9/3')).toBe('2026-09-03')
+    expect(documentDay('5/5/2026')).toBe('2026-05-05')
+    expect(documentDay('29 February 2000')).toBe('2000-02-29')
+    expect(validDay('14 Dec 2026')).toBe(false)
+    expect(validDay('2026-9-3')).toBe(false)
+  })
+
+  it.each([
+    '03/04/2026', '4-3-2026', '02.03.2026', '31/04/2026', '29 February 2100',
+    '2026-02-29', '31 Jun 2026', '14 Dec 0000', '14 Dec', '14/12/26', '14/12-2026',
+    'Decem 14, 2026', '14 Dec 2026 or 15 Dec 2026', '2 years', '',
+  ])('leaves %s for manual entry', printed => {
+    expect(documentDay(printed)).toBeUndefined()
+  })
+})
 
 describe('recorded warranty period', () => {
   it('includes the local end date and elapses the following day', () => {

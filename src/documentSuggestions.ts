@@ -1,4 +1,4 @@
-import { emptyFields, itemIssue, type Fields, type Warranty } from './items'
+import { documentDay, emptyFields, itemIssue, type Fields, type Warranty } from './items'
 
 const labels = {
   name: 'Product name', brand: 'Brand', model: 'Model number', purchaseDate: 'Purchase date',
@@ -92,6 +92,7 @@ function unclear({ key, value }: Part) {
 
 export function reviewDocumentText(text: string, notes = '') {
   const fields = new Map<FieldKey, { values: Set<string>; source: string }>()
+  const skippedDates = new Set<FieldKey>()
   const warranties: Suggestion[] = []
   let pending: Part | undefined
   let ambiguous = false
@@ -138,9 +139,17 @@ export function reviewDocumentText(text: string, notes = '') {
       ambiguous = true
     }
     for (const part of parts) {
-      const { key, value, source } = part
+      const { key, source } = part
       if (key === 'scope' || key === 'term') continue
-      if (unclear(part)) {
+      let value = part.value
+      if (key === 'purchaseDate' || key === 'warrantyEnd') {
+        const day = value.length <= 180 && documentDay(value)
+        if (!day) {
+          skippedDates.add(key)
+          continue
+        }
+        value = day
+      } else if (unclear(part)) {
         ambiguous = true
         continue
       }
@@ -153,11 +162,18 @@ export function reviewDocumentText(text: string, notes = '') {
   if (pending) warranty([pending])
   const suggestions: Suggestion[] = []
   for (const [key, { values, source }] of fields) {
+    if (skippedDates.has(key)) continue
     if (values.size === 1) suggestions.push({ key, label: labels[key], value: [...values][0], source })
+    else if (key === 'purchaseDate' || key === 'warrantyEnd') skippedDates.add(key)
     else ambiguous = true
   }
-  const warning = 'Some details were unclear and were skipped. Check the original document and enter them manually.'
-  return { suggestions: [...suggestions, ...warranties], notes: ambiguous ? [notes, warning].filter(Boolean).join(' ') : notes }
+  const messages = [notes]
+  if (ambiguous) messages.push('Some details were unclear and were skipped. Check the original document and enter them manually.')
+  if (skippedDates.size) {
+    const dates = [...skippedDates].map(key => labels[key].toLowerCase()).join(' and the ')
+    messages.push('Check the original document and enter the ' + dates + ' manually.')
+  }
+  return { suggestions: [...suggestions, ...warranties], notes: messages.filter(Boolean).join(' ') }
 }
 
 export function documentSuggestions(text: string): Suggestion[] {

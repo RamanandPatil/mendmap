@@ -11,6 +11,39 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Document date recognition
+
+**December 14, 2026 · Local working tree after `0350011`.** The
+[review example](../screenshots/document-dates.png) shows a fictional PDF
+in Edge. The reader offered `14 Dec 2026` as the purchase date and left
+the ambiguous whole-item end date for manual entry. A separate fictional
+PNG passed through the bundled OCR worker in Edge. The two date controls
+contained `2026-12-14` and `2028-02-29` for `14 Dec 2026` and `29 Feb 2028`.
+
+The [calendar tests](../../src/items.test.ts) cover English months,
+numeric orders, leap years, invalid dates and strict stored values.
+The [parser tests](../../src/documentSuggestions.test.ts) cover equivalent
+dates, conflicting labels, private lines and other readable fields. All
+162 Vitest tests, lint, the production build and a separate TypeScript
+check of the document browser suite passed.
+
+Both [date workflows](../../tests/browser/document-import.e2e.ts) passed
+in Edge and touch-enabled WebKit. A keyboard selection applied a corrected
+end date. The unchecked purchase date, printed text and file name stayed
+out of storage and JSON export. An ambiguous purchase date and an invalid
+leap day produced manual guidance. A seller and a subsequent clearer PDF
+could still be used. Axe found no violations in the mixed review.
+
+A separate Edit item check in Edge used 320 CSS pixels and English locales
+for India, the UK and the US. All three skipped `03/04/2026`, kept the
+existing purchase date and saved `14-12-2028` as `2028-12-14` through
+reload. The dialog fit without horizontal scrolling.
+
+The full browser runs passed 80 cases in Edge and 72 in touch-enabled
+WebKit. WebKit skipped eight desktop file-writing cases. Axe still could
+not determine the contrast of the decorative arrow on the empty dashboard.
+These checks did not cover physical phones, screen readers or deployment.
+
 ## Joined document fields
 
 **December 14, 2026 · Local working tree after `dba0fe6`.** The original

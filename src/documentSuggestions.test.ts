@@ -25,6 +25,28 @@ it('handles OCR spacing, aliases and valid colons without splitting URLs or time
   ])
 })
 
+it('combines equivalent dates and keeps the first printed source for each distinct field', () => {
+  const { suggestions, notes } = reviewDocumentText([
+    'Purchase date: December 14, 2026 | Entire product warranty expires: 29 Feb 2028',
+    'Date of purchase: 14/12/2026', 'Whole-item warranty end date: 2028-02-29',
+    'Warranty expires: 14 December 2036', 'Purchase date: 15 Dec 2026 Payment details: PRIVATE',
+  ].join('\n'))
+  expect(notes).toBe('')
+  expect(suggestions).toMatchObject([
+    { key: 'purchaseDate', value: '2026-12-14', source: 'Purchase date: December 14, 2026' },
+    { key: 'warrantyEnd', value: '2028-02-29', source: 'Entire product warranty expires: 29 Feb 2028' },
+  ])
+})
+
+it.each(['03/04/2026', '31 Apr 2026', '15 Dec 2026'])('skips a purchase date repeated with %s', date => {
+  const review = reviewDocumentText([
+    'Purchase date: 2026-12-14', 'Date of purchase: ' + date, 'Whole-item warranty end date: 14-12-2028',
+  ].join('\n'), 'Could not read pages 2.')
+  expect(review.suggestions).toMatchObject([{ key: 'warrantyEnd', value: '2028-12-14' }])
+  expect(review.notes).toMatch(/^Could not read pages 2\..*purchase date.*manually/)
+  expect(JSON.stringify(review)).not.toContain('2026')
+})
+
 it('keeps clear fields, suppresses conflicting aliases and unknown boundaries, and preserves existing notes', () => {
   const { suggestions, notes } = reviewDocumentText([
     'Seller: Sample outlet Merchant: Other outlet Brand: Sample',
