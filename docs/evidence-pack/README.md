@@ -11,6 +11,37 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Joined document fields
+
+**December 14, 2026 · Local working tree after `dba0fe6`.** The original
+reader included a model label in a seller value and combined two warranty
+terms. The [review example](../screenshots/document-fields.png) shows
+the corrected results for fictional embedded PDF text in Edge. A separate
+fictional PNG passed through the bundled OCR worker in an isolated Edge
+profile. The review showed separate seller and model suggestions, kept
+`0007-A`, showed one warning and omitted both conflicting terms.
+
+The [parser tests](../../src/documentSuggestions.test.ts) cover aliases,
+URLs and ports, conflicting values, paired terms, unrelated columns,
+private lines and the per-line limit. A build initially failed because
+the regular expression match array lacked a type annotation. After the
+fix, the production build, all 133 Vitest tests, lint and the separate
+TypeScript check of the document browser suite passed.
+
+Both [focused browser cases](../../tests/browser/document-import.e2e.ts)
+passed in Edge and touch-enabled WebKit. The two-column PDF yielded
+independent suggestions. The typed brand survived. Conflicting, private
+and unselected details stayed out of the saved item and JSON export.
+The review fit 320 CSS pixels and axe reported no violations. With only
+ambiguous terms, the file picker regained focus, the manual draft
+remained intact and another file could be reviewed.
+
+The full browser suites passed 78 cases in Edge and 70 in touch-enabled
+WebKit. WebKit skipped eight desktop file-writing cases. The existing
+decorative arrow on the empty dashboard still had an inconclusive axe
+contrast result. Physical phones, screen readers and deployment were
+outside these checks.
+
 ## Warranty document review
 
 **December 14, 2026 · Local working tree after `cfff897`.** The

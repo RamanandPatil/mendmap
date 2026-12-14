@@ -159,6 +159,13 @@ Check each value against the source, correct it and select only the fields
 you want. **Apply selected details** updates the draft. **Save item** commits
 it. Canceling import keeps the existing draft.
 
+When a receipt puts two clearly labeled fields on the same line, you can
+[review each field separately](docs/screenshots/document-fields.png).
+For example, you can use the model number and leave the seller unchecked.
+If the reader skips conflicting values or cannot match warranty terms to
+components, check the original and enter the missing details manually.
+Recognized billing or payment labels exclude the entire line from review.
+
 Each [component warranty](docs/screenshots/warranty-review.png) has its
 own number, starting at 1 for each document. **Suggested scope 2** and
 **Suggested warranty term 2** belong together. Check **Use warranty

@@ -50,7 +50,7 @@ function ReviewForm({ review, current, apply, close }: Omit<Props, 'disabled'> &
 
   return <form ref={form} onSubmit={confirm} onChange={error.recheck}>
     <p className="hint">Select each detail you want to apply. You can correct the suggestion here or in the item form.</p>
-    {review.notes && <p className="hint">{review.notes}</p>}
+    {review.notes && <p id="document-review-notes" className="notice">{review.notes}</p>}
     {rows.map((row, i) => row.key === 'warranties'
       ? <fieldset key={i} className="terms">
         <legend>Component warranty {row.number}</legend>
@@ -166,7 +166,9 @@ export default function DocumentImport({ current, apply, disabled }: Props) {
       event.preventDefault()
       close()
     }}>
-      <h2 id="document-review-title" ref={heading} tabIndex={-1}>{review ? 'Review document suggestions' : 'Reading document'}</h2>
+      <h2 id="document-review-title" ref={heading} tabIndex={-1} aria-describedby={review?.notes ? 'document-review-notes' : undefined}>
+        {review ? 'Review document suggestions' : 'Reading document'}
+      </h2>
       {review ? <ReviewForm review={review} current={current} apply={applyReview} close={close} />
         : <><p role="status">Reading on this device. Scanned pages and photos can take longer.</p>
         <button type="button" className="secondary" onClick={close}>Cancel import</button></>}

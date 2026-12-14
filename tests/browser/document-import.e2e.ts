@@ -147,6 +147,76 @@ test('reviews a text PDF by keyboard, requires explicit replacement and saves on
   expect(await downloadedBackup(page)).toBe(raw)
 })
 
+test('two-column PDF separates clean fields and excludes conflicting and private details from review and export', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Item name (required)').fill('Sample washer')
+  await page.getByText('More details', { exact: true }).click()
+  await page.getByLabel('Brand', { exact: true }).fill('Typed brand')
+  const rows = [
+    ['Seller: Sample Market', 'Model number: 0007-A'],
+    ['Brand: Conflicting A', 'Brand: Conflicting B'],
+    ['Applies to: Motor', 'Warranty term: 10 years'],
+    ['Warranty term: 3 years', 'Warranty term: 5 years'],
+    ['Support phone: 2025550100', 'Payment method: PRIVATE'],
+  ]
+  const columns = rows.map(([left, right], i) =>
+    'BT /F1 14 Tf 28 ' + (355 - i * 30) + ' Td (' + left + ') Tj 290 0 Td (' + right + ') Tj ET').join('\n')
+  const buffer = pdf(Buffer.from(columns), [Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')])
+  const upload = page.getByLabel('Upload receipt')
+  await upload.setInputFiles({ name: 'columns.pdf', mimeType: 'application/pdf', buffer })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  await expect(dialog.getByRole('heading')).toBeFocused()
+  await expect(dialog.getByRole('heading')).toHaveAccessibleDescription(/unclear.*manually/)
+  await expect(dialog.getByRole('checkbox')).toHaveCount(3)
+  await expect(dialog.getByLabel('Suggested seller')).toHaveValue('Sample Market')
+  await expect(dialog.getByLabel('Suggested model number')).toHaveValue('0007-A')
+  await expect(dialog.getByRole('group', { name: 'Seller' })).not.toContainText('0007-A')
+  await expect(dialog.getByLabel('Suggested scope 1')).toHaveValue('Motor')
+  await expect(dialog.getByLabel('Suggested warranty term 1')).toHaveValue('10 years')
+  const excluded = /Conflicting|3 years|5 years|PRIVATE|2025550100/
+  await expect(dialog).not.toContainText(excluded)
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+  await dialog.getByLabel('Use model number').check()
+  await dialog.getByLabel('Use warranty term 1').check()
+  await dialog.getByRole('button', { name: 'Apply selected details' }).press('Enter')
+  await expect(upload).toBeFocused()
+  await expect(page.getByLabel('Seller', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('Brand', { exact: true })).toHaveValue('Typed brand')
+  await page.getByRole('button', { name: 'Save item' }).click()
+  await expect(page.getByText('0007-A')).toBeVisible()
+  const raw = await downloadedBackup(page)
+  expect(raw).not.toMatch(excluded)
+  expect(raw).not.toMatch(/Sample Market|Applies to:|unclear/)
+  expect(JSON.parse(raw).items[0]).toMatchObject({ model: '0007-A', brand: 'Typed brand',
+    warranties: [{ scope: 'Motor', term: '10 years' }], warrantyEnd: '' })
+  expect(await page.evaluate(() => localStorage.getItem('mendmap.collection'))).toBe(raw)
+})
+
+test('ambiguous-only PDF returns to manual entry without reinterpreting conflicting terms through OCR', async ({ page }) => {
+  await page.goto('/#add')
+  await page.getByLabel('Model number').fill('007-MANUAL')
+  const upload = page.getByLabel('Upload warranty')
+  await page.route('**/assets/documentOcr-*.js', route => route.abort())
+  await upload.setInputFiles({ name: 'unclear.pdf', mimeType: 'application/pdf',
+    buffer: textPdf(['Warranty term: 10 years Warranty term: 3 years']) })
+  await expect(page.getByRole('alert')).toContainText(/unclear.*manually/)
+  await expect(page.getByRole('alert')).not.toContainText('years')
+  await expect(upload).toBeFocused()
+  await expect(page.getByLabel('Model number')).toHaveValue('007-MANUAL')
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  await upload.setInputFiles({ name: 'clear.pdf', mimeType: 'application/pdf',
+    buffer: textPdf(['Seller: Sample Market Model number: 0007-A']) })
+  const dialog = page.getByRole('dialog', { name: 'Review document suggestions' })
+  await expect(dialog.getByLabel('Suggested model number')).toHaveValue('0007-A')
+  await expect(dialog.getByLabel('Suggested seller')).toHaveValue('Sample Market')
+  await expect(dialog).not.toContainText('unclear')
+  await page.keyboard.press('Escape')
+  await expect(upload).toBeFocused()
+  await expect(page.getByLabel('Model number')).toHaveValue('007-MANUAL')
+})
+
 test('mixed warranty review keeps edits together and blocks selected blank terms before applying anything', async ({ page }) => {
   await page.goto('/#add')
   await page.getByLabel('Item name (required)').fill('Sample washer')

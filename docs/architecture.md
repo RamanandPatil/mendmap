@@ -373,7 +373,9 @@ history. Keep independent copies before replacing a household.
    Escape or leaving the form aborts the request. Late results are ignored.
 2. [readDocument](../src/readDocument.ts) checks the 8 MiB limit and file
    signature. PDF.js examines up to three pages. Each page uses embedded
-   text if it yields suggestions, otherwise the reader renders it for OCR.
+   text if it yields suggestions or identifies ambiguous fields. This
+   prevents a second OCR pass from turning a known conflict into a single
+   suggestion. Other pages are rendered for OCR.
    The reader reports skipped pages and truncation. JPEG and PNG headers
    are checked for a maximum of 24 million pixels and 12,000 pixels per
    side before decoding. OCR images are scaled to a longest side of at
@@ -383,15 +385,22 @@ history. Keep independent copies before replacing a household.
    worker across pages. Cleanup terminates it. [Vite](../vite.config.ts)
    copies PDF resources and OCR assets into `dist/document-assets/`.
    Hashed reader chunks and workers also ship under `dist/assets/`.
-4. [documentSuggestions](../src/documentSuggestions.ts) looks for recognized
-   colon-separated labels. PDF and OCR output can put multiple columns on
-   one line. If a proposed value contains a recognized billing, payment or
-   card label, the parser skips that line before creating a field or review
-   excerpt. It keeps the original line positions so a skipped line cannot
-   join unrelated warranty rows. It skips competing scalar values, validates dates
-   and requires an explicit whole-item label for an end date. Adjacent
-   warranty scope and term lines can form a pair. A term can have a blank
-   scope. At most ten distinct warranty suggestions are offered per read.
+4. The [parser](../src/documentSuggestions.ts) excludes lines containing
+   recognized billing, payment or card labels before splitting columns.
+   A supported label followed by a colon starts a field at the beginning
+   of a line or after whitespace. A URL can retain its scheme, port and
+   path. Each suggestion shows only its own source segment. The reader
+   skips competing scalar values, validates dates and requires an explicit
+   whole-item label for an end date. It bounds the labels on one line to
+   the number of supported scalar fields plus ten scope and term pairs.
+   Ambiguous fields produce a generic notice alongside existing page notes.
+   The focused review heading references this notice.
+
+   Multiple components on one line must form adjacent pairs in a
+   consistent order. A scope and term on consecutive lines can pair only
+   when each is the sole field on its line. A skipped, blank or unrelated
+   line breaks adjacency. A single term can have a blank scope. The
+   review offers up to ten distinct warranty suggestions per document.
 5. Review shows source excerpts and existing scalar values. All choices
    start unchecked. Each component fieldset, scope, term and checkbox
    shares a visible number counted only among warranty suggestions.
