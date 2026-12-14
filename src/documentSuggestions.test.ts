@@ -1,5 +1,85 @@
 import { expect, it } from 'vitest'
-import { documentSuggestions } from './documentSuggestions'
+import { documentSuggestions, reviewDocumentText } from './documentSuggestions'
+
+it('separates joined labels and keeps each source excerpt local to its value', () => {
+  const { suggestions, notes } = reviewDocumentText('Seller: Sample Market Model number: 0007-A')
+  expect(notes).toBe('')
+  expect(suggestions).toEqual([
+    { key: 'seller', label: 'Seller', value: 'Sample Market', source: 'Seller: Sample Market' },
+    { key: 'model', label: 'Model number', value: '0007-A', source: 'Model number: 0007-A' },
+  ])
+})
+
+it('handles OCR spacing, aliases and valid colons without splitting URLs or times', () => {
+  const url = 'https://example.invalid:8443/support/Model:8?ref=a:b'
+  const { suggestions, notes } = reviewDocumentText([
+    'Merchant: Market 10:30 | MODEL  NO.: 001/02\tDate of purchase : 2026-01-15',
+    'Support web site: ' + url + ' Service URL: https://example.invalid/ticket:7',
+    'Service e-mail: sample@example.invalid; Support tel: +1 202 555 0100',
+    'Whole-item warranty end date: 2028-02-29',
+  ].join('\r\n'))
+  expect(notes).toBe('')
+  expect(suggestions.map(row => row.value)).toEqual([
+    'Market 10:30', '001/02', '2026-01-15', url, 'https://example.invalid/ticket:7',
+    'sample@example.invalid', '+1 202 555 0100', '2028-02-29',
+  ])
+})
+
+it('keeps clear fields, suppresses conflicting aliases and unknown boundaries, and preserves existing notes', () => {
+  const { suggestions, notes } = reviewDocumentText([
+    'Seller: Sample outlet Merchant: Other outlet Brand: Sample',
+    'Product name: Sample mixer Serial number: HIDDEN Model: 0001',
+    'Brand: Sample',
+  ].join('\n'), 'Could not read pages 2.')
+  expect(suggestions.map(row => row.value)).toEqual(['Sample', '0001'])
+  expect(notes).toMatch(/^Could not read pages 2\..*unclear.*manually/)
+  expect(JSON.stringify({ suggestions, notes })).not.toMatch(/HIDDEN|outlet|mixer/)
+})
+
+it.each([
+  'Warranty term: 10 years Warranty term: 3 years',
+  'Applies to: Motor Applies to: Board Warranty term: 3 years',
+  'Warranty scope: Motor Seller: Sample Warranty term: 10 years',
+  'Applies to: Motor Warranty term: 10 years Other term: 2 years',
+])('skips ambiguous component details and never guesses a parent for %s', line => {
+  const { suggestions, notes } = reviewDocumentText('Applies to: Drum\n' + line + '\nModel: 0002')
+  expect(suggestions.some(row => row.key === 'warranties')).toBe(false)
+  expect(suggestions.at(-1)?.value).toBe('0002')
+  expect(notes).toContain('unclear')
+  expect(JSON.stringify({ suggestions, notes })).not.toMatch(/Drum|Motor|Board|years/)
+})
+
+it('keeps adjacent pairs intact on a shared line, in reverse order and across ordinary lines', () => {
+  const { suggestions, notes } = reviewDocumentText([
+    'Applies to: Motor Warranty term: 10 years Applies to: Board Warranty term: 3 years',
+    'Warranty term: 24 months Warranty scope: Drum',
+    'Applies to: Seal', 'Warranty term: 1 year',
+  ].join('\n'))
+  expect(notes).toBe('')
+  expect(suggestions.map(row => row.value)).toEqual([
+    { scope: 'Motor', term: '10 years' }, { scope: 'Board', term: '3 years' },
+    { scope: 'Drum', term: '24 months' }, { scope: 'Seal', term: '1 year' },
+  ])
+  expect(suggestions[0].source).toBe('Applies to: Motor\nWarranty term: 10 years')
+})
+
+it('drops a whole sensitive line before splitting and never pairs across unrelated columns or pages', () => {
+  const { suggestions } = reviewDocumentText([
+    'Applies to: Motor', 'Model: PRIVATE Seller: PRIVATE Payment details: PRIVATE Brand: PRIVATE',
+    'Warranty term: 1 year', '', 'Applies to: Seal', '', 'Warranty term: 2 years',
+    'Brand: Sample Applies to: Board', 'Warranty term: 3 years',
+  ].join('\n'))
+  expect(suggestions.map(row => row.value)).toEqual(['Sample',
+    { scope: '', term: '1 year' }, { scope: '', term: '2 years' }, { scope: '', term: '3 years' },
+  ])
+  expect(JSON.stringify(suggestions)).not.toMatch(/PRIVATE|Motor|Seal|Board/)
+})
+
+it('bounds a crowded line and continues with the next clean field', () => {
+  const review = reviewDocumentText('Brand: Sample '.repeat(1000) + '\nModel: 0002')
+  expect(review.suggestions.map(row => row.value)).toEqual(['0002'])
+  expect(review.notes).toContain('unclear')
+})
 
 it('keeps identifiers verbatim and ignores ambiguous, unrecognized and sensitive fields', () => {
   const suggestions = documentSuggestions([

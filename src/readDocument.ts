@@ -1,4 +1,4 @@
-import { documentSuggestions, type Suggestion } from './documentSuggestions'
+import { reviewDocumentText, type Suggestion } from './documentSuggestions'
 import { DocumentReadError } from './documentError'
 
 const maxBytes = 8 * 1024 * 1024
@@ -93,7 +93,9 @@ async function readPdf(bytes: Uint8Array, signal: AbortSignal, scan: (image: Blo
           previousY = item.hasEOL ? undefined : y
           return lineBreak + item.str + (item.hasEOL ? '\n' : ' ')
         }).join('')
-        if (documentSuggestions(embedded).length) {
+        const review = reviewDocumentText(embedded)
+        // OCR could turn a known conflict into a single misleading suggestion.
+        if (review.suggestions.length || review.notes) {
           text.push(embedded)
           continue
         }
@@ -163,12 +165,12 @@ export async function readDocument(file: File, signal: AbortSignal): Promise<{ s
   try {
     if (new TextDecoder().decode(bytes.subarray(0, 5)) === '%PDF-') {
       const { text, notes } = await readPdf(bytes, signal, scan)
-      return { suggestions: documentSuggestions(text), notes }
+      return reviewDocumentText(text, notes)
     }
     const size = imageDimensions(bytes)
     if (size) {
       const image = await readImage(file, size, signal)
-      return { suggestions: documentSuggestions(await scan(image)), notes: '' }
+      return reviewDocumentText(await scan(image))
     }
     throw new DocumentReadError('Choose a readable PDF, JPEG or PNG file, or enter details manually.')
   } finally {
