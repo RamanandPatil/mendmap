@@ -393,8 +393,17 @@ history. Keep independent copies before replacing a household.
    skips competing scalar values, validates dates and requires an explicit
    whole-item label for an end date. It bounds the labels on one line to
    the number of supported scalar fields plus ten scope and term pairs.
-   Ambiguous fields produce a generic notice alongside existing page notes.
-   The focused review heading references this notice.
+   The focused review heading references notices alongside existing page notes.
+
+   For purchase and whole-item end dates, [documentDay](../src/items.ts)
+   converts year-first dates, English month names and year-last numeric
+   dates to `YYYY-MM-DD` before comparing repeated fields. It checks both
+   numeric orders against the shared calendar validator and accepts only
+   one distinct valid day. The browser locale never selects an order.
+   Equivalent dates share the first source excerpt in review. An unreadable,
+   invalid or conflicting date suppresses suggestions for that field and
+   the notice names the field for manual entry. Stored dates and backup
+   validation still use the strict format.
 
    Multiple components on one line must form adjacent pairs in a
    consistent order. A scope and term on consecutive lines can pair only

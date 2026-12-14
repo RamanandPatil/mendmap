@@ -166,6 +166,15 @@ If the reader skips conflicting values or cannot match warranty terms to
 components, check the original and enter the missing details manually.
 Recognized billing or payment labels exclude the entire line from review.
 
+[Review dates](docs/screenshots/document-dates.png) against the printed
+source before selecting them. The reader recognizes dates such as
+`2026-12-14`, `14 Dec 2026`, `December 14, 2026` and `14/12/2026`.
+It skips `03/04/2026` because that could mean March 4 or April 3.
+If a date is unclear, impossible or conflicts with another date for the
+same field, enter it manually. Any date you already typed stays in place.
+Only a date explicitly labeled for the whole item can be suggested as
+the warranty end date.
+
 Each [component warranty](docs/screenshots/warranty-review.png) has its
 own number, starting at 1 for each document. **Suggested scope 2** and
 **Suggested warranty term 2** belong together. Check **Use warranty
@@ -493,7 +502,8 @@ build and reader-path verification.
   Reader assets may need a connection.
   If saving is unavailable, export readable records before changing origins.
 - English OCR can miss unclear or unfamiliar labels. The reader looks for
-  labeled lines like `Model number: 007-W` and dates in `YYYY-MM-DD` format.
+  labeled lines like `Model number: 007-W` and [dates with a four-digit
+  year](#fill-gaps-from-a-receipt-or-warranty).
   Use an unlocked PDF, JPEG or PNG up to 8 MiB. Only
   the first three PDF pages are read. Photos are limited to 24 megapixels
   and 12,000 pixels per side. After 45 seconds, try a smaller file or type

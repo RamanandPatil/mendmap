@@ -121,6 +121,13 @@ when values conflict or warranty pairs are ambiguous, and keeps other
 readable suggestions available. See the [review example](screenshots/document-fields.png)
 and [verification results](evidence-pack/README.md#joined-document-fields).
 
+## Document dates in the local build
+
+Receipts and warranties can suggest dates with English month names or
+unambiguous numbers. If a date has two possible readings or conflicts with
+another value, the [review](screenshots/document-dates.png) identifies the
+field to enter manually. See the [verification results](evidence-pack/README.md#document-date-recognition).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -129,7 +136,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | --- | --- | --- |
 | Backup portability | Local history disappears with browser site data. The connected file keeps one snapshot. Backups are unencrypted. | Check whether people can locate and restore a downloaded copy in a fresh profile. Never imply that requesting a download proves it was kept. |
 | Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
-| Document reading | English labels, limited date formats and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
+| Document reading | English labels and month names, four-digit years and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
 | Service follow-up | No explicit open, completed or canceled visit state, recurring maintenance, or notification when the app is closed. | Observe how people handle reschedules before adding states. Start with an in-app view. Make reminders optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Six currencies, one pair of amounts, no fee breakdown, saved quotes or spending reports. | Ask whether a real decision needed any of these. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |
 | Languages and access | English interface and OCR, no verified offline launch, installable app or native client. | Test translated labels, local number entry, picker access and speech on target devices. For offline use, test first load, stale workers, asset updates and recovery. Cache only approved app assets. |

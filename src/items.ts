@@ -22,6 +22,43 @@ export function validDay(day: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !day.startsWith('0000') && localDay(new Date(day + 'T12:00:00')) === day
 }
 
+const months = ['january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december']
+
+function calendarDay(year: string, month: string, day: string) {
+  const iso = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-')
+  return validDay(iso) ? iso : undefined
+}
+
+function namedMonthDay(year: string, name: string, day: string) {
+  const token = name === 'sept' ? 'sep' : name
+  const month = months.findIndex(full => token === full || token === full.slice(0, 3))
+  if (month < 0) return
+  return calendarDay(year, String(month + 1), day)
+}
+
+// Only document suggestions accept printed formats. Never use the browser's
+// locale to decide which number is the day.
+export function documentDay(value: string): string | undefined {
+  const text = value.trim().toLowerCase()
+  const yearFirst = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})$/.exec(text)
+  if (yearFirst) return calendarDay(yearFirst[1], yearFirst[3], yearFirst[4])
+
+  const numeric = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/.exec(text)
+  if (numeric) {
+    const [, first, , second, year] = numeric
+    const dayFirst = calendarDay(year, second, first)
+    const monthFirst = calendarDay(year, first, second)
+    if (dayFirst && monthFirst && dayFirst !== monthFirst) return
+    return dayFirst ?? monthFirst
+  }
+
+  const dayFirst = /^(\d{1,2})(?:\s+|-)([a-z]+)\.?(?:\s+|-)(\d{4})$/.exec(text)
+  if (dayFirst) return namedMonthDay(dayFirst[3], dayFirst[2], dayFirst[1])
+  const monthFirst = /^([a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(text)
+  if (monthFirst) return namedMonthDay(monthFirst[3], monthFirst[1], monthFirst[2])
+}
+
 export function localDay(date = new Date()) {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
