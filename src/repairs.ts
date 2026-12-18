@@ -27,6 +27,38 @@ export function repairSpending(entries: Pick<Repair, 'cost' | 'currency'>[]) {
   return { totals, recorded, missing: entries.length - recorded }
 }
 
+export const defaultSpendingFilters = { year: '', archived: false, sort: '' }
+
+export function householdSpending(items: Item[], repairs: Repair[], filters = defaultSpendingFilters) {
+  const groups = new Map<string, Repair[]>()
+  for (const repair of repairs) {
+    if (filters.year && repair.eventDate.slice(0, 4) !== filters.year) continue
+    const entries = groups.get(repair.itemId) ?? []
+    entries.push(repair)
+    groups.set(repair.itemId, entries)
+  }
+  const totals = new Map<Currency, bigint>()
+  let recorded = 0
+  let missing = 0
+  const rows = items.flatMap(item => {
+    const entries = groups.get(item.id)
+    if (!entries || (item.archived && !filters.archived)) return []
+    const spending = repairSpending(entries)
+    recorded += spending.recorded
+    missing += spending.missing
+    for (const [code, amount] of spending.totals) totals.set(code, (totals.get(code) ?? 0n) + amount)
+    return [{ item, ...spending }]
+  })
+  const code = currencies.find(currency => currency === filters.sort)
+  if (code) rows.sort((a, b) => {
+    // Keep unrecorded amounts below recorded zeroes. Never rank different currencies together.
+    const left = a.totals.get(code) ?? -1n
+    const right = b.totals.get(code) ?? -1n
+    return left === right ? 0 : left > right ? -1 : 1
+  })
+  return { rows, totals, recorded, missing }
+}
+
 export function requestDetails(item: Item, repair?: Repair) {
   const fields = [
     ['Brand', item.brand], ['Model number', item.model], ['Serial number', item.serial],

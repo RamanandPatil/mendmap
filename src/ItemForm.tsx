@@ -25,7 +25,9 @@ function checkDraft(form: HTMLFormElement, submitted: boolean) {
   return (submitted ? itemIssue(fields) : lengthIssue(fields)) ?? warrantyIssue(rows)
 }
 
-export default function ItemForm({ item, onSave, storage, editing }: { item?: Item; editing: boolean; storage?: Storage; onSave: (id: string) => void }) {
+export default function ItemForm({ item, onSave, storage, editing, cancel }: {
+  item?: Item; editing: boolean; storage?: Storage; onSave: (id: string) => void; cancel: string
+}) {
   // Keep the record as it was when editing began, including across storage events.
   const [original] = useState(item)
   const form = useRef<HTMLFormElement>(null)
@@ -33,7 +35,6 @@ export default function ItemForm({ item, onSave, storage, editing }: { item?: It
   const error = useFormError(form, checkDraft)
   const [pending, setPending] = useState<AbortController>()
   useDraftForm(form, Boolean(pending))
-  const cancel = original ? '#item/' + original.id : '#home'
 
   function field(key: keyof Fields, label: string, type = 'text') {
     return <div><label>{label}<input name={key} type={type} required={key === 'name'}

@@ -142,6 +142,13 @@ Each item's [spending summary](screenshots/repair-spending.png) totals
 recorded costs per currency and counts missing amounts separately from
 free repairs. See the [verification results](evidence-pack/README.md#repair-spending).
 
+## Household spending in the local build
+
+The dashboard summarizes active items across all years. The
+[report](screenshots/household-spending.png) groups costs by item and
+currency, filters by event year and can include archived items. See the
+[verification results](evidence-pack/README.md#household-spending).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -152,7 +159,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
 | Document reading | English labels and month names, four-digit years and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
 | Service follow-up | No recurring maintenance or notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
-| Comparing costs | Six currencies, one pair of amounts, no fee breakdown, saved quotes or household-wide spending report. | Ask whether a real decision needed any of these. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |
+| Comparing costs | Six currencies, one pair of amounts, no fee breakdown or saved quotes. | Ask whether a real decision needed any of these. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |
 | Languages and access | English interface and OCR, no verified offline launch, installable app or native client. | Test translated labels, local number entry, picker access and speech on target devices. For offline use, test first load, stale workers, asset updates and recovery. Cache only approved app assets. |
 | Engineering and release | Browser tests run separately from CI. No automated deployed smoke check. TypeScript project checks omit the Playwright config and browser tests. | Add a separate browser type check and, with approval, a CI browser job. Prove that a failing regression stops the job. Keep publication explicit. Test rollback and recheck storage compatibility before using an older build. |
 

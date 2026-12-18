@@ -201,6 +201,25 @@ stays `009-KEEP`.
 
 ## Review repair spending
 
+On the dashboard, **Household spending** covers active items across all
+years. It stays the same when you search the collection. Choose **View
+spending report** for a [breakdown by item](docs/screenshots/household-spending.png)
+or see the [narrow layout](docs/screenshots/household-spending-mobile.png).
+
+- Pick an **Event year** to group repairs by when the issue was recorded.
+  A later service date does not move the repair into another year.
+- Check **Include archived items** to count their repairs too. **Items
+  repaired** counts distinct items with at least one matching repair entry,
+  including open repairs and those without costs.
+- Under **Sort items by**, choose a currency to see the highest recorded
+  spending first. Other currencies remain visible in separate totals.
+  Items without an amount in the selected currency follow recorded zeroes.
+- Open an item for its complete timeline. Use **← Household spending** to
+  return to the filtered report, even after editing the item or using the
+  calculator. If an edit moves the last repair out of the selected year,
+  the report stays on that year. Choose **All years** to see every year.
+  Reloading or switching households resets the report controls.
+
 Open an item and find [Repair spending](docs/screenshots/repair-spending.png)
 above its timeline. The summary adds the **Actual cost** saved on each
 repair, regardless of status. It shows a separate total for each currency.

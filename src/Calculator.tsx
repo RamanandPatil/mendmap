@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { compareCosts, currencies, formatMoney, minorUnits, precision, type Currency } from './money'
 import type { Item } from './items'
 
-export default function Calculator({ item }: { item: Item }) {
+export default function Calculator({ item, back }: { item: Item; back: string }) {
   const [quote, setQuote] = useState('')
   const [price, setPrice] = useState('')
   const [currency, setCurrency] = useState<Currency>('INR')
@@ -17,7 +17,7 @@ export default function Calculator({ item }: { item: Item }) {
     </label>
   }
   return <>
-    <Link className="back" href={'#item/' + item.id}>← {item.name}</Link>
+    <Link className="back" href={back}>← {item.name}</Link>
     <h1 tabIndex={-1}>Repair versus replace</h1>
     <section className="sheet calculator"><h2>Compare upfront costs</h2>
       <p className="hint">Enter the total repair quote and the price of a replacement, including any fees you expect to pay.</p>
