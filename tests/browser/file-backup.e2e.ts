@@ -35,10 +35,11 @@ async function setup(page: Page, browserName: string) {
 }
 
 async function contents(page: Page) {
-  return page.evaluate(async () => {
+  // Keep the file snapshot readable while an automatic replacement is queued.
+  return page.evaluate(() => navigator.locks.request('mendmap.file', { mode: 'shared' }, async () => {
     const file = await (await navigator.storage.getDirectory()).getFileHandle('sample.json')
     return (await file.getFile()).text()
-  })
+  }))
 }
 
 async function put(page: Page, text: string) {
