@@ -167,6 +167,14 @@ must be explicit, including zero. An invalid entry suppresses its subtotal
 and the comparison. Both modes use the same signed subtraction and only
 the active mode supplies amounts. Neither draft goes to the repository.
 
+Adding Quote B keeps the original repair inputs as Quote A. Both quotes
+share the same replacement inputs and currency. Each repair subtotal uses
+the same charge validation. The calculator evaluates A − B, replacement − A
+and replacement − B independently in integer minor units. A missing product
+price prevents comparison with replacement but leaves A − B available.
+Removing B clears its simple and detailed inputs together. Adding it again
+focuses the first new field in the active mode.
+
 The [repair spending summary](../src/Timeline.tsx) receives the timeline's
 item-specific entries. [repairSpending](../src/repairs.ts) counts recorded
 and missing actual costs across all statuses. Zero counts as recorded.

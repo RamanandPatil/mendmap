@@ -11,6 +11,49 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Two repair quotes
+
+**December 18, 2026 · Local working tree after `882eaef`.** In an isolated
+Edge profile the [fictional comparison](../screenshots/two-quotes.png)
+showed repair totals of INR 4,600 and INR 3,800 against INR 19,500 for
+replacement. Quote B was INR 800 below A and INR 15,700 below replacement.
+At [320 CSS pixels](../screenshots/two-quotes-mobile.png), 560, 760,
+820 and 1,000, the document and all three groups fit without horizontal
+scrolling. The first layout marked the product price required even for a
+repair-only comparison. The revised layout allows that field to stay blank
+when no replacement fees are entered. A downloaded JSON backup matched
+browser storage byte for byte and contained no estimates or repair entries.
+
+All 180 Vitest tests passed, including [checks](../../src/calculator.test.tsx)
+for a tie at zero, a negative difference, currency changes, switching modes,
+removal and re-adding the second quote. Lint, the browser acceptance
+TypeScript check and the production build passed.
+
+The [browser case](../../tests/browser/acceptance.e2e.ts) verified keyboard
+entry, independent results after an invalid charge in either quote or a missing replacement,
+clearing the draft on exit and unchanged household data. Axe reported no
+violations on the two-quote calculator. In a separate Edge check at 320 CSS
+pixels, simple quotes of KWD 999,999,999.999 and 999,999,999.998 differed
+by KWD 0.001. Keyboard removal preserved A and the replacement price and
+returned focus to the add button.
+
+During review, filling the product price removed its required state even
+with a delivery fee present. The revised check keeps the label and native
+required state in sync until the last replacement fee is cleared. A
+separate strict TypeScript check passed for the Playwright configuration
+and all five browser test files.
+
+The first Edge review run passed 84 cases and failed one backup test.
+The [file test helper](../../tests/browser/file-backup.e2e.ts) reported
+`NotReadableError` while polling a snapshot during automatic replacement.
+The helper now takes a shared file lock through the read. The production
+writer is unchanged. The affected case passed five consecutive Edge runs.
+
+Edge passed 85 cases. Touch-enabled WebKit passed 77 and skipped eight
+desktop file-writing cases. The empty dashboard arrow still had an
+inconclusive axe contrast result. Physical phones and screen readers were
+not tested.
+
 ## Itemized comparison
 
 **December 18, 2026 · Local working tree after `3389197`.** In an isolated

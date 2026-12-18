@@ -261,6 +261,27 @@ contributes to the estimate. Switching modes keeps both sets of inputs
 until you leave. Changing currency rechecks decimal places without
 converting amounts. Estimates stay out of repair history, spending and backups.
 
+### Compare two repair quotes
+
+Choose **+ Add another repair quote** in either mode. Your first estimate
+becomes **Quote A**. Enter **Quote B** as a total or, in detailed mode,
+enter at least one charge for each quote. Use one currency throughout.
+
+The calculator shows **Quote A − Quote B** even without a replacement
+price. A positive difference means Quote B costs less upfront. Enter a
+replacement price once to see **replacement − Quote A** and
+**replacement − Quote B**. In detailed mode, entering delivery or
+installation makes the product price required. Enter zero for a free
+product. A missing or invalid amount hides only the
+comparisons that depend on it.
+
+In the [two-quote example](docs/screenshots/two-quotes.png), Quote B
+(INR 3,800) costs INR 800 less than Quote A and INR 15,700 less than
+replacement. On [small screens](docs/screenshots/two-quotes-mobile.png)
+the three groups stack vertically. **Remove Quote B** clears its entries
+in both modes and keeps Quote A and the replacement amounts. Leaving the
+calculator clears everything you entered there.
+
 ## Privacy and backups
 
 - Records live in this browser profile's `localStorage` for the exact site

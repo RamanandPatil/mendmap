@@ -15,27 +15,33 @@ export function compareCosts(repair: string, replacement: string, currency: Curr
   return compareTotals(minorUnits(repair, currency), minorUnits(replacement, currency))
 }
 
-function compareTotals(quote: number | null, price: number | null) {
+export function compareTotals(quote: number | null, price: number | null) {
   return quote === null || price === null ? null : { quote, price, difference: price - quote }
 }
 
-export const emptyBreakdown = { parts: '', labour: '', visit: '', product: '', delivery: '', installation: '' }
+export const emptyRepair = { parts: '', labour: '', visit: '' }
+export const emptyBreakdown = { ...emptyRepair, product: '', delivery: '', installation: '' }
+
+// Each side has at most three bounded inputs, so the sum is a safe integer.
+function total(values: string[], currency: Currency) {
+  let sum = 0
+  for (const value of values) {
+    if (value === '') continue
+    const amount = minorUnits(value, currency)
+    if (amount === null) return null
+    sum += amount
+  }
+  return sum
+}
+
+export function repairTotal(fields: typeof emptyRepair, currency: Currency) {
+  const repair = [fields.parts, fields.labour, fields.visit]
+  return repair.some(Boolean) ? total(repair, currency) : null
+}
 
 export function itemizedCosts(fields: typeof emptyBreakdown, currency: Currency) {
-  // Each side has at most three bounded inputs, so the sum is a safe integer.
-  function total(values: string[]) {
-    let sum = 0
-    for (const value of values) {
-      if (value === '') continue
-      const amount = minorUnits(value, currency)
-      if (amount === null) return null
-      sum += amount
-    }
-    return sum
-  }
-  const repair = [fields.parts, fields.labour, fields.visit]
-  const quote = repair.some(Boolean) ? total(repair) : null
-  const price = fields.product ? total([fields.product, fields.delivery, fields.installation]) : null
+  const quote = repairTotal(fields, currency)
+  const price = fields.product ? total([fields.product, fields.delivery, fields.installation], currency) : null
   return { quote, price, result: compareTotals(quote, price) }
 }
 

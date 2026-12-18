@@ -155,6 +155,12 @@ The calculator now offers a [detailed cost breakdown](screenshots/itemized-compa
 alongside the original two amounts. Both estimates are temporary and stay
 separate from actual spending. See the [verification results](evidence-pack/README.md#itemized-comparison).
 
+## Two repair quotes in the local build
+
+The calculator can [compare two repair quotes](screenshots/two-quotes.png)
+with each other and with a shared replacement price. It supports simple
+totals and detailed charges. See the [verification results](evidence-pack/README.md#two-repair-quotes).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -165,7 +171,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
 | Document reading | English labels and month names, four-digit years and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
 | Service follow-up | No recurring maintenance or notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
-| Comparing costs | Six currencies, fixed fee categories and no saved quotes. | Check whether people need to retain or compare multiple estimates. Keep temporary comparisons separate from paid costs, use integer minor units and avoid combining currencies. |
+| Comparing costs | Two temporary quotes, six currencies, fixed fee categories and no saved quotes. | Check whether people need to revisit estimates later. Keep estimates separate from paid costs, use integer minor units and avoid combining currencies. |
 | Languages and access | English interface and OCR, no verified offline launch, installable app or native client. | Test translated labels, local number entry, picker access and speech on target devices. For offline use, test first load, stale workers, asset updates and recovery. Cache only approved app assets. |
 | Engineering and release | Browser tests run separately from CI. No automated deployed smoke check. TypeScript project checks omit the Playwright config and browser tests. | Add a separate browser type check and, with approval, a CI browser job. Prove that a failing regression stops the job. Keep publication explicit. Test rollback and recheck storage compatibility before using an older build. |
 
