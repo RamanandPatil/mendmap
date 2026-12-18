@@ -151,6 +151,47 @@ test('single repair recovery cancels behind a lock, blocks stale data and restor
   expect(await saved()).toEqual({ ...updated, repairs: [...sample.repairs, visit] })
 })
 
+test('itemized comparison is keyboard accessible, exact and temporary', async ({ page }) => {
+  await seed(page, 'compare/' + washer.id)
+  const toggle = page.getByLabel('Detailed cost breakdown')
+  await expect(toggle).not.toBeChecked()
+  await tabTo(page, toggle)
+  await page.keyboard.press('Space')
+  for (const [label, value] of [
+    ['Spare parts', '3500'], ['Labour', '800'], ['Technician visit', '300'],
+    ['Product price (required)', '18000'], ['Delivery', '500'], ['Installation', '1000'],
+  ]) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel(label)).toBeFocused()
+    await page.keyboard.type(value)
+  }
+  await expect(page.locator('.subtotal strong')).toHaveText(['INR 4,600.00', 'INR 19,500.00'])
+  const result = page.locator('.cost-result')
+  await expect(result).toContainText('Repair has the lower estimated upfront cost by INR 14,900.00')
+  const product = page.getByLabel('Product price (required)')
+  await product.clear()
+  await expect(product).toHaveAccessibleDescription(/Enter the product price/)
+  await expect(result).not.toContainText('14,900')
+  await product.fill('18000')
+  await expect(product).toHaveAttribute('aria-invalid', 'false')
+  await expect(result).toContainText('INR 14,900.00')
+  await page.getByLabel('Installation').fill('-1')
+  await expect(page.getByLabel('Installation')).toHaveAccessibleDescription(/nonnegative amount/)
+  await expect(result).not.toContainText('14,900')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(rule => rule.id)).toEqual([])
+  await page.getByLabel('Installation').clear()
+  await expect(result).toContainText('INR 13,900.00')
+  await page.getByRole('link', { name: '← Sample washer' }).click()
+  await expect(page.getByRole('region', { name: 'Repair spending' })).toContainText('No costs recorded')
+  await page.getByRole('link', { name: 'Compare repair and replacement' }).click()
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await expect(page.getByLabel('Spare parts')).toHaveValue('')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+})
+
 test('repair spending follows saved costs across tabs and ignores calculator inputs', async ({ page, context }) => {
   const repair = sample.repairs[0]
   await seed(page, 'item/' + washer.id, { ...sample, repairs: [

@@ -31,7 +31,7 @@ Item detail uses a generic tab title while the heading identifies the item.
 | Empty hash or `#home` | Sort items by name. Search active and archived items in separate groups. List upcoming service visits and whole-item end dates independently, soonest first. |
 | `#add`, `#edit/<id>` | [ItemForm](../src/ItemForm.tsx) holds a manual draft and the original edit snapshot. [WarrantyFields](../src/WarrantyFields.tsx) manages repeatable rows. Document review can fill this same form. |
 | `#item/<id>` | Show contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) and the request dialog receive the same item-specific repairs, newest event first. Archive changes the item's flag. |
-| `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the two temporary amounts and currency. Closing the view discards them. |
+| `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the simple amounts, detailed charges, mode and shared currency. Closing the view discards them. |
 | `#spending` | [SpendingReport](../src/SpendingReport.tsx) shows household totals and item links. `#item/<id>/spending` opens the usual detail page with a link back to the report. |
 | `#backup` | [BackupPage](../src/BackupPage.tsx) owns the selected collection, preview snapshot and confirmation state. |
 
@@ -157,6 +157,15 @@ valid amounts in one currency. **Replacement price − repair quote** is positiv
 when repair costs less, negative when replacement costs less and zero for a
 tie. It estimates only the upfront amounts entered, without exchange rates,
 lifespan or future costs.
+
+The simple comparison is the default. Detailed mode sums parts, labour
+and the technician visit on one side and product price, delivery and
+installation on the other. Each side has at most three bounded inputs,
+so even their maximum sum fits in a safe integer. A blank optional charge
+contributes nothing. At least one repair amount and the product price
+must be explicit, including zero. An invalid entry suppresses its subtotal
+and the comparison. Both modes use the same signed subtraction and only
+the active mode supplies amounts. Neither draft goes to the repository.
 
 The [repair spending summary](../src/Timeline.tsx) receives the timeline's
 item-specific entries. [repairSpending](../src/repairs.ts) counts recorded

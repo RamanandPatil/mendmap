@@ -12,9 +12,31 @@ export function formatMoney(amount: number | bigint, currency: Currency) {
 }
 
 export function compareCosts(repair: string, replacement: string, currency: Currency) {
-  const quote = minorUnits(repair, currency)
-  const price = minorUnits(replacement, currency)
+  return compareTotals(minorUnits(repair, currency), minorUnits(replacement, currency))
+}
+
+function compareTotals(quote: number | null, price: number | null) {
   return quote === null || price === null ? null : { quote, price, difference: price - quote }
+}
+
+export const emptyBreakdown = { parts: '', labour: '', visit: '', product: '', delivery: '', installation: '' }
+
+export function itemizedCosts(fields: typeof emptyBreakdown, currency: Currency) {
+  // Each side has at most three bounded inputs, so the sum is a safe integer.
+  function total(values: string[]) {
+    let sum = 0
+    for (const value of values) {
+      if (value === '') continue
+      const amount = minorUnits(value, currency)
+      if (amount === null) return null
+      sum += amount
+    }
+    return sum
+  }
+  const repair = [fields.parts, fields.labour, fields.visit]
+  const quote = repair.some(Boolean) ? total(repair) : null
+  const price = fields.product ? total([fields.product, fields.delivery, fields.installation]) : null
+  return { quote, price, result: compareTotals(quote, price) }
 }
 
 export function minorUnits(value: string, currency: Currency) {

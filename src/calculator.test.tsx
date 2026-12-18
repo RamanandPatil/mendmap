@@ -2,7 +2,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { compareCosts, minorUnits } from './money'
+import { compareCosts, currencies, emptyBreakdown, itemizedCosts, minorUnits } from './money'
 import { emptyFields } from './items'
 import { saveItem, readCollection } from './repository'
 import App from './App'
@@ -19,6 +19,58 @@ it('subtracts exact minor units at each supported precision and accepts zero', (
     expect(compareCosts(input, '0', 'INR')).toBeNull()
     expect(compareCosts('0', input, 'INR')).toBeNull()
   }
+})
+
+it.each(currencies)('adds every component once at %s precision', currency => {
+  const fees = { parts: '3500', labour: '800', visit: '300', product: '18000', delivery: '500', installation: '1000' }
+  expect(itemizedCosts(fees, currency).result).toEqual(compareCosts('4600', '19500', currency))
+})
+
+it('preserves a one-unit difference near the maximum itemized totals', () => {
+  const max = '999999999.999'
+  const fields = { parts: max, labour: max, visit: max, product: max, delivery: max, installation: '999999999.998' }
+  expect(itemizedCosts(fields, 'KWD').result).toEqual({
+    quote: 2_999_999_999_997, price: 2_999_999_999_996, difference: -1,
+  })
+})
+
+it('distinguishes missing costs from zero and keeps the other subtotal when one side is invalid', () => {
+  expect(itemizedCosts(emptyBreakdown, 'INR')).toEqual({ quote: null, price: null, result: null })
+  expect(itemizedCosts({ ...emptyBreakdown, visit: '0', delivery: '25' }, 'USD'))
+    .toEqual({ quote: 0, price: null, result: null })
+  expect(itemizedCosts({ ...emptyBreakdown, product: '0', labour: '0' }, 'JPY').result?.difference).toBe(0)
+  const fields = { ...emptyBreakdown, parts: '0.1', labour: '0.2', product: '0.299' }
+  expect(itemizedCosts(fields, 'KWD').result?.difference).toBe(-1)
+  expect(itemizedCosts(fields, 'GBP')).toEqual({ quote: 30, price: null, result: null })
+  for (const visit of ['-1', ' ', '1.1', '1e3', '1000000000000']) {
+    expect(itemizedCosts({ ...emptyBreakdown, parts: '12', visit, product: '90' }, 'JPY'))
+      .toEqual({ quote: null, price: 90, result: null })
+  }
+})
+
+it('keeps estimates separate between modes and rechecks fees when the currency changes', async () => {
+  const id = await saveItem({ ...emptyFields, name: 'Sample washer' })
+  history.replaceState(null, '', '/#compare/' + id)
+  const user = userEvent.setup()
+  render(<App />)
+  await user.type(screen.getByLabelText('Repair quote'), '50')
+  await user.type(screen.getByLabelText('Replacement price'), '30')
+  const toggle = screen.getByLabelText('Detailed cost breakdown')
+  await user.click(toggle)
+  expect(screen.queryByText(/lower estimated/)).toBeNull()
+  await user.type(screen.getByLabelText('Labour'), '12.50')
+  await user.type(screen.getByLabelText(/Product price/), '25')
+  expect(screen.getByText(/Repair has the lower estimated upfront cost by INR\s12.50/)).toBeTruthy()
+  await user.selectOptions(screen.getByLabelText('Currency for both amounts'), 'JPY')
+  expect(screen.getByLabelText('Labour').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.queryByText(/lower estimated/)).toBeNull()
+  await user.click(toggle)
+  expect(screen.getByText(/Replacement has the lower estimated upfront cost by JPY\s20/)).toBeTruthy()
+  await user.click(toggle)
+  expect((screen.getByLabelText('Labour') as HTMLInputElement).value).toBe('12.50')
+  await user.clear(screen.getByLabelText('Labour'))
+  await user.type(screen.getByLabelText('Technician visit'), '25')
+  expect(screen.getByText(/Both options have the same/)).toBeTruthy()
 })
 
 it('shows the signed formula and lower-cost option and closes back to the item', async () => {
