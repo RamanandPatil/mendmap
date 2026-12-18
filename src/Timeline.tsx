@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { displayDate, localDay } from './items'
-import { currencies } from './money'
-import { repairFields, repairIssue, repairStatuses, type Repair, type RepairFields } from './repairs'
+import { currencies, formatMoney } from './money'
+import { repairFields, repairIssue, repairSpending, repairStatuses, type Repair, type RepairFields } from './repairs'
 import { saveRepair } from './repository'
 import { useFormError } from './formError'
 import { useDraftForm } from './DraftGuard'
@@ -74,6 +74,22 @@ function RepairEditor({ original, itemId, storage, close }: {
         close(false)
       }}>Cancel</button></div>
   </form>
+}
+
+export function RepairSpending({ entries }: { entries: Repair[] }) {
+  const { totals, recorded, missing } = repairSpending(entries)
+  return <section className="sheet spending" aria-labelledby="spending-heading">
+    <h2 id="spending-heading">Repair spending</h2>
+    {entries.length ? <dl>
+      <div><dt>Recorded spending</dt>
+        {totals.size ? Array.from(totals, ([currency, amount]) =>
+          <dd key={currency}>{formatMoney(amount, currency)}</dd>) : <dd>No costs recorded</dd>}
+      </div>
+      <div><dt>Repairs</dt><dd>{entries.length}</dd></div>
+      <div><dt>With a cost</dt><dd>{recorded}</dd></div>
+      <div><dt>Missing a cost</dt><dd>{missing}</dd></div>
+    </dl> : <p className="hint">No repairs logged yet. Add an actual cost to a repair to track spending here.</p>}
+  </section>
 }
 
 export default function Timeline({ itemId, entries, storage, refresh }: {

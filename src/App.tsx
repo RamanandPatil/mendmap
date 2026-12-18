@@ -6,7 +6,7 @@ import { FileStatusLine } from './FileBackupPanel'
 import { useFileBackup } from './useFileBackup'
 import Calculator from './Calculator'
 import RepairRequest from './RepairRequest'
-import Timeline from './Timeline'
+import Timeline, { RepairSpending } from './Timeline'
 import { HouseholdReadError, readHousehold, setArchived } from './repository'
 import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
@@ -314,7 +314,10 @@ export default function App() {
       const current = draft.current()
       if (current && (editor !== draft.current || current !== approved)) return afterWrite()
       afterWrite('#home', item.archived ? 'Item returned to collection.' : 'Item archived.')
-    }}><Timeline itemId={item.id} entries={repairs} storage={demo} refresh={() => afterWrite()} /></Detail>
+    }}>
+      <RepairSpending entries={repairs} />
+      <Timeline itemId={item.id} entries={repairs} storage={demo} refresh={() => afterWrite()} />
+    </Detail>
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={Boolean(demo)} enterDemo={switchHousehold}>
       {backupStatus}

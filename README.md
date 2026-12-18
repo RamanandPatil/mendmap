@@ -199,6 +199,18 @@ after typing model `009-KEEP`. Check **Use seller** and leave **Replace current
 model number** unchecked. The seller becomes “Fictional Market” and the model
 stays `009-KEEP`.
 
+## Review repair spending
+
+Open an item and find [Repair spending](docs/screenshots/repair-spending.png)
+above its timeline. The summary adds the **Actual cost** saved on each
+repair, regardless of status. It shows a separate total for each currency.
+Use **Edit repair** to add or correct an amount.
+
+For example, four repairs with INR 3,500, INR 5,000, zero and one blank
+cost show INR 8,500.00 across three recorded costs. A zero records a free
+repair. A blank means the cost is missing. If every cost is blank, the
+summary says **No costs recorded**. Calculator estimates stay separate.
+
 ## Compare upfront costs
 
 Open **Compare repair and replacement** on an item. Select one currency and

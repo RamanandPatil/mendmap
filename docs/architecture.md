@@ -157,6 +157,15 @@ when repair costs less, negative when replacement costs less and zero for a
 tie. It estimates only the upfront amounts entered, without exchange rates,
 lifespan or future costs.
 
+The [repair spending summary](../src/Timeline.tsx) receives the timeline's
+item-specific entries. [repairSpending](../src/repairs.ts) counts recorded
+and missing actual costs across all statuses. Zero counts as recorded.
+Each currency has a separate integer total. With 10,000 entries the sum
+can exceed JavaScript's safe integer range, so totals use `bigint` and
+pass a scaled decimal string to the currency formatter. The summary is
+derived on render. It adds no stored fields or backup keys and never
+reads calculator inputs.
+
 ## Storage and compatibility
 
 [repository.ts](../src/repository.ts) reads and writes `mendmap.collection`

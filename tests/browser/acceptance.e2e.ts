@@ -147,7 +147,38 @@ test('single repair recovery cancels behind a lock, blocks stale data and restor
   await expect(page.getByText('Repair recovered.')).toBeVisible()
   await page.reload()
   await expect(page.locator('.timeline h3')).toHaveText(['Sample fault', 'Motor replacement'])
+  await expect(page.getByRole('region', { name: 'Repair spending' }).locator('dd')).toHaveText(['INR 2,500.00', '2', '1', '1'])
   expect(await saved()).toEqual({ ...updated, repairs: [...sample.repairs, visit] })
+})
+
+test('repair spending follows saved costs across tabs and ignores calculator inputs', async ({ page, context }) => {
+  const repair = sample.repairs[0]
+  await seed(page, 'item/' + washer.id, { ...sample, repairs: [
+    { ...repair, cost: '0' },
+    { ...repair, id: 'second', issue: 'Seal replaced', currency: 'KWD', cost: '1.005' },
+  ] })
+  const summary = page.getByRole('region', { name: 'Repair spending' })
+  const amounts = summary.locator('dd')
+  await expect(amounts).toHaveText(['INR 0.00', 'KWD 1.005', '2', '2', '0'])
+  await page.getByRole('link', { name: 'Compare repair and replacement' }).click()
+  await page.getByLabel('Repair quote').fill('500')
+  await page.getByLabel('Replacement price').fill('900')
+  await page.getByRole('link', { name: /Sample washer/ }).click()
+  await expect(amounts).toHaveText(['INR 0.00', 'KWD 1.005', '2', '2', '0'])
+  const sibling = await context.newPage()
+  await sibling.goto('/#item/' + washer.id)
+  await sibling.getByRole('button', { name: 'Edit repair: Sample fault' }).click()
+  await sibling.getByLabel('Cost currency').selectOption('KWD')
+  await sibling.getByLabel('Actual cost').fill('0.995')
+  await sibling.getByRole('button', { name: 'Save repair' }).click()
+  await expect(amounts).toHaveText(['KWD 2.000', '2', '2', '0'])
+  await page.bringToFront()
+  await page.reload()
+  await expect(amounts).toHaveText(['KWD 2.000', '2', '2', '0'])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const audit = await new AxeBuilder({ page }).include('.spending')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations).toEqual([])
 })
 
 async function queueItemSave(page: Page) {
