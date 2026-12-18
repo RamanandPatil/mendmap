@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { displayDate, localDay } from './items'
 import { currencies } from './money'
-import { repairFields, repairIssue, type Repair, type RepairFields } from './repairs'
+import { repairFields, repairIssue, repairStatuses, type Repair, type RepairFields } from './repairs'
 import { saveRepair } from './repository'
 import { useFormError } from './formError'
 import { useDraftForm } from './DraftGuard'
@@ -9,8 +9,10 @@ import { lengthIssue } from './limits'
 
 function readDraft(form: HTMLFormElement) {
   const data = new FormData(form)
-  const fields = { ...repairFields }
-  for (const key of Object.keys(fields) as (keyof RepairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
+  const fields: RepairFields = { ...repairFields }
+  for (const key of Object.keys(repairFields) as (keyof typeof repairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
+  const status = String(data.get('status') ?? '')
+  if (status) fields.status = status
   return fields
 }
 
@@ -26,7 +28,7 @@ function RepairEditor({ original, itemId, storage, close }: {
   const error = useFormError(form, checkDraft)
   const [pending, setPending] = useState<AbortController>()
   const confirm = useDraftForm(form, Boolean(pending))
-  const [defaults] = useState(() => original ?? { ...repairFields, eventDate: localDay() })
+  const [defaults] = useState<RepairFields>(() => original ?? { ...repairFields, eventDate: localDay() })
   function field(key: keyof RepairFields, label: string, type = 'text') {
     return <div><label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
       autoFocus={key === 'issue'} inputMode={key === 'cost' ? 'decimal' : undefined} {...error.attributes(key)} /></label>
@@ -54,6 +56,12 @@ function RepairEditor({ original, itemId, storage, close }: {
     <div className="fields" inert={Boolean(pending)}>{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
       {field('part', 'Affected part number')}{field('contact', 'Contact route used')}
       {field('ticket', 'Ticket reference')}{field('serviceDate', 'Service date', 'date')}
+      <div><label>Repair status<select name="status" defaultValue={defaults.status ?? ''} aria-describedby="status-help" {...error.attributes('status')}>
+        <option value="">Not recorded</option>
+        {repairStatuses.map(status => <option key={status}>{status}</option>)}
+      </select></label>{error.message('status')}
+        <p className="hint" id="status-help">Open repairs need attention. Choose Scheduled and enter a service date to track a visit.</p>
+      </div>
       <div><label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} {...error.attributes('outcome')} /></label>
         {error.message('outcome')}</div>
       {field('cost', 'Actual cost')}<div><label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
@@ -95,7 +103,7 @@ export default function Timeline({ itemId, entries, storage, refresh }: {
     {editor && <RepairEditor original={editor === 'new' ? undefined : editor} itemId={itemId} storage={storage} close={close} />}
     {entries.length ? <ol className="events">{entries.map(entry => <li key={entry.id}>
       <time dateTime={entry.eventDate}>{displayDate(entry.eventDate)}</time><h3>{entry.issue}</h3>
-      <dl>{[['Affected part', entry.part], ['Contact route', entry.contact], ['Ticket reference', entry.ticket],
+      <dl>{[['Repair status', entry.status], ['Affected part', entry.part], ['Contact route', entry.contact], ['Ticket reference', entry.ticket],
         ['Service date', entry.serviceDate && displayDate(entry.serviceDate)], ['Outcome', entry.outcome],
         ['Actual cost', entry.cost && entry.currency + ' ' + entry.cost]].filter(([, value]) => value)
         .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

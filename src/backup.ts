@@ -2,8 +2,7 @@ import { decodeCollection, maxBytes, serializeRecord, type Collection } from './
 import { localDay } from './items'
 import { HouseholdReadError, readCollection } from './repository'
 
-// Both snapshots have already passed validation, so IDs are unique and
-// matching records have the same fields regardless of JSON key order.
+// Both snapshots have already passed validation, so IDs are unique.
 function compareRecords<T extends { id: string }>(current: T[], incoming: T[], equal: (a: T, b: T) => boolean) {
   const remaining = new Map(current.map(record => [record.id, record]))
   const counts = { added: 0, changed: 0, removed: 0, unchanged: 0 }
@@ -21,7 +20,8 @@ function compareRecords<T extends { id: string }>(current: T[], incoming: T[], e
 }
 
 function sameFields<T extends Record<string, string | boolean>>(a: T, b: T) {
-  return Object.keys(a).every(key => a[key] === b[key])
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
 }
 
 export function compareBackup(current: Collection, incoming: Collection) {

@@ -7,7 +7,7 @@ import { BackupReadError, compareBackup, downloadBackup, inspectBackup, verifyBa
 import { describeRecords } from './backupDetails'
 import { emptyCollection, maxBytes, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields } from './items'
-import { repairFields } from './repairs'
+import { dashboardRepairs, repairFields } from './repairs'
 import { collectionKey, readCollection, readHousehold, restoreCollection, saveItem } from './repository'
 
 function fixture(): Collection {
@@ -96,6 +96,55 @@ it('reports a lost read permission during export without downloading an empty ba
   expect(localStorage.getItem(collectionKey)).toBe(raw)
 })
 
+it('keeps version 3 unchanged until saving and compares status changes in both directions', async () => {
+  const old = { ...fixture(), version: 3 }
+  localStorage.setItem(collectionKey, JSON.stringify(old))
+  const current = await inspectBackup(file(old))
+  expect(readHousehold()).toEqual({ collection: current, legacy: true })
+  expect(current.repairs[0]).not.toHaveProperty('status')
+  expect(localStorage.getItem(collectionKey)).toBe(JSON.stringify(old))
+  const next = fixture()
+  for (const status of ['Open', 'Scheduled', 'Completed', 'Cancelled']) {
+    next.repairs[0].status = status
+    const incoming = await inspectBackup(file(next))
+    expect(describeRecords(compareBackup(current, incoming).records)[1].fields()).toEqual([
+      { label: 'Repair status', current: undefined, incoming: status },
+    ])
+    expect(compareBackup(incoming, current).counts.repairs.changed).toBe(1)
+    await restoreCollection(incoming, readCollection())
+    expect(readHousehold()).toEqual({ collection: next, legacy: false })
+    expect(await inspectBackup(file(JSON.parse(serializeRecord(readCollection()))))).toEqual(next)
+  }
+})
+
+it('rejects invalid statuses, missing scheduled dates and unexpected status in older backups', async () => {
+  const data = fixture()
+  for (const status of ['', 'Unknown', 1, null]) {
+    Object.assign(data.repairs[0], { status })
+    await expect(inspectBackup(file(data))).rejects.toThrow()
+  }
+  Object.assign(data.repairs[0], { status: 'Scheduled', serviceDate: '' })
+  await expect(inspectBackup(file(data))).rejects.toThrow(/service date/)
+  data.repairs[0].status = 'Open'
+  await expect(inspectBackup(file({ ...data, version: 3 }))).rejects.toThrow(/repair/)
+})
+
+it('moves scheduled repairs after their local service day and leaves historical dates alone', () => {
+  const { items, repairs } = fixture()
+  const item = { ...items[0], archived: false }
+  const visit = { ...repairs[0], status: 'Scheduled' }
+  const open = { ...visit, id: 'open', status: 'Open', serviceDate: '' }
+  const entries = [visit, open, { ...visit, id: 'legacy', status: undefined },
+    { ...visit, id: 'done', status: 'Completed' }, { ...visit, id: 'cancel', status: 'Cancelled' }]
+  const today = dashboardRepairs([item], entries, visit.serviceDate)
+  expect(today.upcoming.map(row => row.repair.id)).toEqual(['first', 'legacy'])
+  expect(today.attention.map(row => row.repair.id)).toEqual(['open'])
+  const after = dashboardRepairs([item], entries, '2026-12-03')
+  expect(after.attention.map(row => row.repair.id)).toEqual(['open', 'first'])
+  expect(after.upcoming).toEqual([])
+  expect(dashboardRepairs([], entries, visit.serviceDate)).toEqual({ attention: [], upcoming: [] })
+})
+
 it('verifies older backups against archived items without migrating storage or returning record values', async () => {
   const raw = JSON.stringify(versionTwo())
   localStorage.setItem(collectionKey, raw)
@@ -105,7 +154,7 @@ it('verifies older backups against archived items without migrating storage or r
   expect(localStorage.getItem(collectionKey)).toBe(raw)
   const incoming = fixture()
   incoming.items[0].serial = ''
-  expect(await verifyBackup(file(incoming))).toMatchObject({ version: 3, matches: true })
+  expect(await verifyBackup(file(incoming))).toMatchObject({ version: 4, matches: true })
   incoming.repairs[0].ticket = '002'
   expect(await verifyBackup(file(incoming))).toMatchObject({
     matches: false, changes: { items: { unchanged: 1 }, repairs: { changed: 1 } },

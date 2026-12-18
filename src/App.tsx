@@ -10,7 +10,7 @@ import Timeline from './Timeline'
 import { HouseholdReadError, readHousehold, setArchived } from './repository'
 import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
-import { itemRepairs, upcomingVisits, type Repair } from './repairs'
+import { dashboardRepairs, itemRepairs, type Repair } from './repairs'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
 import { displayDate, localDay, searchItems, warrantyStatus, type Item } from './items'
@@ -28,16 +28,29 @@ function reminderDate(day: string, today: string) {
   return when + ' · ' + displayDate(day)
 }
 
-function UpcomingRepairs({ items, repairs, today }: { items: Item[]; repairs: Repair[]; today: string }) {
-  const upcoming = upcomingVisits(items, repairs, today)
-  return <section className="sheet upcoming" aria-labelledby="upcoming-repairs">
-    <h2 id="upcoming-repairs">Upcoming repairs</h2>
-    {upcoming.length ? <ul>{upcoming.map(({ item, repair }) => <li key={repair.id}>
-      <time dateTime={repair.serviceDate}>{reminderDate(repair.serviceDate, today)}</time>
-      <Link href={'#item/' + item.id}>{item.name}</Link>
-      <div>{repair.issue}</div>
-    </li>)}</ul> : <p>Set a repair’s service date to today or later to see it here.</p>}
-  </section>
+function RepairLists({ items, repairs, today }: { items: Item[]; repairs: Repair[]; today: string }) {
+  const { attention, upcoming } = dashboardRepairs(items, repairs, today)
+  return <>
+    {attention.length > 0 && <section className="sheet upcoming attention" aria-labelledby="attention-heading">
+      <h2 id="attention-heading">Needs attention</h2>
+      <ul>{attention.map(({ item, repair }) => <li key={repair.id}>
+        {repair.status === 'Open'
+          ? <time dateTime={repair.eventDate}>Open · {displayDate(repair.eventDate)}</time>
+          : <time dateTime={repair.serviceDate}>Visit date passed · {displayDate(repair.serviceDate)}</time>}
+        <Link href={'#item/' + item.id}>{item.name}</Link>
+        <div>{repair.issue}</div>
+      </li>)}</ul>
+      <p>Open the item and choose Edit repair to update its status or service date.</p>
+    </section>}
+    <section className="sheet upcoming" aria-labelledby="upcoming-repairs">
+      <h2 id="upcoming-repairs">Upcoming repairs</h2>
+      {upcoming.length ? <ul>{upcoming.map(({ item, repair }) => <li key={repair.id}>
+        <time dateTime={repair.serviceDate}>{reminderDate(repair.serviceDate, today)}</time>
+        <Link href={'#item/' + item.id}>{item.name}</Link>
+        <div>{repair.issue}</div>
+      </li>)}</ul> : <p>Set a repair’s service date to today or later and choose Scheduled to see it here.</p>}
+    </section>
+  </>
 }
 
 function ItemCollection({ items, today }: { items: Item[]; today: string }) {
@@ -105,7 +118,7 @@ function Dashboard({ items: allItems, today, repairs, demo, enterDemo, children 
     <div className="dashboard">
       <ItemCollection key={demo ? 'demo' : 'household'} items={allItems} today={today} />
       <div className="dashboard-dates">
-      <UpcomingRepairs items={items} repairs={repairs} today={today} />
+      <RepairLists items={items} repairs={repairs} today={today} />
       <section className="sheet upcoming"><h2>Upcoming warranty dates</h2>
         {upcoming.length ? <ul>{upcoming.map(item => <li key={item.id}>
           <time dateTime={item.warrantyEnd}>{demo ? reminderDate(item.warrantyEnd, today) : displayDate(item.warrantyEnd)}</time>
