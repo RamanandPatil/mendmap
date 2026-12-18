@@ -14,6 +14,23 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+it('keeps household spending filters and records isolated from the demo', async () => {
+  const user = userEvent.setup()
+  const id = await saveItem({ ...emptyFields, name: 'Sample oven' })
+  await saveRepair(id, { ...repairFields, issue: 'Handle', eventDate: '2021-01-01', cost: '12' })
+  const before = readCollection()
+  render(<App />)
+  await user.click(screen.getByRole('button', { name: 'Explore fictional demo' }))
+  await user.click(screen.getByRole('link', { name: 'View spending report' }))
+  await user.click(await screen.findByLabelText('Include archived items'))
+  expect(screen.getByRole('region', { name: 'Summary' }).textContent).toMatch(/USD\s104\.00/)
+  await user.click(screen.getByRole('button', { name: 'Exit demo' }))
+  await user.click(await screen.findByRole('link', { name: 'View spending report' }))
+  expect((await screen.findByLabelText('Include archived items') as HTMLInputElement).checked).toBe(false)
+  expect(screen.getByRole('region', { name: 'Summary' }).textContent).toMatch(/INR\s12\.00/)
+  expect(readCollection()).toEqual(before)
+})
+
 it('provides a keyboard skip target without changing the route', async () => {
   render(<App />)
   await userEvent.click(screen.getByRole('link', { name: 'Skip to content' }))

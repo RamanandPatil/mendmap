@@ -32,6 +32,7 @@ Item detail uses a generic tab title while the heading identifies the item.
 | `#add`, `#edit/<id>` | [ItemForm](../src/ItemForm.tsx) holds a manual draft and the original edit snapshot. [WarrantyFields](../src/WarrantyFields.tsx) manages repeatable rows. Document review can fill this same form. |
 | `#item/<id>` | Show contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) and the request dialog receive the same item-specific repairs, newest event first. Archive changes the item's flag. |
 | `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the two temporary amounts and currency. Closing the view discards them. |
+| `#spending` | [SpendingReport](../src/SpendingReport.tsx) shows household totals and item links. `#item/<id>/spending` opens the usual detail page with a link back to the report. |
 | `#backup` | [BackupPage](../src/BackupPage.tsx) owns the selected collection, preview snapshot and confirmation state. |
 
 [DemoStorage](../src/demo.ts) implements the Storage interface using an
@@ -165,6 +166,18 @@ can exceed JavaScript's safe integer range, so totals use `bigint` and
 pass a scaled decimal string to the currency formatter. The summary is
 derived on render. It adds no stored fields or backup keys and never
 reads calculator inputs.
+
+[householdSpending](../src/repairs.ts) groups matching entries by item ID
+and filters on the year of the saved event date. Each included item with
+entries contributes its own repair summary once. Totals remain separate
+by currency. Sorting compares only the selected currency, puts missing
+amounts after zero and retains the household's name order for ties.
+The dashboard uses active items across all years independently of search.
+App keeps report filters in memory across item visits, resets them on
+household switches and never stores them in backups, URLs or titles.
+The edit and comparison routes carry the optional `/spending` suffix
+back to item details. A selected year or sort currency stays available
+when another tab edits away its last matching repair.
 
 ## Storage and compatibility
 

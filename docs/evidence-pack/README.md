@@ -11,6 +11,44 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Household spending
+
+**December 18, 2026 · Local working tree after `981b52e`.** In an isolated
+Edge profile, five fictional items and twelve repair entries produced
+INR 24,500.00 with two missing costs. The [desktop report](../screenshots/household-spending.png)
+and [320 CSS pixel report](../screenshots/household-spending-mobile.png)
+show the same order and amounts. The first narrow layout put some amounts
+beside their item and others below. The revised layout stacks every amount
+under its item at that width.
+
+The [rule tests](../../src/spending.test.ts) cover identical item names,
+different event and service years, missing costs, recorded zeroes, currency
+ordering and archived items. The [demo check](../../src/App.test.tsx)
+verifies that leaving the demo resets report settings and preserves the
+saved household. All 170 Vitest tests, lint, the production build and a
+separate TypeScript check of the browser acceptance suite passed.
+
+The [browser workflow](../../tests/browser/acceptance.e2e.ts) checked
+keyboard navigation, focus, year and archive filters, separate currency
+totals, returning from an item, unchanged storage and recalculation after
+an edit in another tab. Axe found no violations on the report. In a
+separate Edge profile, a fictional household with 9,600 one-rupee repairs
+across 2,000 items showed INR 9,600.00 and 2,000 rows after sorting. The
+page stayed within 320 CSS pixels.
+
+Edge passed 83 tests. Touch-enabled WebKit passed 75 and skipped eight
+desktop file-writing cases. The existing empty dashboard arrow still had
+an inconclusive axe contrast result. Physical phones, screen readers and
+deployment were outside these checks.
+
+The pre-merge review found that editing an item or opening its calculator
+lost the route back to the report. Moving the last repair out of a selected
+year could also broaden the results to all years. After both fixes, the
+expanded browser test returned to the filtered report after calculator
+use, edit cancellation and save. A date change in a sibling tab left the
+selected year empty until the user chose All years. The full rerun passed
+83 cases in Edge and 75 in touch-enabled WebKit with the same eight skips.
+
 ## Repair spending
 
 **December 18, 2026 · Local working tree after `b77a256`.** The

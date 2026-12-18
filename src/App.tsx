@@ -10,7 +10,8 @@ import Timeline, { RepairSpending } from './Timeline'
 import { HouseholdReadError, readHousehold, setArchived } from './repository'
 import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
-import { dashboardRepairs, itemRepairs, type Repair } from './repairs'
+import { dashboardRepairs, defaultSpendingFilters, itemRepairs, type Repair } from './repairs'
+import { SpendingOverview, SpendingReport } from './SpendingReport'
 import Shell from './Shell'
 import ItemForm from './ItemForm'
 import { displayDate, localDay, searchItems, warrantyStatus, type Item } from './items'
@@ -127,10 +128,12 @@ function Dashboard({ items: allItems, today, repairs, demo, enterDemo, children 
       </section>
       </div>
     </div>
+    <SpendingOverview items={allItems} repairs={repairs} />
   </>
 }
 
-function Detail({ item, repairs, today, onArchive, children }: {
+function Detail({ item, repairs, today, onArchive, children, itemPath }: {
+  itemPath: string
   item: Item; repairs: Repair[]; today: string; onArchive: () => Promise<void>; children: ReactNode
 }) {
   const [error, setError] = useState('')
@@ -150,8 +153,9 @@ function Detail({ item, repairs, today, onArchive, children }: {
     return value && <Link href={href}>{value}</Link>
   }
   return <>
-    <Link className="back" href="#home">← Dashboard</Link>
-    <div className="page-title"><h1 tabIndex={-1}>{item.name}</h1><Link className="button" href={'#edit/' + item.id}>Edit item</Link></div>
+    {itemPath.endsWith('/spending') ? <Link className="back" href="#spending">← Household spending</Link>
+      : <Link className="back" href="#home">← Dashboard</Link>}
+    <div className="page-title"><h1 tabIndex={-1}>{item.name}</h1><Link className="button" href={'#edit/' + itemPath}>Edit item</Link></div>
     {item.archived && <p className="archive-label">Archived item</p>}
     <article className="sheet detail">
       <div className="section-head"><h2>Request a repair</h2><RepairRequest item={item} repairs={repairs} /></div>
@@ -177,7 +181,7 @@ function Detail({ item, repairs, today, onArchive, children }: {
         <dl>{fact('Applies to', row.scope)}{fact('Warranty term', row.term)}</dl></li>)}</ul> : <p>Not recorded</p>}
       <p className="hint">The provider confirms whether a repair qualifies for coverage.</p>
     </article>
-    <div className="calculator-link"><Link href={'#compare/' + item.id}>Compare repair and replacement</Link></div>
+    <div className="calculator-link"><Link href={'#compare/' + itemPath}>Compare repair and replacement</Link></div>
     {children}
     <div className="actions"><button className="secondary" onClick={event => {
       if (!guard?.confirm(archive, event.currentTarget)) void archive()
@@ -201,6 +205,7 @@ export default function App() {
   const activeView = useRef(view)
   const { route, demo } = view
   const [store, setStore] = useState(() => load())
+  const [spendingFilters, setSpendingFilters] = useState(defaultSpendingFilters)
   const fileBackup = useFileBackup(Boolean(demo || store.error))
   const [notice, setNotice] = useState({ route: '', text: '' })
   const { watch, confirm, dismiss, dialog, draft } = useLeaveGuard()
@@ -220,6 +225,7 @@ export default function App() {
     }, link)
   }
   function switchHousehold() {
+    setSpendingFilters(defaultSpendingFilters)
     setNotice({ route: '', text: '' })
     const next = demo ? undefined : createDemo()
     activeView.current = { route: '#home', demo: next }
@@ -271,7 +277,8 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', refresh) }
   }, [today])
-  const [screen, id] = route.slice(1).split('/')
+  const [screen, id, origin] = route.slice(1).split('/')
+  const itemPath = id + (origin === 'spending' ? '/spending' : '')
   const item = store.items.find(entry => entry.id === id)
   const itemDetails = screen === 'item' && Boolean(item)
   useEffect(() => {
@@ -295,7 +302,10 @@ export default function App() {
     page = <StorageRecovery key={store.error.reason} error={store.error} retry={() => setStore(load(demo))} />
   } else if (screen === 'add' || screen === 'edit') {
     page = <ItemForm key={route} editing={screen === 'edit'} storage={demo} item={screen === 'edit' ? item : undefined}
-      onSave={savedId => afterWrite('#item/' + savedId, 'Item saved.')} />
+      cancel={screen === 'edit' ? '#item/' + itemPath : '#home'}
+      onSave={savedId => afterWrite('#item/' + (screen === 'edit' ? itemPath : savedId), 'Item saved.')} />
+  } else if (screen === 'spending') {
+    page = <SpendingReport items={store.items} repairs={store.repairs} filters={spendingFilters} change={setSpendingFilters} />
   } else if (screen === 'backup') {
     page = <Backup storage={demo} fileBackup={fileBackup} onRestore={result => {
       if (!result) return afterWrite('#home', 'Household backup restored.')
@@ -303,10 +313,10 @@ export default function App() {
       afterWrite('#item/' + result.itemId, message)
     }} />
   } else if (screen === 'compare' && item) {
-    page = <Calculator key={item.id} item={item} />
+    page = <Calculator key={item.id} item={item} back={'#item/' + itemPath} />
   } else if (screen === 'item' && item) {
     const repairs = itemRepairs(item.id, store.repairs)
-    page = <Detail key={item.id} item={item} repairs={repairs} today={today} onArchive={async () => {
+    page = <Detail key={item.id} item={item} repairs={repairs} today={today} itemPath={itemPath} onArchive={async () => {
       const editor = draft.current
       const approved = editor()
       await setArchived(item, !item.archived, demo)
