@@ -1,4 +1,4 @@
-import { decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
+import { collectionVersion, decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
 import { emptyFields, type Fields, type Item, type Warranty } from './items'
 import type { Repair, RepairFields } from './repairs'
 import { captureSnapshot, historyEnabled, historyKey, historyUnavailable, listSnapshots, readSnapshot, removeSnapshot } from './backupHistory'
@@ -67,7 +67,7 @@ function decodeHousehold({ raw, legacy }: ReturnType<typeof readSource>) {
       return { collection, legacy: collection.items.length > 0 }
     }
     const value = JSON.parse(raw)
-    return { collection: decodeCollection(value), legacy: value.version === 2 }
+    return { collection: decodeCollection(value), legacy: value.version !== collectionVersion }
   } catch {
     // Parser messages can include excerpts from a household record.
     throw new HouseholdReadError('records')

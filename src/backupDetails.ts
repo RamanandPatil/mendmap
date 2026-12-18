@@ -15,10 +15,10 @@ const itemLabels: Record<keyof Fields, string> = {
 }
 const repairLabels: Record<Exclude<keyof RepairFields, 'currency' | 'cost'>, string> = {
   issue: 'Issue or event', eventDate: 'Event date', serviceDate: 'Service date', part: 'Affected part number',
-  contact: 'Contact route used', ticket: 'Ticket reference', outcome: 'Outcome',
+  contact: 'Contact route used', ticket: 'Ticket reference', status: 'Repair status', outcome: 'Outcome',
 }
 
-function fields<K extends string>(labels: Record<K, string>, before?: Record<K, string>, after?: Record<K, string>) {
+function fields<K extends string>(labels: Record<K, string>, before?: Partial<Record<K, string>>, after?: Partial<Record<K, string>>) {
   return (Object.keys(labels) as K[]).map(key => ({
     label: labels[key], current: before?.[key], incoming: after?.[key],
   }))

@@ -40,10 +40,13 @@ and six repairs relative to the local day. Demo writes bypass browser locks and
 affect only this map. Reload drops it. Exit reads the saved household again.
 
 The dashboard receives items and repairs from the same household. For both
-households, [upcomingVisits](../src/repairs.ts) matches repairs to active
-items by ID and sorts today's and future service dates. Each visit links
-to the item's detail page. Blank and past dates stay off the list. The
-dashboard derives the list on render, so edits, archive changes, storage
+households, [dashboardRepairs](../src/repairs.ts) matches repairs to active
+items by ID. Open repairs and Scheduled visits past their local service day
+appear in Needs attention, oldest first by event date and service date
+respectively. Scheduled and unmarked visits dated today or later appear
+in Upcoming repairs, soonest first. Completed and Cancelled stay in the
+timeline. Each reminder links to its item. The
+dashboard derives both lists on render, so edits, archive changes, storage
 events and the local day refresh need no separate schedule or stored copy.
 Event dates still order the timeline. Only the demo adds relative labels
 to warranty dates.
@@ -121,7 +124,7 @@ following is a valid empty collection. **Confirming this replacement clears
 the household.**
 
 ```json
-{"format":"MendMap","version":3,"items":[],"repairs":[]}
+{"format":"MendMap","version":4,"items":[],"repairs":[]}
 ```
 
 | Record | Stored fields and constraints |
@@ -129,6 +132,13 @@ the household.**
 | [Item](../src/items.ts) | `id`, boolean `archived`, `warranties` and string fields `name`, `brand`, `model`, `serial`, `part`, `purchaseDate`, `channel`, `seller`, `warrantyEnd`, `coverage`, `phone`, `email`, `website`, `serviceUrl`, `note`. Only the name needs content. The channel can be blank, Online, In store or Other. Links require HTTP(S) with a host. Email has a single-address check. |
 | Warranty row | Ordered `scope` and `term` strings. Either may be empty. The form omits wholly blank rows and the schema rejects them. Component terms never set the whole-item date. |
 | [Repair](../src/repairs.ts) | `id`, existing parent `itemId`, nonblank `issue`, required `eventDate` defaulting to today, plus `part`, `contact`, `ticket`, `serviceDate`, `outcome`, `cost` and `currency`. A cost can be blank. Currency defaults to INR. Editing preserves the repair ID. |
+
+Version 4 adds the optional repair key `status`. Its only values are Open,
+Scheduled, Completed and Cancelled. Scheduled requires a valid service date.
+Clearing status omits the key, so migration adds no bytes to existing repairs.
+Versions 2 and 3 reject the key. No outcome or date implies a status.
+Backup comparisons check both key counts and values to detect clearing or
+adding a status. The preview labels the change **Repair status**.
 
 Optional text fields use empty strings in memory. Model, serial and part
 numbers preserve leading zeroes. The serial is single-line manual text
@@ -183,7 +193,7 @@ in an empty, separate profile. The affected household cannot supply a
 validated comparison snapshot, so recovery offers no in-place replacement.
 
 Version 3 adds the optional `serial` key. Storage and backup inspection use
-the same decoder. Version 2 must omit this key. Both versions supply an
+the same decoder. Version 2 must omit this key. All versions supply an
 empty string for an absent serial before validation. An explicit number,
 null, line break or oversized value fails validation. The serializer omits
 empty serials for storage, export, size checks and snapshot comparisons.
@@ -191,9 +201,9 @@ This keeps a full version 2 collection within the byte limit and avoids
 false conflicts when another tab upgrades an unrelated item.
 
 Reading or exporting an older household leaves storage unchanged. Reload
-older tabs before the first successful write, which stores version 3.
+older tabs before the first successful write, which stores version 4.
 The repository verifies the write before removing unchanged version 1
-keys. Builds that only understand version 2 cannot read upgraded households.
+keys. Builds that only understand earlier versions cannot read upgraded households.
 
 The validator requires the exact field sets, scalar types, valid dates and
 contacts, supported currencies and existing repair parents. IDs must be
@@ -216,8 +226,8 @@ control. The locked write and backup validation still enforce all limits.
 ## Backup and restore
 
 [backup.ts](../src/backup.ts) exports the validated collection through a
-temporary blob URL. Version 3 JSON includes saved serial numbers, archived
-items and repair IDs. Both version 2 and version 3 backups can be restored.
+temporary blob URL. Version 4 JSON includes saved serial numbers, archived
+items, repair IDs and recorded statuses. Versions 2 through 4 can be restored.
 Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
@@ -284,7 +294,7 @@ under the household lock. It compares the entire household and, for history,
 the entire source snapshot with the preview. The optional recovery snapshot
 contains the household before any additions. The write rechecks the current
 household and history setting after asynchronous work. It saves the combined
-collection once, preserving IDs, archive flags and repair links in format 3.
+collection once, preserving IDs, archive flags and repair links in format 4.
 The usual save event updates a connected file. Demo recovery uses only
 the in-memory store. A successful recovery opens the item on the same visit.
 
@@ -313,7 +323,8 @@ history off. Ordinary edits do not access the snapshot store.
 
 [Snapshot storage](../src/backupHistory.ts) keeps one newest-first list
 in a separate IndexedDB database. Each entry contains a random ID, the
-creation time and a serialized, validated household. Format 3 is unchanged.
+creation time and a serialized, validated household. Existing snapshots
+use the same decoder as downloaded files.
 The history itself is never exported. The browser can hold up to five
 2 MiB payloads plus metadata, subject to quota. Matching the newest
 payload avoids an extra copy. Inserting a new snapshot and dropping the

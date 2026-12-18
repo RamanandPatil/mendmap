@@ -5,7 +5,8 @@ import { lengthIssue } from './limits'
 export const repairFields = {
   issue: '', eventDate: '', part: '', contact: '', ticket: '', serviceDate: '', outcome: '', cost: '', currency: 'INR',
 }
-export type RepairFields = typeof repairFields
+export const repairStatuses = ['Open', 'Scheduled', 'Completed', 'Cancelled']
+export type RepairFields = typeof repairFields & { status?: string }
 export type Repair = RepairFields & { id: string; itemId: string }
 
 export function itemRepairs(itemId: string, repairs: Repair[]) {
@@ -41,15 +42,21 @@ export function requestMessage(name: string, details: string[][], issue?: string
   ].filter(Boolean).join('\n\n')
 }
 
-export function upcomingVisits(activeItems: Item[], repairs: Repair[], today: string) {
+export function dashboardRepairs(activeItems: Item[], repairs: Repair[], today: string) {
   const active = new Map(activeItems.map(item => [item.id, item]))
-  const visits: { item: Item; repair: Repair }[] = []
+  const upcoming: { item: Item; repair: Repair }[] = []
+  const attention: typeof upcoming = []
   for (const repair of repairs) {
-    if (repair.serviceDate < today) continue
     const item = active.get(repair.itemId)
-    if (item) visits.push({ item, repair })
+    if (!item || repair.status === 'Completed' || repair.status === 'Cancelled') continue
+    if (repair.status === 'Open' || (repair.status === 'Scheduled' && repair.serviceDate < today)) {
+      attention.push({ item, repair })
+    } else if (repair.serviceDate >= today) upcoming.push({ item, repair })
   }
-  return visits.sort((a, b) => a.repair.serviceDate.localeCompare(b.repair.serviceDate))
+  const since = (repair: Repair) => repair.status === 'Open' ? repair.eventDate : repair.serviceDate
+  attention.sort((a, b) => since(a.repair).localeCompare(since(b.repair)))
+  upcoming.sort((a, b) => a.repair.serviceDate.localeCompare(b.repair.serviceDate))
+  return { attention, upcoming }
 }
 
 export function repairIssue(fields: RepairFields): { field: keyof RepairFields; message: string } | undefined {
@@ -57,6 +64,12 @@ export function repairIssue(fields: RepairFields): { field: keyof RepairFields; 
   const problem = lengthIssue(fields, repairFields)
   if (problem) return problem
   if (!validDay(fields.eventDate)) return { field: 'eventDate', message: 'Enter a valid event date.' }
+  if (fields.status !== undefined && !repairStatuses.includes(fields.status)) {
+    return { field: 'status', message: 'Choose a listed repair status.' }
+  }
+  if (fields.status === 'Scheduled' && !fields.serviceDate) {
+    return { field: 'serviceDate', message: 'Enter a service date or change the repair status.' }
+  }
   if (fields.serviceDate && !validDay(fields.serviceDate)) {
     return { field: 'serviceDate', message: 'Enter a valid service date.' }
   }

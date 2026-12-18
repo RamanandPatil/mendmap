@@ -11,6 +11,38 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Repair follow-up
+
+**December 18, 2026 · Local working tree after `82adaf6`.** The
+[dashboard example](../screenshots/repair-follow-up.png) shows two
+fictional repairs in an isolated Edge profile. One scheduled date has
+passed and one repair is open. The app leaves the outcome to the user.
+
+The [tests](../../src/backup.test.tsx) cover format 3 migration without
+assigning status, all four choices, invalid values, missing service dates,
+removing status in a backup comparison and the local service day boundary.
+All 165 Vitest tests, lint, production build and standalone TypeScript
+checks for the two changed browser suites passed.
+
+In a separate Edge check, a fresh profile restored the downloaded format 4
+file with explicit confirmation. Storage matched the exported JSON byte
+for byte. With the clock set to December 15 in India, one repair needed
+attention and one was due that day. Reloading with the clock on December 16
+showed both in Needs attention and no upcoming visits. Archiving the item
+removed the section.
+
+The [repair status workflow](../../tests/browser/acceptance.e2e.ts) passed
+in Edge and touch-enabled WebKit. It checked missing-date focus, edits,
+reload, a sibling dashboard and clearing status. The new section fit at
+320 CSS pixels and axe found no violations there. The empty dashboard
+arrow still had an inconclusive contrast result.
+
+On December 18, Edge initially passed 80 tests and timed out after five
+seconds waiting for the keyboard PDF file picker. Repeating the full
+Edge suite alone on the same build passed all 81 without changing the
+test. WebKit passed 73 and skipped eight desktop file-writing cases.
+Physical phones, screen readers, deployment and rollback were untested.
+
 ## Document date recognition
 
 **December 14, 2026 · Local working tree after `0350011`.** The

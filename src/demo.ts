@@ -69,15 +69,15 @@ export function createDemo(today = new Date()) {
     { ...repairFields, id: 'demo-visit', itemId: 'demo-washer', issue: 'Drum made a clicking sound',
       eventDate: day(-16), serviceDate: day(-12), outcome: 'Technician reseated the drum guard.', cost: '80', currency: 'USD' },
     { ...repairFields, id: 'demo-seal', itemId: 'demo-dishwasher', issue: 'Water collecting below the door',
-      eventDate: day(-4), serviceDate: day(0), part: 'DS-04', contact: 'Support email', ticket: 'WR-104' },
+      eventDate: day(-4), status: 'Scheduled', serviceDate: day(0), part: 'DS-04', contact: 'Support email', ticket: 'WR-104' },
     { ...repairFields, id: 'demo-fridge-visit', itemId: 'demo-fridge', issue: 'Fresh-food drawer is freezing',
       eventDate: day(-2), serviceDate: day(1), contact: 'Support phone', ticket: 'NW-218' },
     { ...repairFields, id: 'demo-brush', itemId: 'demo-vacuum', issue: 'Brush roller stops turning',
       eventDate: day(-1), serviceDate: day(5), part: 'BR-09', contact: 'Service form', ticket: 'BW-009' },
     { ...repairFields, id: 'demo-filter', itemId: 'demo-purifier', issue: 'Filter indicator stays on',
-      eventDate: day(-2), contact: 'Asked support for the reset procedure' },
+      eventDate: day(-2), status: 'Open', contact: 'Asked support for the reset procedure' },
     { ...repairFields, id: 'demo-fan-switch', itemId: 'demo-fan', issue: 'Speed switch stuck',
-      eventDate: day(-90), serviceDate: day(-84), outcome: 'Switch replaced.', cost: '24', currency: 'USD' },
+      eventDate: day(-90), status: 'Completed', serviceDate: day(-84), outcome: 'Switch replaced.', cost: '24', currency: 'USD' },
   ]
   storage.setItem(collectionKey, serializeRecord(collection))
   return storage

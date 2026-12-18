@@ -2,8 +2,9 @@ import { emptyFields, validate, type Item } from './items'
 import { repairFields, validateRepair, type Repair } from './repairs'
 import { maxFieldLength, maxWarrantyRows } from './limits'
 
-export type Collection = { format: 'MendMap'; version: 3; items: Item[]; repairs: Repair[] }
-export const emptyCollection = (): Collection => ({ format: 'MendMap', version: 3, items: [], repairs: [] })
+export const collectionVersion = 4
+export type Collection = { format: 'MendMap'; version: typeof collectionVersion; items: Item[]; repairs: Repair[] }
+export const emptyCollection = (): Collection => ({ format: 'MendMap', version: collectionVersion, items: [], repairs: [] })
 export const maxBytes = 2 * 1024 * 1024
 const maxItems = 2000
 
@@ -36,14 +37,18 @@ export function serializeRecord(record: unknown) {
 }
 
 export function decodeCollection(value: unknown): Collection {
-  if (object(value) && (value.version === 2 || value.version === 3) && Array.isArray(value.items)) {
+  if (object(value) && (value.version === 2 || value.version === 3 || value.version === collectionVersion) && Array.isArray(value.items)) {
+    if (value.version !== collectionVersion && Array.isArray(value.repairs) &&
+      value.repairs.some(repair => object(repair) && Object.hasOwn(repair, 'status'))) {
+      throw new Error('Invalid fields in repair.')
+    }
     const previous = value.version === 2
     if (value.items.length > maxItems) throw new Error('Invalid item list or item limit exceeded.')
     const items = value.items.map(item => {
       if (!object(item) || (previous && Object.hasOwn(item, 'serial'))) throw new Error('Invalid fields in item.')
       return Object.hasOwn(item, 'serial') ? item : { ...item, serial: '' }
     })
-    value = { ...value, version: 3, items }
+    value = { ...value, version: collectionVersion, items }
   }
   validateCollection(value)
   return value
@@ -51,7 +56,7 @@ export function decodeCollection(value: unknown): Collection {
 
 export function validateCollection(value: unknown): asserts value is Collection {
   shape(value, ['format', 'version', 'items', 'repairs'], 'collection')
-  if (value.format !== 'MendMap' || value.version !== 3) throw new Error('Unsupported MendMap format or version.')
+  if (value.format !== 'MendMap' || value.version !== collectionVersion) throw new Error('Unsupported MendMap format or version.')
   if (!Array.isArray(value.items) || value.items.length > maxItems) throw new Error('Invalid item list or item limit exceeded.')
   if (!Array.isArray(value.repairs) || value.repairs.length > 10000) throw new Error('Invalid repair list or repair limit exceeded.')
   const itemIds = new Set<string>()
@@ -74,10 +79,11 @@ export function validateCollection(value: unknown): asserts value is Collection 
   }
   const fields = Object.keys(repairFields)
   for (const repair of value.repairs) {
-    shape(repair, [...fields, 'id', 'itemId'], 'repair')
+    const keys = object(repair) && Object.hasOwn(repair, 'status') ? [...fields, 'status'] : fields
+    shape(repair, [...keys, 'id', 'itemId'], 'repair')
     uniqueId(repair.id, ids, 'repair')
     if (!itemIds.has(repair.itemId as string)) throw new Error('Repair references a missing item.')
-    strings(repair, fields, 'repair')
+    strings(repair, keys, 'repair')
     const problem = validateRepair(repair as Repair)
     if (problem) throw new Error(problem)
   }

@@ -35,8 +35,8 @@ replaces your saved household if you confirm.
 
 **Release status, December 13, 2026.** Sites version 7 is public.
 Before replacing a household, you can now [review what will change](#review-a-replacement).
-Reload other MendMap tabs before saving. The first successful save upgrades
-older households to format 3. Keep any original backups for older builds.
+That release uses household format 3. The local build uses format 4 for
+repair status. [Check compatibility before saving](#privacy-and-backups).
 [Release evidence](docs/evidence-pack/README.md#sites-version-7) ·
 [Review findings](docs/project-review.md#release-decision)
 
@@ -87,8 +87,8 @@ name. Matching **Archived items** open in a separate group.
 
 Try `Fernworks` in the fictional demo. Look for the active Laundry washer
 and the archived Retired desk fan. Choose **Clear** to show the full list
-and return focus to the search box. Search leaves both upcoming date
-lists alone. Leaving the dashboard or switching households clears the query.
+and return focus to the search box. Search leaves the dashboard reminders
+alone. Leaving the dashboard or switching households clears the query.
 
 ### Find your next service visit
 
@@ -96,14 +96,23 @@ lists alone. Leaving the dashboard or switching households clears the query.
 today onward, soonest first. Each entry shows the service date, item and
 issue. Select the item to open its repair timeline below the call summary.
 
-Use **Log repair** or **Edit repair** to set **Service date**. Change it to
-reschedule or clear it to remove the visit from the list. The event date
-keeps its place in the repair history. Visits drop off after their local
-calendar day. MendMap sends no notifications.
+Use **Log repair** or **Edit repair** to choose an optional **Repair status**.
+The event date keeps its place in the timeline.
+
+| Repair status | Where to find it |
+| --- | --- |
+| Open | [Needs attention](docs/screenshots/repair-follow-up.png), even if a previous service date is still recorded. |
+| Scheduled | Enter a **Service date**. The visit stays in **Upcoming repairs** through that local day, then moves to **Needs attention**. |
+| Completed or Cancelled | The timeline keeps the repair and its dates. Both dashboard lists hide it. |
+| Not recorded | Existing repairs keep their original behavior. Today's and future service dates appear in **Upcoming repairs**. |
+
+If a technician misses a visit, select the item in **Needs attention**,
+choose **Edit repair**, and change the service date to reschedule.
+Choose **Open** while waiting for a new date. MendMap sends no notifications.
 
 **Upcoming warranty dates** lists whole-item end dates separately.
-**Archive item** hides a record from the active collection and both date
-lists while keeping its history. Open **Archived items** and choose
+**Archive item** hides a record from the active collection and dashboard
+reminders while keeping its history. Open **Archived items** and choose
 **Return to collection** to bring it back.
 
 ### Correct a long field or extra warranty row
@@ -209,10 +218,11 @@ calculator clears its inputs.
 - MendMap reads older items and version 2 backups with a blank
   serial number. An old free-text term appears as an editable warranty row
   with a blank scope. Reload other MendMap tabs before saving. The next
-  successful write upgrades the household to format 3.
-- **Older builds, including Sites versions 3 through 5, cannot read format 3.**
+  successful write upgrades older households to format 4. Version 2 and 3
+  backups restore with repair status left unset.
+- **Builds that only support format 3 or earlier cannot read format 4.**
   Keep a copy of your original backup if you need it for an older build.
-  MendMap exports format 3 even before you save an edit. Exporting
+  MendMap exports format 4 even before you save an edit. Exporting
   alone leaves the stored household unchanged.
 - MendMap has no account, sync service, analytics or document upload server.
   It loads reader assets from the app's origin and processes files on-device.

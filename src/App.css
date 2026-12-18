@@ -79,6 +79,8 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .paper::after { transform: rotate(5deg); background: #f3f2df; }
 .paper i { position: absolute; z-index: 1; inset: 1.4rem .75rem; transform: rotate(5deg); border-top: 3px solid #627b65; background: repeating-linear-gradient(transparent 0 7px, #a3ae95 7px 8px); }
 .upcoming { background: var(--sage); }
+.upcoming.attention { background: #fff5df; }
+.attention time { color: #794517; font-weight: 600; }
 .dashboard-dates { display: grid; gap: 1.25rem; }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
