@@ -11,6 +11,38 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Itemized comparison
+
+**December 18, 2026 · Local working tree after `3389197`.** In an isolated
+Edge profile the [fictional example](../screenshots/itemized-comparison.png)
+totaled INR 4,600 for repair and INR 19,500 for replacement. The estimated
+upfront difference was INR 14,900. At 320 CSS pixels the first layout
+wrapped only one subtotal. The [revised layout](../screenshots/itemized-comparison-mobile.png)
+shows both amounts below their labels. A JSON download after leaving the
+calculator matched browser storage byte for byte. It contained no estimate
+and the sample item still had zero repair entries.
+
+The [calculator tests](../../src/calculator.test.tsx) cover the six
+currencies, missing amounts, zero, invalid entries, switching modes and
+rechecking decimal precision on currency changes. A KWD example near
+the per-field limit preserved a difference of −0.001. All 179 Vitest tests,
+lint, the production build and a separate TypeScript check of the browser
+acceptance suite passed.
+
+The [browser test](../../tests/browser/acceptance.e2e.ts) used the keyboard
+to select detailed mode and fill all six amounts. Clearing the product
+price with fees present exposed a specific prompt linked to that field.
+Restoring the price brought back the INR 14,900 difference. A negative installation
+charge removed the result and exposed an error description. Clearing it
+recalculated the difference as INR 13,900. Returning to the item and
+reopening the calculator restored simple mode with the detailed draft
+cleared. Axe reported no violations on the detailed calculator.
+
+Edge passed 84 cases. Touch-enabled WebKit passed 76 and skipped eight
+desktop file-writing cases. The empty dashboard arrow still had an
+inconclusive axe contrast result. Physical phones, screen readers and
+deployment were outside these checks.
+
 ## Household spending
 
 **December 18, 2026 · Local working tree after `981b52e`.** In an isolated

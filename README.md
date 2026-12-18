@@ -240,6 +240,27 @@ A negative result favors replacement and zero means equal costs. The estimate
 excludes future faults, lifespan and expenses you didn't enter. Leaving the
 calculator clears its inputs.
 
+### Compare individual charges
+
+Choose **Detailed cost breakdown** when you have separate charges. Enter
+at least one repair amount and the **Product price**. Leave unused fees
+blank. Enter zero for a free option. If the product price includes
+delivery, leave **Delivery** blank to avoid counting it twice.
+
+| Repair | INR | Replacement | INR |
+| --- | ---: | --- | ---: |
+| Spare parts | 3,500 | Product price | 18,000 |
+| Labour | 800 | Delivery | 500 |
+| Technician visit | 300 | Installation | 1,000 |
+| **Repair total** | **4,600** | **Replacement total** | **19,500** |
+
+In this [example](docs/screenshots/itemized-comparison.png), the repair
+costs an estimated INR 14,900 less upfront. On [narrow screens](docs/screenshots/itemized-comparison-mobile.png)
+the replacement fields follow the repair fields. Only the visible mode
+contributes to the estimate. Switching modes keeps both sets of inputs
+until you leave. Changing currency rechecks decimal places without
+converting amounts. Estimates stay out of repair history, spending and backups.
+
 ## Privacy and backups
 
 - Records live in this browser profile's `localStorage` for the exact site
