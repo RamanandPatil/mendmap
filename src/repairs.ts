@@ -13,6 +13,20 @@ export function itemRepairs(itemId: string, repairs: Repair[]) {
   return repairs.filter(entry => entry.itemId === itemId).sort((a, b) => b.eventDate.localeCompare(a.eventDate))
 }
 
+export function repairSpending(entries: Pick<Repair, 'cost' | 'currency'>[]) {
+  const totals = new Map<Currency, bigint>()
+  let recorded = 0
+  for (const { cost, currency } of entries) {
+    if (!cost) continue
+    const code = currency as Currency
+    const amount = minorUnits(cost, code)
+    if (amount === null) continue
+    totals.set(code, (totals.get(code) ?? 0n) + BigInt(amount))
+    recorded++
+  }
+  return { totals, recorded, missing: entries.length - recorded }
+}
+
 export function requestDetails(item: Item, repair?: Repair) {
   const fields = [
     ['Brand', item.brand], ['Model number', item.model], ['Serial number', item.serial],

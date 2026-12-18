@@ -2,9 +2,13 @@ export const precision = { INR: 2, USD: 2, EUR: 2, GBP: 2, JPY: 0, KWD: 3 } as c
 export type Currency = keyof typeof precision
 export const currencies = Object.keys(precision) as Currency[]
 
-export function formatMoney(amount: number, currency: Currency) {
+export function formatMoney(amount: number | bigint, currency: Currency) {
+  // Keep large totals exact when shifting minor units to the currency's decimal scale.
+  const value = typeof amount === 'bigint'
+    ? (amount + 'e-' + precision[currency]) as Intl.StringNumericLiteral
+    : amount / 10 ** precision[currency]
   return new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'code' })
-    .format(amount / 10 ** precision[currency])
+    .format(value)
 }
 
 export function compareCosts(repair: string, replacement: string, currency: Currency) {

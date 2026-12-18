@@ -11,6 +11,32 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Repair spending
+
+**December 18, 2026 · Local working tree after `b77a256`.** The
+[summary example](../screenshots/repair-spending.png) shows a fictional
+dishwasher in Edge. Four entries with INR 3,500, INR 5,000, zero and a
+blank produced INR 8,500.00 with three costs recorded and one missing.
+I checked the empty state and the layout at 320 CSS pixels. After a
+confirmed restore in a fresh Edge profile, the saved JSON matched the
+download byte for byte and the same totals appeared. Clearing the INR
+5,000 entry reduced spending to INR 3,500.00 with two missing amounts.
+
+The [rule and workflow tests](../../src/history.test.tsx) check item
+isolation, blank and zero amounts, mixed currencies, editing and exact
+formatting at the 10,000-repair limit. The largest test total preserves
+the last cent above the safe integer range for JavaScript numbers.
+
+All 167 Vitest tests, lint, the production build and the separate browser
+TypeScript check passed. The [browser workflows](../../tests/browser/acceptance.e2e.ts)
+checked individual repair recovery, separate currency totals, calculator
+isolation, a sibling edit followed by reload and reflow at 320 CSS pixels.
+Edge passed 82 cases. Touch-enabled WebKit passed 74 and skipped eight
+desktop file-writing cases. Axe found no violations in the spending
+section. The decorative empty dashboard arrow still had an inconclusive
+contrast result. Physical phones, screen readers and deployment were
+outside these checks.
+
 ## Repair follow-up
 
 **December 18, 2026 · Local working tree after `82adaf6`.** The

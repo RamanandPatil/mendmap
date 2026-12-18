@@ -103,7 +103,11 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .cost-result { margin-top: 1.5rem; padding: 1.2rem; background: var(--sage); border-radius: var(--radius); }
 .cost-result h3 { margin: 0 0 .5rem; }
 .equation { font-variant-numeric: tabular-nums; margin-bottom: .4rem; }
-.timeline { margin-top: 1.25rem; }
+.timeline, .spending { margin-top: 1.25rem; }
+.sheet.spending { background: var(--sage); }
+.spending dl { margin-top: 1rem; grid-template-columns: 2fr repeat(3, 1fr); }
+.spending dd { font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.spending dl > div:first-child dd { color: var(--green); }
 .events { list-style: none; padding: 0; }
 .events li, .repair-editor, .warranties li { padding-block: 1rem; border-top: 1px solid var(--line); }
 .events time { color: var(--muted); font-size: .9rem; }
@@ -148,6 +152,9 @@ dialog::backdrop { background: #243b32a0; }
 .document-choice input { width: auto; }
 @media (max-width: 760px) {
   .dashboard { grid-template-columns: 1fr; }
+  .spending dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem .5rem; }
+  .spending dl > div:first-child { grid-column: 1 / -1; }
+  .spending dl > div { display: flex; flex-direction: column; justify-content: space-between; }
 }
 @media (max-width: 550px) {
   .bar, main { width: calc(100% - 2rem); }
