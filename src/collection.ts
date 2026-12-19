@@ -1,8 +1,8 @@
-import { emptyFields, maintenanceIssue, validate, type Item, type Maintenance } from './items'
+import { emptyFields, maintenanceIssue, validDay, validate, type Item, type Maintenance } from './items'
 import { repairFields, validateRepair, type Repair } from './repairs'
 import { maxFieldLength, maxWarrantyRows } from './limits'
 
-export const collectionVersion = 5
+export const collectionVersion = 6
 export type Collection = { format: 'MendMap'; version: typeof collectionVersion; items: Item[]; repairs: Repair[] }
 export const emptyCollection = (): Collection => ({ format: 'MendMap', version: collectionVersion, items: [], repairs: [] })
 export const maxBytes = 2 * 1024 * 1024
@@ -23,8 +23,12 @@ function strings(value: Record<string, unknown>, keys: string[], category: strin
     if (typeof field !== 'string' || field.length > maxFieldLength) throw new Error('Invalid ' + category + ' field (' + key + ').')
   }
 }
+function validId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
+}
+
 function uniqueId(value: unknown, ids: Set<string>, category: string) {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(value) || ids.has(value)) {
+  if (!validId(value) || ids.has(value)) {
     throw new Error('Invalid or duplicate ' + category + ' ID.')
   }
   ids.add(value)
@@ -37,7 +41,8 @@ export function serializeRecord(record: unknown) {
 }
 
 export function decodeCollection(value: unknown): Collection {
-  if (object(value) && (value.version === 2 || value.version === 3 || value.version === 4 || value.version === collectionVersion) && Array.isArray(value.items)) {
+  if (object(value) && typeof value.version === 'number' && Number.isInteger(value.version) &&
+    value.version >= 2 && value.version <= collectionVersion && Array.isArray(value.items)) {
     if (value.version < 4 && Array.isArray(value.repairs) &&
       value.repairs.some(repair => object(repair) && Object.hasOwn(repair, 'status'))) {
       throw new Error('Invalid fields in repair.')
@@ -46,7 +51,8 @@ export function decodeCollection(value: unknown): Collection {
     if (value.items.length > maxItems) throw new Error('Invalid item list or item limit exceeded.')
     const items = value.items.map(item => {
       if (!object(item) || (version === 2 && Object.hasOwn(item, 'serial')) ||
-        (version < 5 && Object.hasOwn(item, 'maintenance'))) throw new Error('Invalid fields in item.')
+        (version < 5 && Object.hasOwn(item, 'maintenance')) ||
+        (version < 6 && Object.hasOwn(item, 'maintenanceHistory'))) throw new Error('Invalid fields in item.')
       return Object.hasOwn(item, 'serial') ? item : { ...item, serial: '' }
     })
     value = { ...value, version: collectionVersion, items }
@@ -66,7 +72,20 @@ export function validateCollection(value: unknown): asserts value is Collection 
   for (const item of value.items) {
     const keys = [...itemFields, 'id', 'archived', 'warranties']
     if (object(item) && Object.hasOwn(item, 'maintenance')) keys.push('maintenance')
+    if (object(item) && Object.hasOwn(item, 'maintenanceHistory')) keys.push('maintenanceHistory')
     shape(item, keys, 'item')
+    if (Object.hasOwn(item, 'maintenanceHistory')) {
+      if (!Array.isArray(item.maintenanceHistory) || !item.maintenanceHistory.length) throw new Error('Invalid maintenance history.')
+      const ids = new Set<string>()
+      for (const row of item.maintenanceHistory) {
+        shape(row, ['id', 'taskId', 'task', 'completed', 'notes'], 'maintenance completion')
+        uniqueId(row.id, ids, 'maintenance completion')
+        strings(row, ['task', 'completed', 'notes'], 'maintenance completion')
+        // A removed schedule leaves its history intact. Never require a live task here.
+        if (!validId(row.taskId) || !(row.task as string).trim() || /[\r\n]/.test(row.task as string) ||
+          !validDay(row.completed as string)) throw new Error('Invalid maintenance completion.')
+      }
+    }
     if (Object.hasOwn(item, 'maintenance')) {
       if (!Array.isArray(item.maintenance) || !item.maintenance.length) throw new Error('Invalid maintenance list.')
       const taskIds = new Set<string>()

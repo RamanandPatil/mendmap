@@ -1,5 +1,5 @@
 import { collectionVersion, decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
-import { emptyFields, type Fields, type Item, type Maintenance, type Warranty } from './items'
+import { completionIssue, dueAfterCompletion, emptyFields, localDay, type Fields, type Item, type Maintenance, type Warranty } from './items'
 import type { Repair, RepairFields } from './repairs'
 import { captureSnapshot, historyEnabled, historyKey, historyUnavailable, listSnapshots, readSnapshot, removeSnapshot } from './backupHistory'
 
@@ -245,6 +245,7 @@ export async function saveItem(fields: Fields, original?: Item, demo?: Storage,
     savedId = original?.id ?? crypto.randomUUID()
     const next: Item = { ...fields, id: savedId, archived, warranties }
     if (original?.maintenance) next.maintenance = original.maintenance
+    if (original?.maintenanceHistory) next.maintenanceHistory = original.maintenanceHistory
     upsert(current.items, next, original)
     return current
   }, demo, signal)
@@ -265,6 +266,22 @@ export function saveMaintenance(item: Item, original: Maintenance | undefined, f
     if (tasks.length) next.maintenance = tasks
     else delete next.maintenance
     upsert(current.items, next, item)
+    return current
+  }, demo, signal)
+}
+
+export function completeMaintenance(item: Item, entry: Maintenance, completed: string, notes: string,
+  demo?: Storage, signal?: AbortSignal) {
+  return change(current => {
+    const issue = completionIssue(completed, notes, localDay())
+    if (issue) throw new Error(issue.message)
+    const due = dueAfterCompletion(item, entry, completed)
+    if (!due) throw new Error('Edit the interval to keep the next date within year 9999.')
+    const maintenance = [...(item.maintenance ?? [])]
+    upsert(maintenance, { ...entry, due }, entry)
+    const record = { id: crypto.randomUUID(), taskId: entry.id, task: entry.task, completed, notes }
+    const maintenanceHistory = [...(item.maintenanceHistory ?? []), record]
+    upsert(current.items, { ...item, maintenance, maintenanceHistory }, item)
     return current
   }, demo, signal)
 }

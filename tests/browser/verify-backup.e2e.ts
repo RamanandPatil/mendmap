@@ -39,7 +39,7 @@ test('verification checks an exported file, detects equal-sized differences and 
   await (await picker).setFiles(await exported.path())
   await expect(dialog.getByRole('status')).toHaveText('Verified and up to date')
   await expect(dialog.getByText('All intact')).toBeVisible()
-  await expect(dialog.getByText('MendMap 5 · Supported')).toBeVisible()
+  await expect(dialog.getByText('MendMap 6 · Supported')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Replace household' })).toHaveCount(0)
   await choose.setInputFiles(file({ ...sample, items: [{ ...sample.items[0], serial: '003' }] }))
   await expect(dialog.getByRole('status')).toHaveText('Valid but different')

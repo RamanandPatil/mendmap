@@ -1,5 +1,5 @@
 import type { compareBackup } from './backup'
-import type { Fields, Item, Maintenance } from './items'
+import type { Fields, Item, Maintenance, MaintenanceCompletion } from './items'
 import type { Repair, RepairFields } from './repairs'
 
 export type Records = ReturnType<typeof compareBackup>['records']
@@ -57,6 +57,18 @@ function itemFields({ before, after, status }: ItemPair) {
     const current = describe(tasks.get(id))
     const nextTask = describe(incoming.get(id))
     if (status !== 'changed' || current !== nextTask) rows.push({ label: 'Maintenance task ' + position, current, incoming: nextTask })
+  }
+  const completions = (item?: Item) => new Map(item?.maintenanceHistory?.map(row => [row.id, row]))
+  const saved = completions(before)
+  const restored = completions(after)
+  const summary = (row?: MaintenanceCompletion) => row &&
+    [row.task, 'Completed ' + row.completed, 'Task ID ' + row.taskId, row.notes].filter(Boolean).join('\n')
+  let number = 0
+  for (const id of new Set([...saved.keys(), ...restored.keys()])) {
+    const current = summary(saved.get(id))
+    const incoming = summary(restored.get(id))
+    number++
+    if (status !== 'changed' || current !== incoming) rows.push({ label: 'Maintenance completion ' + number, current, incoming })
   }
   return rows
 }

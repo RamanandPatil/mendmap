@@ -9,7 +9,11 @@ export const emptyFields = {
 export type Fields = typeof emptyFields
 export type Warranty = { scope: string; term: string }
 export type Maintenance = { id: string; task: string; due: string; months: number; notes: string; paused: boolean }
-export type Item = Fields & { id: string; archived: boolean; warranties: Warranty[]; maintenance?: Maintenance[] }
+export type MaintenanceCompletion = { id: string; taskId: string; task: string; completed: string; notes: string }
+export type Item = Fields & {
+  id: string; archived: boolean; warranties: Warranty[]
+  maintenance?: Maintenance[]; maintenanceHistory?: MaintenanceCompletion[]
+}
 export const channels = ['Online', 'In store', 'Other']
 
 export function searchItems(items: Item[], query: string) {
@@ -46,6 +50,27 @@ export function nextMaintenanceDay(done: string, months: number) {
   if (!(date.getUTCFullYear() <= 9999)) return ''
   date.setUTCDate(Math.min(day, date.getUTCDate()))
   return date.toISOString().slice(0, 10)
+}
+
+export function completionIssue(completed: string, notes: string, today: string) {
+  if (!validDay(completed) || completed > today) {
+    return { field: 'completed', message: 'Enter a valid completion date of today or earlier.' }
+  }
+  return lengthIssue({ notes })
+}
+
+export function lastCompletions(item: Item) {
+  const dates = new Map<string, string>()
+  for (const { taskId, completed } of item.maintenanceHistory ?? []) {
+    if (completed > (dates.get(taskId) ?? '')) dates.set(taskId, completed)
+  }
+  return dates
+}
+
+export function dueAfterCompletion(item: Item, entry: Maintenance, completed: string) {
+  if (!validDay(completed)) return ''
+  const last = lastCompletions(item).get(entry.id)
+  return last && completed < last ? entry.due : nextMaintenanceDay(completed, entry.months)
 }
 
 export function upcomingMaintenance(items: Item[]) {

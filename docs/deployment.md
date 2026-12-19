@@ -39,11 +39,11 @@ file belong to version 3.
   apply only to that build.
 - [ ] Check the native file picker, TalkBack, cancellation and manual recovery
   on a physical phone. Record version and runtime. Use fictional data.
-- [ ] Verify a rollback build that understands household format 5. Sites
-  versions 6 and 7 cannot read upgraded records. Exercise version 2, 3 and 4
-  backups, add a serial, a repair status and a maintenance schedule, then
-  reload and restore the new version 5 backup in a fresh profile. Check
-  linked repairs, statuses, schedules and leading zeroes.
+- [ ] Verify a rollback build that understands household format 6. Sites
+  versions 6 and 7 cannot read upgraded records. Try backups from versions
+  2 through 5, add a serial, a repair status and a maintenance schedule, then
+  mark a task done. Reload and restore the new version 6 backup in a fresh
+  profile. Check linked repairs, statuses, schedules, completion notes and leading zeroes.
 - [ ] Follow the [Sites procedure](#publish-to-chatgpt-sites) with separate
   authorization for synchronization and deployment. Keep the prior verified
   release available. Confirm rollback can read the current household format.

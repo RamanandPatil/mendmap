@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { displayDate, localDay, maintenanceIssue, nextMaintenanceDay, upcomingMaintenance, type Item, type Maintenance } from './items'
+import {
+  completionIssue, displayDate, dueAfterCompletion, lastCompletions, localDay, maintenanceIssue,
+  nextMaintenanceDay, upcomingMaintenance, type Item, type Maintenance,
+} from './items'
 import { useDraftForm } from './DraftGuard'
 import { useFormError } from './formError'
-import { saveMaintenance } from './repository'
+import { completeMaintenance, saveMaintenance } from './repository'
 import Link from './Link'
 
 type Action = 'Add task' | 'Edit task' | 'Mark done' | 'Reschedule' | 'Pause' | 'Resume' | 'Remove'
@@ -22,7 +25,13 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
   const form = useRef<HTMLFormElement>(null)
   const [pending, setPending] = useState<AbortController>()
   const confirm = useDraftForm(form, Boolean(pending))
-  const next = action === 'Mark done' && entry ? nextMaintenanceDay(today, entry.months) : ''
+  const [completed, setCompleted] = useState(today)
+  const next = action === 'Mark done' && entry && completed <= today ? dueAfterCompletion(item, entry, completed) : ''
+
+  function completion(element: HTMLFormElement) {
+    const data = new FormData(element)
+    return { date: String(data.get('completed') ?? ''), notes: String(data.get('notes') ?? '').trim() }
+  }
 
   function read(element: HTMLFormElement) {
     const data = new FormData(element)
@@ -33,13 +42,16 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
     }
     if (!entry || action === 'Remove') return null
     if (action === 'Reschedule') return { ...entry, due: value('due') }
-    if (action === 'Mark done') return { ...entry, due: next }
     return { ...entry, paused: action === 'Pause' }
   }
   function check(element: HTMLFormElement) {
+    if (action === 'Mark done' && entry) {
+      const { date, notes } = completion(element)
+      return completionIssue(date, notes, localDay()) ?? (dueAfterCompletion(item, entry, date) ? undefined :
+        { message: 'Edit the interval to keep the next date within year 9999.' })
+    }
     const fields = read(element)
     if (!fields) return
-    if (action === 'Mark done' && !next) return { message: 'Edit the interval to keep the next date within year 9999.' }
     if (action === 'Reschedule' && fields.due < localDay()) return { field: 'due', message: 'Choose today or a later date.' }
     const issue = maintenanceIssue(fields)
     if (issue) return issue
@@ -65,11 +77,13 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
     const issue = check(event.currentTarget)
     error.report(issue)
     if (issue) return
-    const fields = read(event.currentTarget)
     const request = new AbortController()
     setPending(request)
     try {
-      await saveMaintenance(item, entry, fields, storage, request.signal)
+      if (action === 'Mark done' && entry) {
+        const { date, notes } = completion(event.currentTarget)
+        await completeMaintenance(item, entry, date, notes, storage, request.signal)
+      } else await saveMaintenance(item, entry, read(event.currentTarget), storage, request.signal)
       if (!request.signal.aborted) close(action === 'Mark done' ? 'Done. Next due ' + displayDate(next) + '.'
         : action === 'Remove' ? 'Maintenance task removed.' : 'Maintenance schedule saved.')
     } catch (cause) {
@@ -82,11 +96,21 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
     onCancel={event => { event.preventDefault(); cancel() }}>
     <h2 id="maintenance-title">{action}</h2>
     <p id="maintenance-context"><strong>{item.name}</strong>{entry && ' · ' + entry.task}</p>
-    {action === 'Mark done' && next && <p>Done today, {displayDate(today)}. The next reminder will be due on <strong>{displayDate(next)}</strong>.</p>}
-    {action === 'Remove' && <p>This permanently removes this task and its reminder from the item.</p>}
+    {action === 'Remove' && <p>This permanently removes the task and its reminder. Completed work stays in maintenance history.</p>}
     {action === 'Pause' && <p>Hide this reminder until you resume it. The due date stays the same.</p>}
     {action === 'Resume' && entry && <p>Resume reminders with the saved due date of {displayDate(entry.due)}.</p>}
     <form noValidate ref={form} onChange={error.recheck} onSubmit={submit}>
+      {action === 'Mark done' && entry && <div className="fields" inert={Boolean(pending)}>
+        <div><label>Completion date<input type="date" required name="completed" defaultValue={today} max={today}
+          onChange={event => setCompleted(event.target.value)} {...error.attributes('completed')} /></label>
+          {error.message('completed')}</div>
+        <div><label>Completion notes (optional)<textarea name="notes" {...error.attributes('notes')} /></label>
+          {error.message('notes')}</div>
+        <p aria-live="polite">{next && <>
+          {completed < (lastCompletions(item).get(entry.id) ?? '') && 'A later completion is already recorded. The reminder stays unchanged. '}
+          Next due <strong>{displayDate(next)}</strong>.
+        </>}</p>
+      </div>}
       {(editing || action === 'Reschedule') && <div className="fields" inert={Boolean(pending)}>
         {editing && <div><label>Task name<input required name="task" defaultValue={entry?.task} {...error.attributes('task')} /></label>
           {error.message('task')}</div>}
@@ -95,7 +119,7 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
         {editing && <>
           <div><label>Repeat every (months)<input name="months" inputMode="numeric" required
             defaultValue={entry?.months ?? 1} {...error.attributes('months')} /></label>{error.message('months')}
-            <p className="hint">After you mark it done, the next date counts from that day.</p></div>
+            <p className="hint">The next date counts from the latest completion date.</p></div>
           <div><label>Notes (optional)<textarea name="notes" defaultValue={entry?.notes} {...error.attributes('notes')} /></label>
             {error.message('notes')}</div>
         </>}
@@ -105,6 +129,18 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
         <button type="button" className="secondary" onClick={event => cancel(event.currentTarget)}>Cancel</button></div>
     </form>
   </dialog>
+}
+
+function MaintenanceHistory({ item }: { item: Item }) {
+  const history = [...(item.maintenanceHistory ?? [])].reverse().sort((a, b) => b.completed.localeCompare(a.completed))
+  return <section className="sheet maintenance" aria-labelledby="maintenance-history">
+    <h2 id="maintenance-history">Maintenance history</h2>
+    {history.length ? <ul>{history.map(row => <li key={row.id}>
+      <strong>{row.task}</strong>
+      <time dateTime={row.completed}>Completed {displayDate(row.completed)}</time>
+      {row.notes && <p className="maintenance-notes">{row.notes}</p>}
+    </li>)}</ul> : <p className="hint">Mark a task done to record it here.</p>}
+  </section>
 }
 
 export default function MaintenancePanel({ items, detail, disabled, today, storage, refresh }: Context & {
@@ -132,7 +168,8 @@ export default function MaintenancePanel({ items, detail, disabled, today, stora
       }}>{action}</button>
   }
   if (!detail && !rows.length && !selection) return null
-  return <section className={'sheet maintenance' + (detail ? '' : ' upcoming')} aria-labelledby="maintenance-heading">
+  const latest = new Map((detail ? [detail] : items).map(item => [item.id, lastCompletions(item)]))
+  return <><section className={'sheet maintenance' + (detail ? '' : ' upcoming')} aria-labelledby="maintenance-heading">
     <div className="section-head"><h2 ref={heading} tabIndex={-1} id="maintenance-heading">{detail ? 'Maintenance schedule' : 'Upcoming maintenance'}</h2>
       {detail && button('Add task', detail)}</div>
     {detail && <p className="hint">{disabled ? 'Finish editing the repair before updating maintenance.'
@@ -143,6 +180,7 @@ export default function MaintenancePanel({ items, detail, disabled, today, stora
       {!detail && <div>{item.name}</div>}
       <time dateTime={entry.due}>{entry.paused ? 'Paused' : entry.due < today ? 'Overdue' : entry.due === today ? 'Due today' : 'Due'} · {displayDate(entry.due)}</time>
       <div>{interval(entry.months)}</div>
+      {latest.get(item.id)?.has(entry.id) && <div>Last completed {displayDate(latest.get(item.id)!.get(entry.id)!)}</div>}
       {detail && entry.notes && <p className="maintenance-notes">{entry.notes}</p>}
       <div className="repair-actions">
         {!entry.paused && button('Mark done', item, entry)}
@@ -160,4 +198,5 @@ export default function MaintenancePanel({ items, detail, disabled, today, stora
       setSelection(undefined)
     }} />}
   </section>
+  {detail && <MaintenanceHistory item={detail} />}</>
 }

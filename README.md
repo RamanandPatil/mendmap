@@ -35,8 +35,8 @@ replaces your saved household if you confirm.
 
 **Release status, December 13, 2026.** Sites version 7 is public.
 Before replacing a household, you can now [review what will change](#review-a-replacement).
-That release uses household format 3. The local build uses format 5 for
-maintenance schedules. [Check compatibility before saving](#privacy-and-backups).
+That release uses household format 3. The local build uses format 6 for
+maintenance history. [Check compatibility before saving](#privacy-and-backups).
 [Release evidence](docs/evidence-pack/README.md#sites-version-7) ·
 [Review findings](docs/project-review.md#release-decision)
 
@@ -101,8 +101,10 @@ The dashboard lists [Upcoming maintenance](docs/screenshots/maintenance-dashboar
 by due date, including overdue tasks. Reminders appear in MendMap only.
 The app sends no notifications while closed.
 
-- **Mark done** previews the next due date before you confirm. The interval
-  starts today, even if the previous due date was earlier or later. If the
+- [Mark done](docs/screenshots/maintenance-done-mobile.png) starts with today.
+  Choose today or an earlier completion date, add optional notes and check
+  the next due date before you confirm. The interval starts on the completion
+  date. Logging work older than the last completion keeps the current due date. If the
   target month is shorter, the reminder uses its last day. A monthly task
   completed on January 31, 2028 is next due February 29.
 - **Reschedule** moves the next reminder to today or a later date without
@@ -112,8 +114,10 @@ The app sends no notifications while closed.
   it back with its saved due date. **Remove** asks for confirmation.
   Archiving an item hides its reminders and keeps its tasks.
 
-Marking a task done updates its next date. It creates no repair or expense.
-Log any paid work separately in the repair timeline.
+Each reminder shows the latest recorded completion. Open the item to see
+[Maintenance history](docs/screenshots/maintenance-history.png) with the
+newest work first. Renaming or removing a task leaves earlier names, dates
+and notes intact. Log paid work separately in the repair timeline.
 
 ### Find your next service visit
 
@@ -331,13 +335,14 @@ calculator clears everything you entered there.
 - MendMap reads older items and version 2 backups with a blank
   serial number. An old free-text term appears as an editable warranty row
   with a blank scope. Reload other MendMap tabs before saving. The next
-  successful write upgrades older households to format 5. Version 2 and 3
+  successful write upgrades older households to format 6. Version 2 and 3
   backups restore with repair status left unset. Version 4 preserves statuses.
-  Versions 2 through 4 start with no maintenance tasks. Replacing a household
-  with one of those backups removes any current schedules. Check the preview.
-- **Builds that only support format 4 or earlier cannot read format 5.**
+  Versions 2 through 4 start with no maintenance tasks. Version 5 keeps
+  existing schedules. None of these versions contains maintenance history.
+  Check the restore preview for tasks and completions that would be removed.
+- **Builds that only support format 5 or earlier cannot read format 6.**
   Keep a copy of your original backup if you need it for an older build.
-  MendMap exports format 5 even before you save an edit. Exporting
+  MendMap exports format 6 even before you save an edit. Exporting
   alone leaves the stored household unchanged.
 - MendMap has no account, sync service, analytics or document upload server.
   It loads reader assets from the app's origin and processes files on-device.
