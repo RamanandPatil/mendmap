@@ -161,6 +161,12 @@ The calculator can [compare two repair quotes](screenshots/two-quotes.png)
 with each other and with a shared replacement price. It supports simple
 totals and detailed charges. See the [verification results](evidence-pack/README.md#two-repair-quotes).
 
+## Browser type checking in the local build
+
+`npm run typecheck:browser` checks the Playwright configuration and
+browser tests. The standard build includes the same check before bundling.
+See the [failure and recovery check](evidence-pack/README.md#browser-type-checking).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -173,7 +179,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Service follow-up | No recurring maintenance or notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Two temporary quotes, six currencies, fixed fee categories and no saved quotes. | Check whether people need to revisit estimates later. Keep estimates separate from paid costs, use integer minor units and avoid combining currencies. |
 | Languages and access | English interface and OCR, no verified offline launch, installable app or native client. | Test translated labels, local number entry, picker access and speech on target devices. For offline use, test first load, stale workers, asset updates and recovery. Cache only approved app assets. |
-| Engineering and release | Browser tests run separately from CI. No automated deployed smoke check. TypeScript project checks omit the Playwright config and browser tests. | Add a separate browser type check and, with approval, a CI browser job. Prove that a failing regression stops the job. Keep publication explicit. Test rollback and recheck storage compatibility before using an older build. |
+| Engineering and release | Browser execution remains separate from CI. No automated deployed smoke check. | With approval, add a CI browser job. Prove that a failing browser regression stops the job. Keep publication explicit. Test rollback and recheck storage compatibility before using an older build. |
 
 Any new stored field needs a versioning decision. Update
 [collection validation](../src/collection.ts), [migration](../src/repository.ts),
