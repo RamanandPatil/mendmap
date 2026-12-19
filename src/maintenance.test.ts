@@ -6,7 +6,7 @@ import { decodeCollection, emptyCollection, serializeRecord } from './collection
 import { createDemo } from './demo'
 import { emptyFields, nextMaintenanceDay, upcomingMaintenance } from './items'
 import { repairFields } from './repairs'
-import { collectionKey, readCollection, restoreCollection, saveItem, saveMaintenance, setArchived } from './repository'
+import { collectionKey, completeMaintenance, readCollection, restoreCollection, saveItem, saveMaintenance, setArchived } from './repository'
 
 const item = { ...emptyFields, id: 'washer', name: 'Sample washer', model: '0004', archived: false, warranties: [] }
 const task = { id: 'filter', task: 'Check filter', due: '2028-02-29', months: 3, notes: 'Check label', paused: false }
@@ -43,7 +43,7 @@ it('reads version 4 without writing, preserves repair status and upgrades on sav
     itemId: item.id, issue: 'Door', status: 'Scheduled', eventDate: '2027-01-01', serviceDate: '2027-02-01' }] }
   const raw = serializeRecord(old)
   localStorage.setItem(collectionKey, raw)
-  expect(readCollection()).toEqual({ ...old, version: 5 })
+  expect(readCollection()).toEqual({ ...old, version: 6 })
   expect(await verifyBackup(file(old))).toMatchObject({ version: 4, matches: true })
   expect(localStorage.getItem(collectionKey)).toBe(raw)
   expect(() => decodeCollection({ ...old, items: [scheduled] })).toThrow()
@@ -51,7 +51,7 @@ it('reads version 4 without writing, preserves repair status and upgrades on sav
   const current = readCollection()
   expect(current.repairs).toEqual(old.repairs)
   expect(current.items[0].maintenance?.[0].task).toBe(task.task)
-  expect(JSON.parse(localStorage.getItem(collectionKey)!).version).toBe(5)
+  expect(JSON.parse(localStorage.getItem(collectionKey)!).version).toBe(6)
   await expect(saveMaintenance(item, undefined, task)).rejects.toThrow(/changed/)
   expect(readCollection()).toEqual(current)
 })
@@ -98,10 +98,62 @@ it('rejects a stale edit or removal after another tab reschedules the task', asy
   expect(readCollection()).toEqual(updated)
 })
 
+const record = { id: 'done', taskId: task.id, task: task.task, completed: '2024-02-29', notes: 'Replaced' }
+it.each([[], [record, record], ...[
+  { taskId: '/' }, { task: ' ' }, { completed: '2023-02-29' }, { notes: 3 }, { extra: true },
+].map(change => [{ ...record, ...change }])].map(maintenanceHistory => ({ maintenanceHistory })))('rejects malformed history %#', async ({ maintenanceHistory }) => {
+  await expect(inspectBackup(file({ ...sample, items: [{ ...item, maintenanceHistory }] }))).rejects.toThrow()
+})
+
+it('upgrades version 5 once and records completions atomically without rewinding later work', async () => {
+  const raw = serializeRecord({ ...sample, version: 5 })
+  localStorage.setItem(collectionKey, raw)
+  expect(readCollection()).toEqual(sample)
+  await expect(completeMaintenance(scheduled, task, '9999-12-31', '')).rejects.toThrow(/today/)
+  await expect(completeMaintenance(scheduled, task, '2024-02-29', 'a'.repeat(8193))).rejects.toThrow()
+  expect(localStorage.getItem(collectionKey)).toBe(raw)
+  await completeMaintenance(scheduled, task, '2024-02-29', 'Replaced')
+  await expect(completeMaintenance(scheduled, task, '2024-02-29', '')).rejects.toThrow(/changed/)
+  const updated = readCollection().items[0]
+  expect(updated.maintenanceHistory).toEqual([{ ...record, id: expect.any(String) }])
+  expect(() => decodeCollection({ ...sample, version: 5, items: [updated] })).toThrow()
+  const next = updated.maintenance![0]
+  expect(next.due).toBe('2024-05-29')
+  await saveMaintenance(updated, next, { ...next, task: 'New name' })
+  const renamed = readCollection().items[0]
+  await completeMaintenance(renamed, renamed.maintenance![0], '2023-12-01', '')
+  const saved = readCollection().items[0]
+  expect(saved.maintenance).toEqual(renamed.maintenance)
+  await saveMaintenance(saved, saved.maintenance![0], null)
+  await saveItem({ ...emptyFields, name: item.name, model: item.model }, readCollection().items[0])
+  const result = readCollection()
+  expect(result.repairs).toEqual([])
+  expect(result.items[0].maintenanceHistory?.map(row => row.task)).toEqual([task.task, 'New name'])
+  const changes = compareBackup(result, { ...sample, items: [item] })
+  expect(changes.counts.items.changed).toBe(1)
+  expect(describeRecords(changes.records)[0].fields()[0].current).toContain('Replaced')
+  await restoreCollection(emptyCollection(), result)
+  await restoreCollection(await inspectBackup(file(result)), emptyCollection())
+  expect(readCollection()).toEqual(result)
+})
+
+it('recovers history with an archived item and detects a notes-only backup change', async () => {
+  const archived = { ...scheduled, archived: true, maintenanceHistory: [record] }
+  const incoming = await inspectBackup(file({ ...sample, items: [archived] }))
+  await restoreCollection(incoming, emptyCollection(), undefined, undefined, {
+    history: false, recovery: { kind: 'Item', id: item.id },
+  })
+  expect(readCollection()).toEqual(incoming)
+  const changed = { ...archived, maintenanceHistory: [{ ...record, notes: 'Cleaned' }] }
+  expect(await verifyBackup(file({ ...sample, items: [changed] }))).toMatchObject({
+    matches: false, changes: { items: { changed: 1 } },
+  })
+})
+
 it('keeps a demo completion isolated', async () => {
   const demo = createDemo()
   const [{ item, entry }] = upcomingMaintenance(readCollection(demo).items)
-  await saveMaintenance(item, entry, { ...entry, due: '2030-01-01' }, demo)
-  expect(upcomingMaintenance(readCollection(demo).items)[0].entry.due).toBe('2030-01-01')
+  await completeMaintenance(item, entry, '2024-01-01', 'Demo only', demo)
+  expect(upcomingMaintenance(readCollection(demo).items)[0].item.maintenanceHistory?.at(-1)?.notes).toBe('Demo only')
   expect(readCollection()).toEqual(emptyCollection())
 })

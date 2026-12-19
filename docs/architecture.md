@@ -137,7 +137,7 @@ following is a valid empty collection. **Confirming this replacement clears
 the household.**
 
 ```json
-{"format":"MendMap","version":5,"items":[],"repairs":[]}
+{"format":"MendMap","version":6,"items":[],"repairs":[]}
 ```
 
 | Record | Stored fields and constraints |
@@ -160,9 +160,20 @@ validation feedback and cancellable saves. The dashboard sorts active
 tasks by due date. The item view retains paused schedules. Mark done
 previews a date computed from the local completion day. Calendar arithmetic
 uses the target month's last day to clamp the day of month. Only the next
-date changes. No completion history, repair, cost or background job is
-created. Backup comparison matches tasks within items by ID and warns
-about removals before replacement.
+date and completion history change. Repairs and spending stay separate.
+
+Version 6 adds an optional nonempty `maintenanceHistory` array per item.
+Versions 2 through 5 reject that key and migrate without inferred work.
+Each row stores a unique completion ID within the item, task ID, task name
+at entry, calendar date and notes. The task ID can outlive the schedule.
+New entries reject future dates against the local clock. Restore checks
+calendar validity independently of the device's current day.
+The repository checks the original item and task under the household lock
+and appends the completion in the same write as the due date. Recording
+older work preserves the current reminder, including manual rescheduling.
+The dashboard and item compute the latest date per task ID. Backup comparison
+matches tasks and completions by their respective IDs within the item and
+warns about removals before replacement.
 
 Version 4 adds the optional repair key `status`. Its only values are Open,
 Scheduled, Completed and Cancelled. Scheduled requires a valid service date.
@@ -270,7 +281,7 @@ This keeps a full version 2 collection within the byte limit and avoids
 false conflicts when another tab upgrades an unrelated item.
 
 Reading or exporting an older household leaves storage unchanged. Reload
-older tabs before the first successful write, which stores version 5.
+older tabs before the first successful write, which stores version 6.
 The repository verifies the write before removing unchanged version 1
 keys. Builds that only understand earlier versions cannot read upgraded households.
 
@@ -295,8 +306,9 @@ control. The locked write and backup validation still enforce all limits.
 ## Backup and restore
 
 [backup.ts](../src/backup.ts) exports the validated collection through a
-temporary blob URL. Version 5 JSON includes saved serial numbers, archived
-items, schedules, repair IDs and recorded statuses. Versions 2 through 5 can be restored.
+temporary blob URL. Version 6 JSON includes saved serial numbers, archived
+items, schedules, completion history, repair IDs and recorded statuses.
+Versions 2 through 6 can be restored.
 Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
@@ -363,7 +375,7 @@ under the household lock. It compares the entire household and, for history,
 the entire source snapshot with the preview. The optional recovery snapshot
 contains the household before any additions. The write rechecks the current
 household and history setting after asynchronous work. It saves the combined
-collection once, preserving IDs, archive flags, schedules and repair links in format 5.
+collection once, preserving IDs, archive flags, schedules, maintenance history and repair links in format 6.
 The usual save event updates a connected file. Demo recovery uses only
 the in-memory store. A successful recovery opens the item on the same visit.
 

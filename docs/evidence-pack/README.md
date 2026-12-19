@@ -11,6 +11,36 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Maintenance completion history
+
+**December 19, 2026 · Local working tree after `461bafb`.** The fictional
+air purifier shows the [completion dialog at 320 CSS pixels](../screenshots/maintenance-done-mobile.png)
+and [item history](../screenshots/maintenance-history.png). The
+[browser workflow](../../tests/browser/acceptance.e2e.ts) checks cancellation,
+focus for missing and future dates, a January 31 completion with a February 29
+reminder, and an older entry that leaves that reminder alone. After removing
+the schedule and reloading, both entries remained in date order.
+
+Lint, TypeScript, the production build and 219 Vitest tests passed.
+[Maintenance tests](../../src/maintenance.test.ts) cover format 5 migration,
+stale submissions, invalid history, rename and removal, JSON round trips,
+archived item recovery, notes-only differences and demo isolation.
+All 90 Edge browser tests passed. The [connected-file test](../../tests/browser/file-backup.e2e.ts)
+used a disposable origin-private file and checked its contents against
+the stored household after saving a completion.
+
+Touch WebKit passed 81 tests and skipped nine desktop file cases.
+Both engines showed the completion in a sibling tab and warned that
+replacing the household with a version 4 backup would remove it. Axe
+reported no violations in maintenance history or reminders. The existing
+empty-dashboard arrow contrast check remained inconclusive. Physical
+devices, screen readers, hosted CI and publication were outside this run.
+
+During review, an additional Edge and touch WebKit regression test opened
+Mark done on February 29, 2028 and saved just after local midnight. The
+latest allowed date advanced to March 1 while the selected date stayed
+February 29 and the saved reminder matched the March 29 preview.
+
 ## Recurring maintenance
 
 **December 19, 2026 · Local working tree after `0d0d8a4`.** The fictional

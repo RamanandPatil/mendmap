@@ -16,7 +16,7 @@ merged at `e40ef59`, including the [Add and Edit cancellation fix](evidence-pack
 format 3. [Version 7](evidence-pack/README.md#sites-version-7) shipped the
 restore comparison from `cd7976e` and kept that format. Version 6 remains a
 rollback candidate for format 3 only. The repair status build writes
-format 4. The local maintenance build writes format 5. A compatible
+format 4. Schedules introduced format 5 and maintenance history uses format 6. A compatible
 rollback has not been tested.
 
 | Order | Work remaining | How to decide it is ready |
@@ -187,6 +187,12 @@ tasks per item, calendar month intervals, notes, rescheduling, pause,
 resume and confirmed removal. The dashboard shows active reminders.
 See the [verification results](evidence-pack/README.md#recurring-maintenance).
 
+Improvement 28 adds [maintenance history](screenshots/maintenance-history.png).
+Mark done accepts a completion date and optional notes. The latest completion
+appears on the reminder. Renaming or removing the schedule preserves past
+work. [Local checks](evidence-pack/README.md#maintenance-completion-history)
+cover migration, backup and restore.
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -196,7 +202,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Backup portability | Local history disappears with browser site data. The connected file keeps one snapshot. Backups are unencrypted. | Check whether people can locate and restore a downloaded copy in a fresh profile. Never imply that requesting a download proves it was kept. |
 | Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
 | Document reading | English labels and month names, four-digit years and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
-| Service follow-up | No maintenance completion history or notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
+| Service follow-up | No notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Two temporary quotes, six currencies, fixed fee categories and no saved quotes. | Check whether people need to revisit estimates later. Keep estimates separate from paid costs, use integer minor units and avoid combining currencies. |
 | Languages and access | English interface and OCR, no verified offline launch, installable app or native client. | Test translated labels, local number entry, picker access and speech on target devices. For offline use, test first load, stale workers, asset updates and recovery. Cache only approved app assets. |
 | Engineering and release | Touch WebKit is a manual release check. No automated deployed smoke check. | Keep publication explicit. Test rollback and recheck storage compatibility before using an older build. |
@@ -204,7 +210,7 @@ These are candidates for later decisions. The checks describe proposed work.
 Any new stored field needs a versioning decision. Update
 [collection validation](../src/collection.ts), [migration](../src/repository.ts),
 backup validation, demo data and fixtures together. Exercise existing version 1
-records, version 2 through 5 households and exported files through edit, restore and
+records, version 2 through 6 households and exported files through edit, restore and
 re-export. Preserve IDs, links, scoped terms and leading zeroes. A deployed
 rollback cannot reverse a data migration.
 

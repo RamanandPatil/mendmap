@@ -24,12 +24,17 @@ function sameFields<T extends Record<string, string | boolean | number>>(a: T, b
   return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key])
 }
 
+function sameRows<T extends Record<string, string | boolean | number> & { id: string }>(current: T[] = [], incoming: T[] = []) {
+  const byId = new Map(incoming.map(entry => [entry.id, entry]))
+  return current.length === incoming.length && current.every(entry => byId.has(entry.id) && sameFields(entry, byId.get(entry.id)!))
+}
+
 export function compareBackup(current: Collection, incoming: Collection) {
   const items = compareRecords(current.items, incoming.items,
-    ({ warranties: before, maintenance: tasks = [], ...a }, { warranties: after, maintenance: next = [], ...b }) => {
+    ({ warranties: before, maintenance: tasks, maintenanceHistory: history, ...a },
+      { warranties: after, maintenance: next, maintenanceHistory: incomingHistory, ...b }) => {
       if (!sameFields(a, b) || before.length !== after.length || !before.every((row, i) => sameFields(row, after[i]))) return false
-      const byId = new Map(next.map(entry => [entry.id, entry]))
-      return tasks.length === next.length && tasks.every(entry => byId.has(entry.id) && sameFields(entry, byId.get(entry.id)!))
+      return sameRows(tasks, next) && sameRows(history, incomingHistory)
     })
   const repairs = compareRecords(current.repairs, incoming.repairs, sameFields)
   return {

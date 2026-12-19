@@ -54,6 +54,10 @@ export function createDemo(today = new Date()) {
     }),
     item('demo-purifier', 'Air purifier', {
       maintenance: [{ id: 'filter', task: 'Check air filter', due: day(3), months: 3, notes: 'Check the replacement indicator.', paused: false }],
+      maintenanceHistory: [
+        { id: 'filter-check', taskId: 'filter', task: 'Check air filter', completed: day(-88), notes: 'Replaced the filter.' },
+        { id: 'filter-clean', taskId: 'filter', task: 'Check air filter', completed: day(-180), notes: 'Cleaned the pre-filter.' },
+      ],
       brand: 'Mossfield', model: 'MF-31', part: 'F-31', purchaseDate: day(-280),
       warranties: [{ scope: 'Fan assembly', term: '2 years' }], email: 'help@mossfield.example.invalid',
     }),
