@@ -101,6 +101,9 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .maintenance time { display: block; margin: .25rem 0; color: var(--green); font-weight: 600; }
 .maintenance-notes { margin-top: .5rem; white-space: pre-wrap; }
 .quick-repair form > .fields { margin-top: 1rem; }
+.correction-preview { border-top: 1px solid var(--line); }
+.correction-preview > strong { display: block; margin-top: .75rem; }
+.correction-preview label { margin-top: .75rem; }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .upcoming li:last-child, .records li:last-child { border: 0; padding-bottom: 0; }

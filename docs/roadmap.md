@@ -193,6 +193,11 @@ appears on the reminder. Renaming or removing the schedule preserves past
 work. [Local checks](evidence-pack/README.md#maintenance-completion-history)
 cover migration, backup and restore.
 
+Improvement 29 adds [editing](screenshots/maintenance-correction.png)
+and [confirmed deletion](screenshots/maintenance-delete.png) for individual
+maintenance completions. The current reminder remains selected unless the
+user chooses a different date. See the [local checks](evidence-pack/README.md#maintenance-history-corrections).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.
@@ -200,7 +205,7 @@ These are candidates for later decisions. The checks describe proposed work.
 | Area | Missing capability | Evidence or safeguard needed first |
 | --- | --- | --- |
 | Backup portability | Local history disappears with browser site data. The connected file keeps one snapshot. Backups are unencrypted. | Check whether people can locate and restore a downloaded copy in a fresh profile. Never imply that requesting a download proves it was kept. |
-| Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or individual permanent deletion. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
+| Restore and deletion | Recovery handles missing records only. There is no conflict resolution, undo or permanent deletion of individual items or repairs. | Test how people distinguish versions of a changed record before offering conflict resolution. Keep explicit confirmation and protect newer edits. |
 | Document reading | English labels and month names, four-digit years and three PDF pages. Unfamiliar labels, poor scans and complex layouts can still hide or combine fields. | Extend the two-column checks with multilingual and low-quality fixtures. Measure missed and incorrect fields, time and memory on phones. Retain manual entry and check that unselected content stays out of storage and export. |
 | Service follow-up | No notification when the app is closed. | Observe how people handle reschedules and missed visits. Make notifications optional and test denied permissions, date changes and duplicates. Calendar integration requires a separate plan. |
 | Comparing costs | Two temporary quotes, six currencies, fixed fee categories and no saved quotes. | Check whether people need to revisit estimates later. Keep estimates separate from paid costs, use integer minor units and avoid combining currencies. |

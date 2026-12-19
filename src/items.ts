@@ -73,6 +73,21 @@ export function dueAfterCompletion(item: Item, entry: Maintenance, completed: st
   return last && completed < last ? entry.due : nextMaintenanceDay(completed, entry.months)
 }
 
+// History can outlive its schedule. Only a change to the latest day can
+// offer a new reminder, and the current date may have been set manually.
+export function reminderAfterCorrection(item: Item, row: MaintenanceCompletion, completed: string | null) {
+  const entry = item.maintenance?.find(task => task.id === row.taskId)
+  if (!entry) return
+  let other = ''
+  for (const record of item.maintenanceHistory ?? []) {
+    if (record.taskId === row.taskId && record.id !== row.id && record.completed > other) other = record.completed
+  }
+  const previous = row.completed > other ? row.completed : other
+  const latest = completed && completed > other ? completed : other
+  const suggested = latest && latest !== previous ? nextMaintenanceDay(latest, entry.months) : ''
+  return { entry, latest, suggested }
+}
+
 export function upcomingMaintenance(items: Item[]) {
   return items.flatMap(item => item.archived ? [] : (item.maintenance ?? [])
     .filter(entry => !entry.paused).map(entry => ({ item, entry })))

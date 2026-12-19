@@ -119,6 +119,23 @@ Each reminder shows the latest recorded completion. Open the item to see
 newest work first. Renaming or removing a task leaves earlier names, dates
 and notes intact. Log paid work separately in the repair timeline.
 
+### Correct maintenance history
+
+Open an item and find **Maintenance history**. Choose
+[Edit](docs/screenshots/maintenance-correction.png) to correct a date or
+notes, then **Save changes**. To remove a mistaken entry, choose
+[Delete](docs/screenshots/maintenance-delete.png), review the entry and
+confirm with **Delete completion**. Deletion is permanent.
+
+- The current due date stays selected, including manually rescheduled dates.
+  When the latest completion changes, **Next reminder** lets you choose
+  the date calculated from the new latest completion and the current interval
+  if it differs. Changing notes alone leaves the schedule alone.
+- When deleting the only completion, review or change **Next due date**.
+  The task stays scheduled. Paused tasks stay paused.
+- History for a removed task remains editable. Editing it won't recreate
+  the task. Changes are included in the next backup.
+
 ### Find your next service visit
 
 **Upcoming repairs** lists visits for active items from

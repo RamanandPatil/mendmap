@@ -7,6 +7,7 @@ import { useDraftForm } from './DraftGuard'
 import { useFormError } from './formError'
 import { completeMaintenance, saveMaintenance } from './repository'
 import Link from './Link'
+import MaintenanceHistory from './MaintenanceHistory'
 
 type Action = 'Add task' | 'Edit task' | 'Mark done' | 'Reschedule' | 'Pause' | 'Resume' | 'Remove'
 type Selection = { item: Item; entry?: Maintenance; action: Action }
@@ -131,18 +132,6 @@ function MaintenanceDialog({ selection, today, storage, close }: Omit<Context, '
   </dialog>
 }
 
-function MaintenanceHistory({ item }: { item: Item }) {
-  const history = [...(item.maintenanceHistory ?? [])].reverse().sort((a, b) => b.completed.localeCompare(a.completed))
-  return <section className="sheet maintenance" aria-labelledby="maintenance-history">
-    <h2 id="maintenance-history">Maintenance history</h2>
-    {history.length ? <ul>{history.map(row => <li key={row.id}>
-      <strong>{row.task}</strong>
-      <time dateTime={row.completed}>Completed {displayDate(row.completed)}</time>
-      {row.notes && <p className="maintenance-notes">{row.notes}</p>}
-    </li>)}</ul> : <p className="hint">Mark a task done to record it here.</p>}
-  </section>
-}
-
 export default function MaintenancePanel({ items, detail, disabled, today, storage, refresh }: Context & {
   items: Item[]; detail?: Item; disabled?: boolean
 }) {
@@ -198,5 +187,5 @@ export default function MaintenancePanel({ items, detail, disabled, today, stora
       setSelection(undefined)
     }} />}
   </section>
-  {detail && <MaintenanceHistory item={detail} />}</>
+  {detail && <MaintenanceHistory item={detail} disabled={disabled} today={today} storage={storage} refresh={refresh} />}</>
 }
