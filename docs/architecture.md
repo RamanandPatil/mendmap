@@ -488,7 +488,16 @@ and all TypeScript files under `tests/browser/`. It inherits DOM types and
 no-emit settings from the app, adds Node types for the test runner and
 keeps its own build cache. This lets `npm run typecheck:browser` and
 `npm run build` check the same files without adding Node globals to the app
-or running a browser. Playwright execution remains a separate check.
+or running a browser.
+
+The [Chromium job](../.github/workflows/ci.yml) depends on the existing
+checks. Pull requests and pushes to `main` get an isolated Ubuntu runner
+with a 15-minute job limit. It rebuilds from the checked-out revision so
+Playwright previews a fresh bundle without sharing artifacts between jobs.
+The explicit `MENDMAP_BROWSER=chromium` setting selects Playwright's headless
+shell, including on Windows where the default is Edge. The suite uses one
+worker and no retries. CI rejects focused tests. Only a successful main
+run can produce the manual release instructions.
 
 | Failure | Recovery and evidence |
 | --- | --- |

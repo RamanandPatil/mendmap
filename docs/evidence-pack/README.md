@@ -11,6 +11,24 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Chromium browser checks
+
+**December 19, 2026 · [PR #21](https://github.com/RamanandPatil/mendmap/pull/21).**
+The [feature branch push](https://github.com/RamanandPatil/mendmap/actions/runs/50462955176)
+passed the existing checks and skipped Chromium. On the
+[draft PR run](https://github.com/RamanandPatil/mendmap/actions/runs/50463049847),
+the checks passed and the Chromium job installed the browser, built the
+app and ran the suite. All 85 existing cases passed. A temporary test
+expected a deliberately incorrect dashboard title. That assertion failed
+and the browser step exited with code 1, failing the job. The same probe
+failed locally in Chromium. After removing it, the
+[clean PR run](https://github.com/RamanandPatil/mendmap/actions/runs/50463394485)
+passed both jobs. Chromium reported 85 passing cases in 52.6 seconds.
+
+Local lint, 180 Vitest tests, the production build and all 85 local
+Chromium cases passed. The
+[workflow](../../.github/workflows/ci.yml) leaves publication manual.
+
 ## Browser type checking
 
 **December 19, 2026 · Local working tree after `692b5b0`.** The resolved

@@ -538,6 +538,17 @@ build** at `http://127.0.0.1:4317`. Rebuild after edits. The suite uses
 isolated fictional households for keyboard, accessibility, 320 px layout,
 storage, backup and document checks.
 
+To use the same Chromium headless shell as CI, run the following after
+building in a fresh PowerShell session. On Linux runners, include
+`--with-deps` in the install command to install system libraries.
+
+```powershell
+npx playwright install --only-shell chromium
+$env:MENDMAP_BROWSER = 'chromium'
+npm run test:browser -- --forbid-only
+Remove-Item Env:MENDMAP_BROWSER
+```
+
 For touch-enabled WebKit emulation, run the following in a fresh PowerShell
 session after building. The last line restores the default browser selection.
 
@@ -551,18 +562,24 @@ Remove-Item Env:MENDMAP_BROWSER
 ## Continuous integration
 
 The [CI workflow](.github/workflows/ci.yml) is configured for pushes and
-pull requests opened, reopened or updated with new commits. One GitHub-hosted
-`ubuntu-latest` job uses Node.js 26 and runs `npm ci`, `npm run lint`,
+pull requests opened, reopened or updated with new commits. The `checks`
+job uses Node.js 26 on Ubuntu and runs `npm ci`, `npm run lint`,
 `npm test` and `npm run build` in order. The build runs `tsc -b` before
 `vite build`. A type error in a browser test stops the job before bundling.
 
+On pull requests and pushes to `main`, the `chromium` job waits for
+`checks` to pass. It installs locked dependencies and Chromium on a fresh
+Ubuntu runner, builds the app and runs the full Playwright suite. A failed
+test or a committed `test.only` fails the job. Feature branch pushes skip
+this job to avoid running the suite twice for the same PR update.
+
 CI requests read-only repository contents, needs no repository secrets and
-doesn't retain checkout credentials. After a successful build on a push to
+doesn't retain checkout credentials. After Chromium passes on a push to
 `main`, CI checks the HTML entry point and selected PDF and OCR assets, then
 links the tested commit to the [ChatGPT Sites publishing steps](docs/deployment.md#publish-to-chatgpt-sites)
-in the run summary. Playwright and publication remain separate release steps.
-The [hosted main run](https://github.com/RamanandPatil/mendmap/actions/runs/49007470444)
-also passed the release-instructions step. [CI evidence](docs/evidence-pack/README.md#automate)
+in the run summary. Touch-enabled WebKit and publication remain manual release steps.
+See the [Chromium failure and recovery checks](docs/evidence-pack/README.md#chromium-browser-checks)
+and the [earlier CI evidence](docs/evidence-pack/README.md#automate).
 
 ## Deployment
 

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const webkit = process.env.MENDMAP_BROWSER === 'webkit'
+const browser = process.env.MENDMAP_BROWSER
+const webkit = browser === 'webkit'
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -11,7 +12,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4317',
     browserName: webkit ? 'webkit' : 'chromium',
-    channel: webkit ? undefined : process.platform === 'win32' ? 'msedge' : 'chromium',
+    channel: webkit || browser === 'chromium' ? undefined : process.platform === 'win32' ? 'msedge' : 'chromium',
     viewport: { width: 320, height: 700 },
     isMobile: webkit,
     hasTouch: webkit,
