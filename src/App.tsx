@@ -5,6 +5,7 @@ import Backup from './BackupPage'
 import { FileStatusLine } from './FileBackupPanel'
 import { useFileBackup } from './useFileBackup'
 import Calculator from './Calculator'
+import MaintenancePanel from './MaintenancePanel'
 import RepairRequest from './RepairRequest'
 import Timeline, { RepairEditor, RepairSpending, type QuickAction } from './Timeline'
 import { HouseholdReadError, readHousehold, setArchived } from './repository'
@@ -162,6 +163,7 @@ function Dashboard({ items: allItems, today, repairs, demo, refresh, enterDemo, 
       <ItemCollection key={demo ? 'demo' : 'household'} items={allItems} today={today} />
       <div className="dashboard-dates">
       <RepairLists key={demo ? 'demo' : 'household'} items={items} repairs={repairs} today={today} storage={demo} refresh={refresh} />
+      <MaintenancePanel key={demo ? 'demo-tasks' : 'tasks'} items={items} today={today} storage={demo} refresh={refresh} />
       <section className="sheet upcoming"><h2>Upcoming warranty dates</h2>
         {upcoming.length ? <ul>{upcoming.map(item => <li key={item.id}>
           <time dateTime={item.warrantyEnd}>{demo ? reminderDate(item.warrantyEnd, today) : displayDate(item.warrantyEnd)}</time>
@@ -319,18 +321,19 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', refresh) }
   }, [today])
-  const [screen, id, origin, repairId] = route.slice(1).split('/')
+  const [screen, id, origin, entryId] = route.slice(1).split('/')
   const itemPath = id + (origin === 'spending' ? '/spending' : '')
   const item = store.items.find(entry => entry.id === id)
   const itemDetails = screen === 'item' && Boolean(item)
   useEffect(() => {
     const title = main.current?.querySelector('h1')
-    const target = itemDetails && origin === 'repair' && repairId ? document.getElementById('repair-' + repairId) : null
+    const prefix = origin === 'maintenance' ? 'maintenance-task-' : origin === 'repair' ? 'repair-' : ''
+    const target = itemDetails && prefix && entryId ? document.getElementById(prefix + entryId) : null
     const heading = target ?? title
     heading?.focus()
     if (target) target.scrollIntoView?.({ block: 'center' })
     document.title = (itemDetails ? 'Item details' : title?.textContent ?? 'Dashboard') + ' · MendMap'
-  }, [route, store.error?.reason, itemDetails, origin, repairId])
+  }, [route, store.error?.reason, itemDetails, origin, entryId])
   function afterWrite(destination?: string, message = '') {
     // A Web Lock may be granted after the user leaves this screen or household.
     if (activeView.current.demo !== demo) return
@@ -371,7 +374,7 @@ export default function App() {
       afterWrite('#home', item.archived ? 'Item returned to collection.' : 'Item archived.')
     }}>
       <RepairSpending entries={repairs} />
-      <Timeline itemId={item.id} entries={repairs} storage={demo} refresh={() => afterWrite()} />
+      <Timeline item={item} today={today} entries={repairs} storage={demo} refresh={() => afterWrite()} />
     </Detail>
   } else if (!screen || screen === 'home') {
     page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={demo} refresh={() => afterWrite()} enterDemo={switchHousehold}>

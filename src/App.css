@@ -94,6 +94,13 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .quick-repair .actions { margin-top: 1rem; padding-top: 1rem; gap: .5rem; }
 .quick-repair .actions button { padding-inline: .7rem; }
 .events h3:focus { outline: 3px solid #aa5127; outline-offset: 3px; }
+.maintenance:not(.upcoming) { margin-top: 1.5rem; }
+.maintenance .section-head { margin-bottom: .5rem; }
+.maintenance:not(.upcoming) li { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.maintenance h3 { font-size: 1.05rem; margin-bottom: .35rem; }
+.maintenance time { display: block; margin: .25rem 0; color: var(--green); font-weight: 600; }
+.maintenance-notes { margin-top: .5rem; white-space: pre-wrap; }
+.quick-repair form > .fields { margin-top: 1rem; }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .upcoming li:last-child, .records li:last-child { border: 0; padding-bottom: 0; }

@@ -154,7 +154,7 @@ it('verifies older backups against archived items without migrating storage or r
   expect(localStorage.getItem(collectionKey)).toBe(raw)
   const incoming = fixture()
   incoming.items[0].serial = ''
-  expect(await verifyBackup(file(incoming))).toMatchObject({ version: 4, matches: true })
+  expect(await verifyBackup(file(incoming))).toMatchObject({ version: 5, matches: true })
   incoming.repairs[0].ticket = '002'
   expect(await verifyBackup(file(incoming))).toMatchObject({
     matches: false, changes: { items: { unchanged: 1 }, repairs: { changed: 1 } },

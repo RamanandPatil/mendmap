@@ -1,8 +1,8 @@
-import { emptyFields, validate, type Item } from './items'
+import { emptyFields, maintenanceIssue, validate, type Item, type Maintenance } from './items'
 import { repairFields, validateRepair, type Repair } from './repairs'
 import { maxFieldLength, maxWarrantyRows } from './limits'
 
-export const collectionVersion = 4
+export const collectionVersion = 5
 export type Collection = { format: 'MendMap'; version: typeof collectionVersion; items: Item[]; repairs: Repair[] }
 export const emptyCollection = (): Collection => ({ format: 'MendMap', version: collectionVersion, items: [], repairs: [] })
 export const maxBytes = 2 * 1024 * 1024
@@ -37,15 +37,16 @@ export function serializeRecord(record: unknown) {
 }
 
 export function decodeCollection(value: unknown): Collection {
-  if (object(value) && (value.version === 2 || value.version === 3 || value.version === collectionVersion) && Array.isArray(value.items)) {
-    if (value.version !== collectionVersion && Array.isArray(value.repairs) &&
+  if (object(value) && (value.version === 2 || value.version === 3 || value.version === 4 || value.version === collectionVersion) && Array.isArray(value.items)) {
+    if (value.version < 4 && Array.isArray(value.repairs) &&
       value.repairs.some(repair => object(repair) && Object.hasOwn(repair, 'status'))) {
       throw new Error('Invalid fields in repair.')
     }
-    const previous = value.version === 2
+    const version = value.version
     if (value.items.length > maxItems) throw new Error('Invalid item list or item limit exceeded.')
     const items = value.items.map(item => {
-      if (!object(item) || (previous && Object.hasOwn(item, 'serial'))) throw new Error('Invalid fields in item.')
+      if (!object(item) || (version === 2 && Object.hasOwn(item, 'serial')) ||
+        (version < 5 && Object.hasOwn(item, 'maintenance'))) throw new Error('Invalid fields in item.')
       return Object.hasOwn(item, 'serial') ? item : { ...item, serial: '' }
     })
     value = { ...value, version: collectionVersion, items }
@@ -63,7 +64,21 @@ export function validateCollection(value: unknown): asserts value is Collection 
   const ids = new Set<string>()
   const itemFields = Object.keys(emptyFields)
   for (const item of value.items) {
-    shape(item, [...itemFields, 'id', 'archived', 'warranties'], 'item')
+    const keys = [...itemFields, 'id', 'archived', 'warranties']
+    if (object(item) && Object.hasOwn(item, 'maintenance')) keys.push('maintenance')
+    shape(item, keys, 'item')
+    if (Object.hasOwn(item, 'maintenance')) {
+      if (!Array.isArray(item.maintenance) || !item.maintenance.length) throw new Error('Invalid maintenance list.')
+      const taskIds = new Set<string>()
+      for (const entry of item.maintenance) {
+        shape(entry, ['id', 'task', 'due', 'months', 'notes', 'paused'], 'maintenance')
+        uniqueId(entry.id, taskIds, 'maintenance')
+        strings(entry, ['task', 'due', 'notes'], 'maintenance')
+        if (typeof entry.paused !== 'boolean') throw new Error('Invalid maintenance status.')
+        const problem = maintenanceIssue(entry as Maintenance)
+        if (problem) throw new Error(problem.message)
+      }
+    }
     uniqueId(item.id, ids, 'item')
     itemIds.add(item.id as string)
     strings(item, itemFields, 'item')

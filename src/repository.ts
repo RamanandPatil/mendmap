@@ -1,5 +1,5 @@
 import { collectionVersion, decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
-import { emptyFields, type Fields, type Item, type Warranty } from './items'
+import { emptyFields, type Fields, type Item, type Maintenance, type Warranty } from './items'
 import type { Repair, RepairFields } from './repairs'
 import { captureSnapshot, historyEnabled, historyKey, historyUnavailable, listSnapshots, readSnapshot, removeSnapshot } from './backupHistory'
 
@@ -243,10 +243,30 @@ export async function saveItem(fields: Fields, original?: Item, demo?: Storage,
   let savedId = ''
   await change(current => {
     savedId = original?.id ?? crypto.randomUUID()
-    upsert(current.items, { ...fields, id: savedId, archived, warranties }, original)
+    const next: Item = { ...fields, id: savedId, archived, warranties }
+    if (original?.maintenance) next.maintenance = original.maintenance
+    upsert(current.items, next, original)
     return current
   }, demo, signal)
   return savedId
+}
+
+export function saveMaintenance(item: Item, original: Maintenance | undefined, fields: Omit<Maintenance, 'id'> | null,
+  demo?: Storage, signal?: AbortSignal) {
+  return change(current => {
+    const next = { ...item }
+    const tasks = [...(item.maintenance ?? [])]
+    if (fields) upsert(tasks, { ...fields, id: original?.id ?? crypto.randomUUID() }, original)
+    else if (original) {
+      const index = tasks.findIndex(entry => entry.id === original.id)
+      if (serializeRecord(tasks[index]) !== serializeRecord(original)) throw new Error(staleMessage)
+      tasks.splice(index, 1)
+    }
+    if (tasks.length) next.maintenance = tasks
+    else delete next.maintenance
+    upsert(current.items, next, item)
+    return current
+  }, demo, signal)
 }
 
 export function setArchived(item: Item, archived: boolean, demo?: Storage) {

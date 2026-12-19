@@ -8,7 +8,8 @@ export const emptyFields = {
 
 export type Fields = typeof emptyFields
 export type Warranty = { scope: string; term: string }
-export type Item = Fields & { id: string; archived: boolean; warranties: Warranty[] }
+export type Maintenance = { id: string; task: string; due: string; months: number; notes: string; paused: boolean }
+export type Item = Fields & { id: string; archived: boolean; warranties: Warranty[]; maintenance?: Maintenance[] }
 export const channels = ['Online', 'In store', 'Other']
 
 export function searchItems(items: Item[], query: string) {
@@ -20,6 +21,37 @@ export function searchItems(items: Item[], query: string) {
 
 export function validDay(day: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !day.startsWith('0000') && localDay(new Date(day + 'T12:00:00')) === day
+}
+
+export function maintenanceIssue(entry: Omit<Maintenance, 'id'>) {
+  if (!entry.task.trim()) return { field: 'task', message: 'Enter a maintenance task.' }
+  if (/[\r\n]/.test(entry.task)) return { field: 'task', message: 'Enter the maintenance task on one line.' }
+  const length = lengthIssue({ task: entry.task, notes: entry.notes })
+  if (length) return length
+  if (!validDay(entry.due)) return { field: 'due', message: 'Enter a valid next due date.' }
+  if (!Number.isSafeInteger(entry.months) || entry.months < 1) {
+    return { field: 'months', message: 'Enter a positive whole number of months.' }
+  }
+  if (entry.months >= 9999 * 12) {
+    return { field: 'months', message: 'Choose a shorter interval within the supported calendar.' }
+  }
+}
+
+// Find the last day of the target month before applying the completion day.
+// Use UTC for calendar arithmetic only.
+export function nextMaintenanceDay(done: string, months: number) {
+  const date = new Date(done + 'T00:00:00Z')
+  const day = date.getUTCDate()
+  date.setUTCMonth(date.getUTCMonth() + months + 1, 0)
+  if (!(date.getUTCFullYear() <= 9999)) return ''
+  date.setUTCDate(Math.min(day, date.getUTCDate()))
+  return date.toISOString().slice(0, 10)
+}
+
+export function upcomingMaintenance(items: Item[]) {
+  return items.flatMap(item => item.archived ? [] : (item.maintenance ?? [])
+    .filter(entry => !entry.paused).map(entry => ({ item, entry })))
+    .sort((a, b) => a.entry.due.localeCompare(b.entry.due))
 }
 
 const months = ['january', 'february', 'march', 'april', 'may', 'june',
