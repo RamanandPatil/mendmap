@@ -20,6 +20,28 @@ jobs:
       - run: npm test
       - name: Type-check and build for production
         run: npm run build
+
+  chromium:
+    needs: checks
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && !github.event.deleted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MENDMAP_BROWSER: chromium
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Install Chromium headless shell and system dependencies
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Build the production app
+        run: npm run build
+      - name: Run Chromium browser tests
+        run: npm run test:browser -- --forbid-only
       - name: Prepare ChatGPT Sites release instructions
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
         run: |
