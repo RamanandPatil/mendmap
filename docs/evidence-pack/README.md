@@ -21,9 +21,12 @@ the checks passed and the Chromium job installed the browser, built the
 app and ran the suite. All 85 existing cases passed. A temporary test
 expected a deliberately incorrect dashboard title. That assertion failed
 and the browser step exited with code 1, failing the job. The same probe
-failed locally in Chromium. It was removed after verification.
+failed locally in Chromium. After removing it, the
+[clean PR run](https://github.com/RamanandPatil/mendmap/actions/runs/50463394485)
+passed both jobs. Chromium reported 85 passing cases in 52.6 seconds.
 
-Local lint, 180 Vitest tests and the production build passed. The
+Local lint, 180 Vitest tests, the production build and all 85 local
+Chromium cases passed. The
 [workflow](../../.github/workflows/ci.yml) leaves publication manual.
 
 ## Browser type checking

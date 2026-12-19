@@ -578,8 +578,8 @@ doesn't retain checkout credentials. After Chromium passes on a push to
 `main`, CI checks the HTML entry point and selected PDF and OCR assets, then
 links the tested commit to the [ChatGPT Sites publishing steps](docs/deployment.md#publish-to-chatgpt-sites)
 in the run summary. Touch-enabled WebKit and publication remain manual release steps.
-The [hosted main run](https://github.com/RamanandPatil/mendmap/actions/runs/49007470444)
-also passed the release-instructions step. [CI evidence](docs/evidence-pack/README.md#automate)
+See the [Chromium failure and recovery checks](docs/evidence-pack/README.md#chromium-browser-checks)
+and the [earlier CI evidence](docs/evidence-pack/README.md#automate).
 
 ## Deployment
 
