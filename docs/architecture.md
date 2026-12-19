@@ -175,6 +175,20 @@ The dashboard and item compute the latest date per task ID. Backup comparison
 matches tasks and completions by their respective IDs within the item and
 warns about removals before replacement.
 
+[MaintenanceHistory](../src/MaintenanceHistory.tsx) opens corrections
+against the item and completion as reviewed. The repository verifies both
+under the household lock and commits the corrected history and any selected
+reminder change together. Removing the last row omits the history key.
+Format 6 stays unchanged. Task names recorded at completion stay intact.
+
+The preview and write share `reminderAfterCorrection`. It compares the
+maximum completion dates before and after the change for the same task ID.
+A tie leaves the date unchanged. When the maximum changes, the current
+interval supplies an optional alternative. The saved due date remains the
+default because format 6 does not distinguish manual dates. Removing the
+only completion allows an explicit date instead. A missing schedule stays
+absent, even if a new task has the same name.
+
 Version 4 adds the optional repair key `status`. Its only values are Open,
 Scheduled, Completed and Cancelled. Scheduled requires a valid service date.
 Clearing status omits the key, so migration adds no bytes to existing repairs.

@@ -108,6 +108,14 @@ test('maintenance saves reach the connected file and keep repairs separate', asy
   expect(saved.items[0].maintenanceHistory[0]).toMatchObject({ completed: '2024-01-31', notes: 'Seal intact' })
   expect(saved.repairs).toEqual([])
   expect(saved).toEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!)))
+  await page.getByRole('button', { name: /Edit completion 1/ }).click()
+  await page.getByLabel('Completion notes').fill('Seal replaced')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect.poll(() => contents(page)).toContain('Seal replaced')
+  await page.getByRole('button', { name: /Delete completion 1/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete completion' }).click()
+  await expect.poll(() => contents(page)).not.toContain('maintenanceHistory')
+  expect(JSON.parse(await contents(page)).items[0].maintenance).toEqual(saved.items[0].maintenance)
 })
 
 test('automatic file backup survives reload, sibling saves and demo isolation', async ({ page, context, browserName }) => {

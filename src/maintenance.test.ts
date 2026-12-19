@@ -4,9 +4,9 @@ import { compareBackup, inspectBackup, verifyBackup } from './backup'
 import { describeRecords } from './backupDetails'
 import { decodeCollection, emptyCollection, serializeRecord } from './collection'
 import { createDemo } from './demo'
-import { emptyFields, nextMaintenanceDay, upcomingMaintenance } from './items'
+import { emptyFields, nextMaintenanceDay, reminderAfterCorrection, upcomingMaintenance } from './items'
 import { repairFields } from './repairs'
-import { collectionKey, completeMaintenance, readCollection, restoreCollection, saveItem, saveMaintenance, setArchived } from './repository'
+import { collectionKey, completeMaintenance, correctCompletion, readCollection, restoreCollection, saveItem, saveMaintenance, setArchived } from './repository'
 
 const item = { ...emptyFields, id: 'washer', name: 'Sample washer', model: '0004', archived: false, warranties: [] }
 const task = { id: 'filter', task: 'Check filter', due: '2028-02-29', months: 3, notes: 'Check label', paused: false }
@@ -148,6 +148,53 @@ it('recovers history with an archived item and detects a notes-only backup chang
   expect(await verifyBackup(file({ ...sample, items: [changed] }))).toMatchObject({
     matches: false, changes: { items: { changed: 1 } },
   })
+})
+
+const older = { ...record, id: 'older', completed: '2024-01-31' }
+const logged = { ...scheduled, maintenanceHistory: [record, older] }
+
+it('only offers recalculation for a change to the latest day, including ties and reordered history', () => {
+  expect(reminderAfterCorrection(logged, older, '2024-02-01')?.suggested).toBe('')
+  expect(reminderAfterCorrection(logged, older, '2024-03-31')?.suggested).toBe('2024-06-30')
+  expect(reminderAfterCorrection(logged, record, '2023-12-31')?.suggested).toBe('2024-04-30')
+  const tied = { ...logged, maintenanceHistory: [record, { ...older, completed: record.completed }] }
+  expect(reminderAfterCorrection(tied, record, null)?.suggested).toBe('')
+  expect(reminderAfterCorrection(logged, record, null)?.suggested).toBe('2024-04-30')
+})
+
+it('preserves the saved due date by default, checks stale corrections and validates both changes together', async () => {
+  await restoreCollection({ ...sample, items: [logged] }, emptyCollection())
+  const edit = { completed: '2024-03-31', notes: 'Corrected' }
+  for (const completed of ['', '2023-02-29', '9999-12-31']) {
+    await expect(correctCompletion(logged, record, { ...edit, completed }, undefined)).rejects.toThrow()
+  }
+  await expect(correctCompletion(logged, record, edit, '2024-05-01')).rejects.toThrow()
+  await expect(correctCompletion(logged, record, { ...edit, notes: 'x'.repeat(8193) }, undefined)).rejects.toThrow()
+  expect(readCollection().items[0]).toEqual(logged)
+  await correctCompletion(logged, record, edit, undefined)
+  await expect(correctCompletion(logged, record, null, undefined)).rejects.toThrow(/changed/)
+  const saved = readCollection().items[0]
+  expect(saved.maintenance).toEqual([task])
+  expect(saved.maintenanceHistory).toEqual([{ ...record, ...edit }, older])
+  await correctCompletion(saved, saved.maintenanceHistory![0], null, '2024-04-30')
+  const updated = readCollection().items[0]
+  expect(updated.maintenance?.[0].due).toBe('2024-04-30')
+  await expect(correctCompletion(updated, older, null, '')).rejects.toThrow()
+  await correctCompletion(updated, older, null, '2024-05-20')
+  expect(readCollection().items[0].maintenanceHistory).toBeUndefined()
+  expect(readCollection().items[0].maintenance).toEqual([{ ...task, due: '2024-05-20' }])
+  expect(await inspectBackup(file(readCollection()))).toEqual(readCollection())
+})
+
+it('edits and deletes orphaned history without linking a new task of the same name', async () => {
+  const original = { ...logged, maintenance: [{ ...task, id: 'replacement' }] }
+  await restoreCollection({ ...sample, items: [original] }, emptyCollection())
+  await correctCompletion(original, older, { completed: older.completed, notes: 'Repaired' }, undefined)
+  const saved = readCollection()
+  expect(saved.items[0].maintenanceHistory?.[1].notes).toBe('Repaired')
+  expect(await inspectBackup(file(saved))).toEqual(saved)
+  await correctCompletion(saved.items[0], record, null, undefined)
+  expect(readCollection().items[0].maintenance).toEqual(original.maintenance)
 })
 
 it('keeps a demo completion isolated', async () => {

@@ -1,5 +1,8 @@
 import { collectionVersion, decodeCollection, emptyCollection, serializeRecord, validateCollection, type Collection } from './collection'
-import { completionIssue, dueAfterCompletion, emptyFields, localDay, type Fields, type Item, type Maintenance, type Warranty } from './items'
+import {
+  completionIssue, dueAfterCompletion, emptyFields, localDay, reminderAfterCorrection, validDay,
+  type Fields, type Item, type Maintenance, type MaintenanceCompletion, type Warranty,
+} from './items'
 import type { Repair, RepairFields } from './repairs'
 import { captureSnapshot, historyEnabled, historyKey, historyUnavailable, listSnapshots, readSnapshot, removeSnapshot } from './backupHistory'
 
@@ -282,6 +285,33 @@ export function completeMaintenance(item: Item, entry: Maintenance, completed: s
     const record = { id: crypto.randomUUID(), taskId: entry.id, task: entry.task, completed, notes }
     const maintenanceHistory = [...(item.maintenanceHistory ?? []), record]
     upsert(current.items, { ...item, maintenance, maintenanceHistory }, item)
+    return current
+  }, demo, signal)
+}
+
+export function correctCompletion(item: Item, row: MaintenanceCompletion,
+  edit: Pick<MaintenanceCompletion, 'completed' | 'notes'> | null, due: string | undefined,
+  demo?: Storage, signal?: AbortSignal) {
+  return change(current => {
+    const history = [...(item.maintenanceHistory ?? [])]
+    const index = history.findIndex(record => record.id === row.id)
+    if (index < 0 || serializeRecord(history[index]) !== serializeRecord(row)) throw new Error(staleMessage)
+    if (edit) {
+      const issue = completionIssue(edit.completed, edit.notes, localDay())
+      if (issue) throw new Error(issue.message)
+      history[index] = { ...row, completed: edit.completed, notes: edit.notes }
+    } else history.splice(index, 1)
+    const next = { ...item }
+    if (history.length) next.maintenanceHistory = history
+    else delete next.maintenanceHistory
+    const reminder = reminderAfterCorrection(item, row, edit?.completed ?? null)
+    if (due !== undefined && due !== reminder?.entry.due) {
+      if (!reminder || !validDay(due) || (reminder.latest && due !== reminder.suggested)) {
+        throw new Error('Review the next due date.')
+      }
+      next.maintenance = item.maintenance?.map(task => task.id === row.taskId ? { ...task, due } : task)
+    }
+    upsert(current.items, next, item)
     return current
   }, demo, signal)
 }

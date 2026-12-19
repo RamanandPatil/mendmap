@@ -11,6 +11,41 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Maintenance history corrections
+
+**December 19, 2026 · Local working tree after `f0f1515`.** The
+[maintenance tests](../../src/maintenance.test.ts) cover tied completion
+dates, a backdated entry becoming the latest, a replacement task with the
+same name, stale submissions, invalid input and format 6 JSON round trips.
+All 222 Vitest tests, lint and TypeScript passed.
+
+The initial Edge run passed 91 tests and failed one focus assertion.
+The locator matched both the history and dialog headings while the save
+finished. The [browser test](../../tests/browser/acceptance.e2e.ts) now
+targets the history heading by name.
+
+The production build passed. All 92 Edge tests passed on rerun. Touch
+WebKit passed 83 tests and skipped nine desktop file cases. After refining
+the reminder preview, the five applicable WebKit maintenance tests passed
+again. The tests covered a stale deletion in a sibling tab, cancellation
+behind a Web Lock, keeping a paused schedule, selecting a recalculated
+date and removing the final entry. Edge verified edits and deletion in
+a [disposable connected file](../../tests/browser/file-backup.e2e.ts).
+
+The fictional purifier shows [Edit](../screenshots/maintenance-correction.png)
+and [Delete](../screenshots/maintenance-delete.png) at 320 CSS pixels.
+Axe found no violations in the tested edit dialog or history. The existing
+empty-dashboard arrow contrast check remained inconclusive. Physical
+phones, screen readers and hosted CI were outside this local verification.
+
+During review, Edge reproduced an unintended deletion when Enter was
+pressed in the next due date field. Deletion now requires activating
+**Delete completion**. The regression checks Enter in the date field,
+keyboard confirmation on the button and pointer confirmation. After the
+fix all six maintenance cases passed in Edge and five passed in touch
+WebKit, which skipped the desktop file test. Lint, all 222 Vitest tests
+and the production build also passed again.
+
 ## Maintenance completion history
 
 **December 19, 2026 · Local working tree after `461bafb`.** The fictional
