@@ -6,6 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "test:browser": "playwright test",
+    "typecheck:browser": "tsc -b tsconfig.browser.json",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",

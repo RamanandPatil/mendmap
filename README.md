@@ -526,7 +526,14 @@ npm run test:browser
 ```
 
 Vitest covers rules, forms and storage. Oxlint checks source code. The build
-runs TypeScript and Vite. Playwright starts its own preview of the **last
+type-checks the app, Vite configuration, Playwright configuration and browser
+tests before Vite creates the production bundle.
+
+Run `npm run typecheck:browser` to check just the Playwright configuration
+and TypeScript files under `tests/browser/` and their imports. This works
+without a browser installation, preview server or production build.
+
+With `npm run test:browser`, Playwright starts Vite to preview the **last
 build** at `http://127.0.0.1:4317`. Rebuild after edits. The suite uses
 isolated fictional households for keyboard, accessibility, 320 px layout,
 storage, backup and document checks.
@@ -547,7 +554,7 @@ The [CI workflow](.github/workflows/ci.yml) is configured for pushes and
 pull requests opened, reopened or updated with new commits. One GitHub-hosted
 `ubuntu-latest` job uses Node.js 26 and runs `npm ci`, `npm run lint`,
 `npm test` and `npm run build` in order. The build runs `tsc -b` before
-`vite build`. A failure stops the job.
+`vite build`. A type error in a browser test stops the job before bundling.
 
 CI requests read-only repository contents, needs no repository secrets and
 doesn't retain checkout credentials. After a successful build on a push to

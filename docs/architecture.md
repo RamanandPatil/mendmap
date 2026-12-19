@@ -482,6 +482,14 @@ action. Storage and JSON exports have no app-level encryption.
 
 ## Failure and verification
 
+The [root TypeScript project](../tsconfig.json) includes a separate
+[browser project](../tsconfig.browser.json) for the Playwright configuration
+and all TypeScript files under `tests/browser/`. It inherits DOM types and
+no-emit settings from the app, adds Node types for the test runner and
+keeps its own build cache. This lets `npm run typecheck:browser` and
+`npm run build` check the same files without adding Node globals to the app
+or running a browser. Playwright execution remains a separate check.
+
 | Failure | Recovery and evidence |
 | --- | --- |
 | Missing record or invalid item or repair | Unavailable routes link home. Field errors focus the invalid control and describe the problem. [Browser checks](../tests/browser/acceptance.e2e.ts) |

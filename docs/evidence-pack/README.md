@@ -11,6 +11,22 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Browser type checking
+
+**December 19, 2026 · Local working tree after `692b5b0`.** The resolved
+[browser project](../../tsconfig.browser.json) included the Playwright
+configuration and all five browser test files. A temporary TypeScript file
+under `tests/browser/` assigned a string to a number. Both
+`npm run typecheck:browser` and `npm run build` reported TS2322 and exited
+with code 1. Vite did not start.
+
+After removing the temporary file, both commands passed. Lint and all 180
+Vitest tests passed. `npm run test:browser -- --list` discovered 85 tests
+in five files. This check covered discovery only. Browser execution and
+hosted CI were outside this local configuration check. During review,
+`tsc -b --force --verbose` rebuilt the app, Node and browser projects.
+`npm run typecheck:browser -- --force` also passed independently.
+
 ## Two repair quotes
 
 **December 18, 2026 · Local working tree after `882eaef`.** In an isolated
