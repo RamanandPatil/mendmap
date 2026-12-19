@@ -31,6 +31,7 @@ Item detail uses a generic tab title while the heading identifies the item.
 | Empty hash or `#home` | Sort items by name. Search active and archived items in separate groups. List upcoming service visits and whole-item end dates independently, soonest first. |
 | `#add`, `#edit/<id>` | [ItemForm](../src/ItemForm.tsx) holds a manual draft and the original edit snapshot. [WarrantyFields](../src/WarrantyFields.tsx) manages repeatable rows. Document review can fill this same form. |
 | `#item/<id>` | Show contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) and the request dialog receive the same item-specific repairs, newest event first. Archive changes the item's flag. |
+| `#item/<id>/repair/<repairId>` | Open the same item and focus the requested repair heading in its timeline. Fall back to the item heading if the repair is missing or belongs to another item. |
 | `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the simple amounts, detailed charges, mode and shared currency. Closing the view discards them. |
 | `#spending` | [SpendingReport](../src/SpendingReport.tsx) shows household totals and item links. `#item/<id>/spending` opens the usual detail page with a link back to the report. |
 | `#backup` | [BackupPage](../src/BackupPage.tsx) owns the selected collection, preview snapshot and confirmation state. |
@@ -51,6 +52,16 @@ dashboard derives both lists on render, so edits, archive changes, storage
 events and the local day refresh need no separate schedule or stored copy.
 Event dates still order the timeline. Only the demo adds relative labels
 to warranty dates.
+
+Dashboard dialogs use the [repair editor](../src/Timeline.tsx), capturing
+the selected repair when opened. Fields outside the action come from that
+snapshot. Rescheduling sets Scheduled and checks the new service date
+against the local day at submission. The full editor still accepts past
+service dates. Completion sets Completed and allows changes to the outcome,
+cost and currency. Both actions use the existing draft guard and
+`saveRepair` with the original record for stale edit detection. The app
+refreshes the lists and spending after a successful save. When an action
+removes its own trigger, the confirmation receives focus.
 
 `ItemCollection` in App.tsx owns the query. [searchItems](../src/items.ts)
 matches a trimmed, case-insensitive substring within the name, brand, model,

@@ -82,6 +82,18 @@ main { padding-block: clamp(2rem, 5vw, 4.3rem) 4rem; overflow-wrap: anywhere; }
 .upcoming.attention { background: #fff5df; }
 .attention time { color: #794517; font-weight: 600; }
 .dashboard-dates { display: grid; gap: 1.25rem; }
+.repair-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; font-size: .9rem; }
+.repair-actions button { padding: .6rem .75rem; min-height: 44px; }
+.repair-actions a { padding-block: .55rem; }
+.repair-result:empty { display: none; }
+.repair-result { color: var(--green); font-weight: 600; }
+.quick-repair { width: min(30rem, calc(100% - 1.5rem)); overflow-wrap: anywhere; }
+.quick-repair p { margin-top: .75rem; }
+.quick-repair .fields { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+.quick-repair .repair-editor { margin-top: 1rem; padding-bottom: 0; }
+.quick-repair .actions { margin-top: 1rem; padding-top: 1rem; gap: .5rem; }
+.quick-repair .actions button { padding-inline: .7rem; }
+.events h3:focus { outline: 3px solid #aa5127; outline-offset: 3px; }
 .upcoming p, .upcoming ul { margin-top: 1rem; }
 .upcoming li, .records li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .upcoming li:last-child, .records li:last-child { border: 0; padding-bottom: 0; }

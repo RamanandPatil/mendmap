@@ -11,6 +11,47 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Dashboard repair actions
+
+**December 19, 2026 · Local working tree after `72ed651`.** In the
+fictional demo, [Needs attention](../screenshots/repair-actions.png)
+offered three actions per repair. The first 320 × 700 CSS pixel layout
+placed Cancel near the bottom of the dialog. The revised
+[completion form](../screenshots/repair-complete-mobile.png) fits both
+buttons on one row at that size.
+
+Lint, the production build and 183 Vitest tests passed. The
+[dashboard tests](../../src/quickRepairs.test.tsx) covered scheduling an
+open repair for today, retaining a recorded zero and its currency,
+preserving the draft on a stale edit and isolating demo changes.
+
+In a disposable Edge profile, a native household lock queued a date
+change. Cancelling it preserved the household and the origin-private
+backup file. The initial byte comparison used the backup as a baseline
+for both and failed because exporting omitted the fixture's empty serial.
+Comparing each to its own baseline confirmed both were unchanged.
+Confirming completion then updated the file with the actual cost and
+preserved the ticket's leading zeroes.
+
+The first full run on each engine had three failures. Older visit and
+midnight tests matched both the item link and the new View details link
+by partial name. The [browser suite](../../tests/browser/acceptance.e2e.ts)
+now matches the exact item name and separately exercises View details.
+
+On rerun, Edge passed 86 cases. Touch-enabled WebKit passed 78 and
+skipped eight desktop file cases. Both engines focused the selected
+repair among two for the same item, rejected past and blank dates,
+updated a sibling tab, kept an unsaved outcome after Escape and restored
+the completed record on reload. Axe reported no violations in the
+completion dialog with an invalid cost. Physical phones and screen
+readers were not tested.
+
+The December 19 review added visible ticket references to reminders and
+the recorded service date to completion dialogs. With two scheduled
+repairs sharing an item, issue and event date, confirming ticket 0022
+left ticket 0021 unchanged. All 184 Vitest tests, lint and the production
+build passed.
+
 ## Chromium browser checks
 
 **December 19, 2026 · [PR #21](https://github.com/RamanandPatil/mendmap/pull/21).**

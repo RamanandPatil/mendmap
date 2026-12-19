@@ -105,13 +105,16 @@ export function dashboardRepairs(activeItems: Item[], repairs: Repair[], today: 
   return { attention, upcoming }
 }
 
-export function repairIssue(fields: RepairFields): { field: keyof RepairFields; message: string } | undefined {
+export function repairIssue(fields: RepairFields, earliestVisit?: string): { field: keyof RepairFields; message: string } | undefined {
   if (!fields.issue.trim()) return { field: 'issue', message: 'Enter the issue or event description.' }
   const problem = lengthIssue(fields, repairFields)
   if (problem) return problem
   if (!validDay(fields.eventDate)) return { field: 'eventDate', message: 'Enter a valid event date.' }
   if (fields.status !== undefined && !repairStatuses.includes(fields.status)) {
     return { field: 'status', message: 'Choose a listed repair status.' }
+  }
+  if (earliestVisit && (!fields.serviceDate || fields.serviceDate < earliestVisit)) {
+    return { field: 'serviceDate', message: 'Choose today or a later service date.' }
   }
   if (fields.status === 'Scheduled' && !fields.serviceDate) {
     return { field: 'serviceDate', message: 'Enter a service date or change the repair status.' }
