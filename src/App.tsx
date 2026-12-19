@@ -6,7 +6,7 @@ import { FileStatusLine } from './FileBackupPanel'
 import { useFileBackup } from './useFileBackup'
 import Calculator from './Calculator'
 import RepairRequest from './RepairRequest'
-import Timeline, { RepairSpending } from './Timeline'
+import Timeline, { RepairEditor, RepairSpending, type QuickAction } from './Timeline'
 import { HouseholdReadError, readHousehold, setArchived } from './repository'
 import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
@@ -25,30 +25,72 @@ function Status({ end, today }: { end: string; today: string }) {
 function reminderDate(day: string, today: string) {
   // ISO date-only strings use UTC, so a local clock change cannot shorten a calendar day here.
   const days = (Date.parse(day) - Date.parse(today)) / 86_400_000
-  const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
+  const when = days < 0 ? `Visit date passed · ${-days} ${days === -1 ? 'day' : 'days'} ago`
+    : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`
   return when + ' · ' + displayDate(day)
 }
 
-function RepairLists({ items, repairs, today }: { items: Item[]; repairs: Repair[]; today: string }) {
+function RepairLists({ items, repairs, today, storage, refresh }: {
+  items: Item[]; repairs: Repair[]; today: string; storage?: Storage; refresh: () => void
+}) {
   const { attention, upcoming } = dashboardRepairs(items, repairs, today)
+  const [editing, setEditing] = useState<{ repair: Repair; name: string; action: QuickAction }>()
+  const [message, setMessage] = useState('')
+  const trigger = useRef<HTMLButtonElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const outcome = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (!editing && trigger.current) {
+      const target = trigger.current.isConnected ? trigger.current : message ? outcome.current : heading.current
+      target?.focus()
+      trigger.current = null
+    }
+  }, [editing, message])
+  function repairDetails(item: Item, repair: Repair) {
+    const ticket = repair.ticket && 'Ticket ' + repair.ticket
+    const date = repair.status === 'Open' ? repair.eventDate : repair.serviceDate
+    const context = [item.name, repair.issue, ticket, displayDate(date)].filter(Boolean).join(' · ')
+    function button(action: QuickAction) {
+      return <button className="secondary" aria-label={action + ': ' + context} onClick={event => {
+        trigger.current = event.currentTarget
+        setMessage('')
+        setEditing({ repair, name: item.name, action })
+      }}>{action}</button>
+    }
+    return <>
+      <Link href={'#item/' + item.id}>{item.name}</Link>
+      <div>{repair.issue}</div>
+      {ticket && <small>{ticket}</small>}
+      <div className="repair-actions">
+        {button('Reschedule')}{button('Mark completed')}
+        <Link href={'#item/' + item.id + '/repair/' + repair.id} aria-label={'View details: ' + context}>View details</Link>
+      </div>
+    </>
+  }
   return <>
+    <p ref={outcome} role="status" tabIndex={-1} className="repair-result">{message}</p>
+    {editing && <RepairEditor quick={editing} original={editing.repair} itemId={editing.repair.itemId} storage={storage}
+      close={saved => {
+        if (saved) {
+          refresh()
+          setMessage(editing.action === 'Reschedule' ? 'Repair rescheduled.' : 'Repair marked completed.')
+        }
+        setEditing(undefined)
+      }} />}
     {attention.length > 0 && <section className="sheet upcoming attention" aria-labelledby="attention-heading">
       <h2 id="attention-heading">Needs attention</h2>
       <ul>{attention.map(({ item, repair }) => <li key={repair.id}>
         {repair.status === 'Open'
           ? <time dateTime={repair.eventDate}>Open · {displayDate(repair.eventDate)}</time>
-          : <time dateTime={repair.serviceDate}>Visit date passed · {displayDate(repair.serviceDate)}</time>}
-        <Link href={'#item/' + item.id}>{item.name}</Link>
-        <div>{repair.issue}</div>
+          : <time dateTime={repair.serviceDate}>{reminderDate(repair.serviceDate, today)}</time>}
+        {repairDetails(item, repair)}
       </li>)}</ul>
-      <p>Open the item and choose Edit repair to update its status or service date.</p>
     </section>}
     <section className="sheet upcoming" aria-labelledby="upcoming-repairs">
-      <h2 id="upcoming-repairs">Upcoming repairs</h2>
+      <h2 ref={heading} tabIndex={-1} id="upcoming-repairs">Upcoming repairs</h2>
       {upcoming.length ? <ul>{upcoming.map(({ item, repair }) => <li key={repair.id}>
         <time dateTime={repair.serviceDate}>{reminderDate(repair.serviceDate, today)}</time>
-        <Link href={'#item/' + item.id}>{item.name}</Link>
-        <div>{repair.issue}</div>
+        {repairDetails(item, repair)}
       </li>)}</ul> : <p>Set a repair’s service date to today or later and choose Scheduled to see it here.</p>}
     </section>
   </>
@@ -103,8 +145,8 @@ function ItemCollection({ items, today }: { items: Item[]; today: string }) {
   </section>
 }
 
-function Dashboard({ items: allItems, today, repairs, demo, enterDemo, children }: {
-  items: Item[]; today: string; repairs: Repair[]; demo: boolean; enterDemo: () => void; children: ReactNode
+function Dashboard({ items: allItems, today, repairs, demo, refresh, enterDemo, children }: {
+  items: Item[]; today: string; repairs: Repair[]; demo?: Storage; refresh: () => void; enterDemo: () => void; children: ReactNode
 }) {
   const items = allItems.filter(item => !item.archived)
   const upcoming = items.filter(item => item.warrantyEnd >= today)
@@ -119,7 +161,7 @@ function Dashboard({ items: allItems, today, repairs, demo, enterDemo, children 
     <div className="dashboard">
       <ItemCollection key={demo ? 'demo' : 'household'} items={allItems} today={today} />
       <div className="dashboard-dates">
-      <RepairLists items={items} repairs={repairs} today={today} />
+      <RepairLists key={demo ? 'demo' : 'household'} items={items} repairs={repairs} today={today} storage={demo} refresh={refresh} />
       <section className="sheet upcoming"><h2>Upcoming warranty dates</h2>
         {upcoming.length ? <ul>{upcoming.map(item => <li key={item.id}>
           <time dateTime={item.warrantyEnd}>{demo ? reminderDate(item.warrantyEnd, today) : displayDate(item.warrantyEnd)}</time>
@@ -277,15 +319,18 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => { window.clearTimeout(timer); window.removeEventListener('focus', refresh) }
   }, [today])
-  const [screen, id, origin] = route.slice(1).split('/')
+  const [screen, id, origin, repairId] = route.slice(1).split('/')
   const itemPath = id + (origin === 'spending' ? '/spending' : '')
   const item = store.items.find(entry => entry.id === id)
   const itemDetails = screen === 'item' && Boolean(item)
   useEffect(() => {
     const title = main.current?.querySelector('h1')
-    title?.focus()
+    const target = itemDetails && origin === 'repair' && repairId ? document.getElementById('repair-' + repairId) : null
+    const heading = target ?? title
+    heading?.focus()
+    if (target) target.scrollIntoView?.({ block: 'center' })
     document.title = (itemDetails ? 'Item details' : title?.textContent ?? 'Dashboard') + ' · MendMap'
-  }, [route, store.error?.reason, itemDetails])
+  }, [route, store.error?.reason, itemDetails, origin, repairId])
   function afterWrite(destination?: string, message = '') {
     // A Web Lock may be granted after the user leaves this screen or household.
     if (activeView.current.demo !== demo) return
@@ -329,7 +374,7 @@ export default function App() {
       <Timeline itemId={item.id} entries={repairs} storage={demo} refresh={() => afterWrite()} />
     </Detail>
   } else if (!screen || screen === 'home') {
-    page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={Boolean(demo)} enterDemo={switchHousehold}>
+    page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={demo} refresh={() => afterWrite()} enterDemo={switchHousehold}>
       {backupStatus}
     </Dashboard>
       <div className="dashboard-tools"><Link href="#backup">Household backup</Link></div></>

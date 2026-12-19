@@ -7,38 +7,56 @@ import { useFormError } from './formError'
 import { useDraftForm } from './DraftGuard'
 import { lengthIssue } from './limits'
 
-function readDraft(form: HTMLFormElement) {
+export type QuickAction = 'Reschedule' | 'Mark completed'
+
+function readDraft(form: HTMLFormElement, original?: Repair, action?: QuickAction) {
   const data = new FormData(form)
   const fields: RepairFields = { ...repairFields }
-  for (const key of Object.keys(repairFields) as (keyof typeof repairFields)[]) fields[key] = String(data.get(key) ?? '').trim()
-  const status = String(data.get('status') ?? '')
+  for (const key of Object.keys(repairFields) as (keyof typeof repairFields)[]) {
+    fields[key] = data.has(key) ? String(data.get(key)).trim() : original?.[key] ?? ''
+  }
+  const status = action === 'Reschedule' ? 'Scheduled' : action === 'Mark completed' ? 'Completed' : String(data.get('status') ?? '')
   if (status) fields.status = status
   return fields
 }
 
-function checkDraft(form: HTMLFormElement, submitted: boolean) {
-  const fields = readDraft(form)
-  return submitted ? repairIssue(fields) : lengthIssue(fields)
-}
-
-function RepairEditor({ original, itemId, storage, close }: {
+export function RepairEditor({ original, itemId, storage, close, quick }: {
   original?: Repair; itemId: string; storage?: Storage; close: (saved: boolean) => void
+  quick?: { action: QuickAction; name: string }
 }) {
+  const action = quick?.action
+  const dialog = useRef<HTMLDialogElement>(null)
   const form = useRef<HTMLFormElement>(null)
-  const error = useFormError(form, checkDraft)
+  const error = useFormError(form, (element, submitted) => {
+    const fields = readDraft(element, original, action)
+    return submitted ? repairIssue(fields, action === 'Reschedule' ? localDay() : undefined) : lengthIssue(fields)
+  })
   const [pending, setPending] = useState<AbortController>()
   const confirm = useDraftForm(form, Boolean(pending))
   const [defaults] = useState<RepairFields>(() => original ?? { ...repairFields, eventDate: localDay() })
+  useLayoutEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    element.showModal()
+    return () => element.close()
+  }, [])
+  function cancel(trigger?: HTMLElement) {
+    if (pending) pending.abort()
+    else if (confirm?.(() => close(false), trigger)) return
+    close(false)
+  }
   function field(key: keyof RepairFields, label: string, type = 'text') {
-    return <div><label>{label}<input type={type} name={key} defaultValue={defaults[key]} required={key === 'eventDate' || key === 'issue'}
+    const scheduling = key === 'serviceDate' && action === 'Reschedule'
+    return <div><label>{label}<input type={type} name={key} defaultValue={defaults[key]}
+      required={key === 'eventDate' || key === 'issue' || scheduling} min={scheduling ? localDay() : undefined}
       autoFocus={key === 'issue'} inputMode={key === 'cost' ? 'decimal' : undefined} {...error.attributes(key)} /></label>
       {error.message(key)}</div>
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
-    const fields = readDraft(event.currentTarget)
-    const issue = repairIssue(fields)
+    const fields = readDraft(event.currentTarget, original, action)
+    const issue = repairIssue(fields, action === 'Reschedule' ? localDay() : undefined)
     error.report(issue)
     if (issue) return
     const request = new AbortController()
@@ -52,28 +70,38 @@ function RepairEditor({ original, itemId, storage, close }: {
       setPending(undefined)
     }
   }
-  return <form ref={form} onSubmit={submit} onChange={error.recheck} className="repair-editor"><h3>{original ? 'Update repair' : 'Log a repair'}</h3>
-    <div className="fields" inert={Boolean(pending)}>{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
+  const editor = <form ref={form} noValidate={Boolean(quick)} onSubmit={submit} onChange={error.recheck} className="repair-editor">
+    {!quick && <h3>{original ? 'Update repair' : 'Log a repair'}</h3>}
+    <div className="fields" inert={Boolean(pending)}>
+      {!quick && <>{field('issue', 'Issue or event (required)')}{field('eventDate', 'Event date (required)', 'date')}
       {field('part', 'Affected part number')}{field('contact', 'Contact route used')}
-      {field('ticket', 'Ticket reference')}{field('serviceDate', 'Service date', 'date')}
-      <div><label>Repair status<select name="status" defaultValue={defaults.status ?? ''} aria-describedby="status-help" {...error.attributes('status')}>
+      {field('ticket', 'Ticket reference')}</>}
+      {action !== 'Mark completed' && field('serviceDate', 'Service date', 'date')}
+      {!quick && <div><label>Repair status<select name="status" defaultValue={defaults.status ?? ''} aria-describedby="status-help" {...error.attributes('status')}>
         <option value="">Not recorded</option>
         {repairStatuses.map(status => <option key={status}>{status}</option>)}
       </select></label>{error.message('status')}
         <p className="hint" id="status-help">Open repairs need attention. Choose Scheduled and enter a service date to track a visit.</p>
-      </div>
-      <div><label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} {...error.attributes('outcome')} /></label>
+      </div>}
+      {action !== 'Reschedule' && <><div><label>Outcome<textarea name="outcome" defaultValue={defaults.outcome} {...error.attributes('outcome')} /></label>
         {error.message('outcome')}</div>
       {field('cost', 'Actual cost')}<div><label>Cost currency<select name="currency" defaultValue={defaults.currency} {...error.attributes('currency')}>
-        {currencies.map(code => <option key={code}>{code}</option>)}</select></label>{error.message('currency')}</div>
+        {currencies.map(code => <option key={code}>{code}</option>)}</select></label>{error.message('currency')}</div></>}
     </div>{error.message()}
-    <div className="actions"><button disabled={Boolean(pending)}>Save repair</button>
-      <button type="button" className="secondary" onClick={event => {
-        if (pending) pending.abort()
-        else if (confirm?.(() => close(false), event.currentTarget)) return
-        close(false)
-      }}>Cancel</button></div>
+    <div className="actions"><button disabled={Boolean(pending)}>{action === 'Reschedule' ? 'Save date' : action ?? 'Save repair'}</button>
+      <button type="button" className="secondary" onClick={event => cancel(event.currentTarget)}>Cancel</button></div>
   </form>
+  if (!quick) return editor
+  return <dialog className="quick-repair" ref={dialog} aria-labelledby="quick-heading" aria-describedby="quick-context"
+    onCancel={event => { event.preventDefault(); cancel() }}>
+    <h2 id="quick-heading">{action === 'Reschedule' ? 'Reschedule repair' : 'Complete repair'}</h2>
+    <p id="quick-context"><strong>{quick.name}</strong> · {defaults.issue}{defaults.ticket && ' · Ticket ' + defaults.ticket}
+      {action === 'Mark completed' && defaults.serviceDate && ' · Service date ' + displayDate(defaults.serviceDate)}</p>
+    <p className="hint">{action === 'Reschedule'
+      ? 'Choose today or a later date. Saving sets the repair status to Scheduled.'
+      : 'Outcome and cost are optional. Dates stay unchanged. This reminder will close.'}</p>
+    {editor}
+  </dialog>
 }
 
 export function RepairSpending({ entries }: { entries: Repair[] }) {
@@ -118,7 +146,7 @@ export default function Timeline({ itemId, entries, storage, refresh }: {
     <p role="status">{message}</p>
     {editor && <RepairEditor original={editor === 'new' ? undefined : editor} itemId={itemId} storage={storage} close={close} />}
     {entries.length ? <ol className="events">{entries.map(entry => <li key={entry.id}>
-      <time dateTime={entry.eventDate}>{displayDate(entry.eventDate)}</time><h3>{entry.issue}</h3>
+      <time dateTime={entry.eventDate}>{displayDate(entry.eventDate)}</time><h3 id={'repair-' + entry.id} tabIndex={-1}>{entry.issue}</h3>
       <dl>{[['Repair status', entry.status], ['Affected part', entry.part], ['Contact route', entry.contact], ['Ticket reference', entry.ticket],
         ['Service date', entry.serviceDate && displayDate(entry.serviceDate)], ['Outcome', entry.outcome],
         ['Actual cost', entry.cost && entry.currency + ' ' + entry.cost]].filter(([, value]) => value)

@@ -173,6 +173,12 @@ The [CI workflow](../.github/workflows/ci.yml) runs Playwright against a
 fresh production build on pull requests and pushes to `main`. See the
 [verification record](evidence-pack/README.md#chromium-browser-checks).
 
+## Dashboard repair actions in the local build
+
+Both repair lists offer [Reschedule, Mark completed and View details](screenshots/repair-actions.png).
+The actions update the selected repair or focus its timeline entry. See
+the [verification results](evidence-pack/README.md#dashboard-repair-actions).
+
 ## What to build next
 
 These are candidates for later decisions. The checks describe proposed work.

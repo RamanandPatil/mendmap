@@ -208,7 +208,7 @@ it('shows active visits by service date and keeps warranty and event dates separ
   await saveRepair(dryer, { ...repair, issue: 'No visit', eventDate: '2099-03-01' })
   render(<App />)
   const visits = within(screen.getByRole('region', { name: 'Upcoming repairs' }))
-  expect(visits.getAllByRole('link').map(link => link.textContent)).toEqual(['Washer', 'Dryer'])
+  expect(visits.getAllByRole('link').map(link => link.textContent)).toEqual(['Washer', 'View details', 'Dryer', 'View details'])
   expect(visits.getByText(/^Today ·/).closest('li')?.textContent).toContain('No spin')
   expect(visits.getByText('Loose handle').closest('li')?.querySelector('time')?.dateTime).toBe('2099-02-01')
   const dates = within(screen.getByRole('heading', { name: 'Upcoming warranty dates' }).parentElement!)
@@ -229,7 +229,7 @@ it('keeps demo repair and warranty reminders separate from the saved household',
   const repairs = section('Upcoming repairs')
   expect(repairs.queryByText('Oven light')).toBeNull()
   expect(repairs.getAllByRole('link').map(link => link.textContent)).toEqual([
-    'Drawer dishwasher', 'Kitchen refrigerator', 'Cordless vacuum',
+    'Drawer dishwasher', 'View details', 'Kitchen refrigerator', 'View details', 'Cordless vacuum', 'View details',
   ])
   expect(repairs.getByText(/^Today ·/)).toBeTruthy()
   const dates = section('Upcoming warranty dates')
@@ -246,7 +246,7 @@ it('keeps demo repair and warranty reminders separate from the saved household',
   expect(section('Upcoming repairs').queryByText('Drawer dishwasher')).toBeNull()
   expect(section('Upcoming warranty dates').getByText('Drawer dishwasher')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Exit demo' }))
-  expect(section('Upcoming repairs').getAllByRole('link').map(link => link.textContent)).toEqual(['Household oven'])
+  expect(section('Upcoming repairs').getAllByRole('link').map(link => link.textContent)).toEqual(['Household oven', 'View details'])
   expect(readCollection()).toEqual(saved)
   await enter()
   expect(section('Upcoming repairs').getByText('Drawer dishwasher')).toBeTruthy()

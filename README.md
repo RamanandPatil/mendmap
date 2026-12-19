@@ -94,21 +94,36 @@ alone. Leaving the dashboard or switching households clears the query.
 
 **Upcoming repairs** lists visits for active items from
 today onward, soonest first. Each entry shows the service date, item and
-issue. Select the item to open its repair timeline below the call summary.
+issue, plus the ticket reference when available. Select the item to open
+its repair timeline below the call summary.
 
 Use **Log repair** or **Edit repair** to choose an optional **Repair status**.
 The event date keeps its place in the timeline.
 
 | Repair status | Where to find it |
 | --- | --- |
-| Open | [Needs attention](docs/screenshots/repair-follow-up.png), even if a previous service date is still recorded. |
+| Open | [Needs attention](docs/screenshots/repair-actions.png), even if a previous service date is still recorded. |
 | Scheduled | Enter a **Service date**. The visit stays in **Upcoming repairs** through that local day, then moves to **Needs attention**. |
 | Completed or Cancelled | The timeline keeps the repair and its dates. Both dashboard lists hide it. |
 | Not recorded | Existing repairs keep their original behavior. Today's and future service dates appear in **Upcoming repairs**. |
 
-If a technician misses a visit, select the item in **Needs attention**,
-choose **Edit repair**, and change the service date to reschedule.
-Choose **Open** while waiting for a new date. MendMap sends no notifications.
+Use the [dashboard actions](docs/screenshots/repair-actions.png) in either
+**Needs attention** or **Upcoming repairs** to update a particular repair.
+
+- **Reschedule** opens the service date picker. Choose today or a later
+  date and select **Save date**. This sets the status to **Scheduled**
+  and keeps the original event date.
+- **Mark completed** opens a [confirmation form](docs/screenshots/repair-complete-mobile.png).
+  Check the ticket and service date when present. Review the optional
+  outcome, actual cost and currency. Leave the cost
+  blank if unknown or enter zero for a free repair. Confirm with **Mark
+  completed** to remove the reminder and keep the repair and its dates
+  in the timeline.
+- **View details** takes you to that repair in the item's timeline.
+  Use **Edit repair** there to change other details, correct a past date
+  or choose **Open** while waiting for a new date.
+
+MendMap sends no notifications.
 
 **Upcoming warranty dates** lists whole-item end dates separately.
 **Archive item** hides a record from the active collection and dashboard
