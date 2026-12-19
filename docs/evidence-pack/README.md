@@ -11,6 +11,43 @@ The interview and mobile report describe individual experiences. Demo items,
 documents and test households are fictional. Recorded test outcomes come from
 the stated builds. Future work is listed separately from verified results.
 
+## Recurring maintenance
+
+**December 19, 2026 · Local working tree after `0d0d8a4`.** The fictional
+air purifier illustrates the [dashboard reminder](../screenshots/maintenance-dashboard.png),
+[item schedule](../screenshots/maintenance-item.png) and
+[320 CSS pixel editor](../screenshots/maintenance-mobile.png). In the
+[browser workflow](../../tests/browser/acceptance.e2e.ts) a monthly task
+completed on January 31, 2028 moved to February 29. Edge and touch WebKit
+showed updates in a sibling tab, kept two schedules independent, preserved
+the paused state through reload, and retained the remaining task after
+editing the item. The repair list stayed unchanged.
+
+An initial build stopped at an unclosed JSX expression in the restore
+preview. After that correction a test accessed a verification result
+without allowing for the storage error case. The assertion now checks
+the expected result shape. [Maintenance tests](../../src/maintenance.test.ts)
+cover calendar boundaries, invalid backups, migration, archive behavior
+and demo isolation.
+
+All 209 Vitest tests, lint, TypeScript checks and the production build
+passed. Version 2, 3 and 4 files went through restore, scheduling,
+missing-item recovery with a linked repair, and re-export. Stale edits
+and removals were rejected. Edge passed 88 cases, including a
+[connected-file check](../../tests/browser/file-backup.e2e.ts) with an
+origin-private test file. Touch WebKit passed 79 and skipped nine desktop
+file cases. Both engines warned before a version 4 replacement would remove
+the remaining task. Axe found no violations in the maintenance reminders.
+The existing empty-dashboard arrow contrast check was inconclusive.
+Physical phones, screen readers, hosted CI and publication were outside
+this local check.
+
+During review, a task ID of `heading` could duplicate the maintenance
+section's heading ID. Task links now use a separate prefix. Backup
+validation also rejects line breaks in single-line task names so editing
+cannot silently join lines. Notes still allow multiple lines. The revised
+production build, lint and all 210 Vitest tests passed.
+
 ## Dashboard repair actions
 
 **December 19, 2026 · Local working tree after `72ed651`.** In the

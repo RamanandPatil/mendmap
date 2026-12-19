@@ -53,6 +53,7 @@ export function createDemo(today = new Date()) {
       channel: 'In store', purchaseDate: day(-120), warrantyEnd: day(245),
     }),
     item('demo-purifier', 'Air purifier', {
+      maintenance: [{ id: 'filter', task: 'Check air filter', due: day(3), months: 3, notes: 'Check the replacement indicator.', paused: false }],
       brand: 'Mossfield', model: 'MF-31', part: 'F-31', purchaseDate: day(-280),
       warranties: [{ scope: 'Fan assembly', term: '2 years' }], email: 'help@mossfield.example.invalid',
     }),

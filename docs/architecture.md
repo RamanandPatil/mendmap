@@ -32,6 +32,7 @@ Item detail uses a generic tab title while the heading identifies the item.
 | `#add`, `#edit/<id>` | [ItemForm](../src/ItemForm.tsx) holds a manual draft and the original edit snapshot. [WarrantyFields](../src/WarrantyFields.tsx) manages repeatable rows. Document review can fill this same form. |
 | `#item/<id>` | Show contacts, identifiers, purchase facts and warranty details. [Timeline](../src/Timeline.tsx) and the request dialog receive the same item-specific repairs, newest event first. Archive changes the item's flag. |
 | `#item/<id>/repair/<repairId>` | Open the same item and focus the requested repair heading in its timeline. Fall back to the item heading if the repair is missing or belongs to another item. |
+| `#item/<id>/maintenance/<taskId>` | Focus the selected schedule under its item. An absent task falls back to the item heading. |
 | `#compare/<id>` | [Calculator](../src/Calculator.tsx) owns the simple amounts, detailed charges, mode and shared currency. Closing the view discards them. |
 | `#spending` | [SpendingReport](../src/SpendingReport.tsx) shows household totals and item links. `#item/<id>/spending` opens the usual detail page with a link back to the report. |
 | `#backup` | [BackupPage](../src/BackupPage.tsx) owns the selected collection, preview snapshot and confirmation state. |
@@ -136,7 +137,7 @@ following is a valid empty collection. **Confirming this replacement clears
 the household.**
 
 ```json
-{"format":"MendMap","version":4,"items":[],"repairs":[]}
+{"format":"MendMap","version":5,"items":[],"repairs":[]}
 ```
 
 | Record | Stored fields and constraints |
@@ -144,6 +145,24 @@ the household.**
 | [Item](../src/items.ts) | `id`, boolean `archived`, `warranties` and string fields `name`, `brand`, `model`, `serial`, `part`, `purchaseDate`, `channel`, `seller`, `warrantyEnd`, `coverage`, `phone`, `email`, `website`, `serviceUrl`, `note`. Only the name needs content. The channel can be blank, Online, In store or Other. Links require HTTP(S) with a host. Email has a single-address check. |
 | Warranty row | Ordered `scope` and `term` strings. Either may be empty. The form omits wholly blank rows and the schema rejects them. Component terms never set the whole-item date. |
 | [Repair](../src/repairs.ts) | `id`, existing parent `itemId`, nonblank `issue`, required `eventDate` defaulting to today, plus `part`, `contact`, `ticket`, `serviceDate`, `outcome`, `cost` and `currency`. A cost can be blank. Currency defaults to INR. Editing preserves the repair ID. |
+
+Version 5 adds an optional nonempty `maintenance` array to each item.
+Each task has an ID unique within its parent item, nonblank single-line `task`,
+calendar date `due`, positive integer `months`, string `notes` and boolean
+`paused`. Versions 2 through 4 reject the new key. Removing the last task
+omits the key so an older household can migrate without extra task data.
+The repository compares the original item under the household lock,
+preserves tasks on item edits and archive changes, and saves the whole
+item with its tasks. Recovery of a missing item includes its schedules.
+
+[MaintenancePanel](../src/MaintenancePanel.tsx) reuses the draft guard,
+validation feedback and cancellable saves. The dashboard sorts active
+tasks by due date. The item view retains paused schedules. Mark done
+previews a date computed from the local completion day. Calendar arithmetic
+uses the target month's last day to clamp the day of month. Only the next
+date changes. No completion history, repair, cost or background job is
+created. Backup comparison matches tasks within items by ID and warns
+about removals before replacement.
 
 Version 4 adds the optional repair key `status`. Its only values are Open,
 Scheduled, Completed and Cancelled. Scheduled requires a valid service date.
@@ -251,7 +270,7 @@ This keeps a full version 2 collection within the byte limit and avoids
 false conflicts when another tab upgrades an unrelated item.
 
 Reading or exporting an older household leaves storage unchanged. Reload
-older tabs before the first successful write, which stores version 4.
+older tabs before the first successful write, which stores version 5.
 The repository verifies the write before removing unchanged version 1
 keys. Builds that only understand earlier versions cannot read upgraded households.
 
@@ -276,8 +295,8 @@ control. The locked write and backup validation still enforce all limits.
 ## Backup and restore
 
 [backup.ts](../src/backup.ts) exports the validated collection through a
-temporary blob URL. Version 4 JSON includes saved serial numbers, archived
-items, repair IDs and recorded statuses. Versions 2 through 4 can be restored.
+temporary blob URL. Version 5 JSON includes saved serial numbers, archived
+items, schedules, repair IDs and recorded statuses. Versions 2 through 5 can be restored.
 Demo filenames start with `mendmap-demo-`. Keep exported files private.
 
 Selection checks the 2 MiB file limit before reading UTF-8 JSON and applying
@@ -344,7 +363,7 @@ under the household lock. It compares the entire household and, for history,
 the entire source snapshot with the preview. The optional recovery snapshot
 contains the household before any additions. The write rechecks the current
 household and history setting after asynchronous work. It saves the combined
-collection once, preserving IDs, archive flags and repair links in format 4.
+collection once, preserving IDs, archive flags, schedules and repair links in format 5.
 The usual save event updates a connected file. Demo recovery uses only
 the in-memory store. A successful recovery opens the item on the same visit.
 

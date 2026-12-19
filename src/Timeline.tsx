@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { displayDate, localDay } from './items'
+import { displayDate, localDay, type Item } from './items'
+import MaintenancePanel from './MaintenancePanel'
 import { currencies, formatMoney } from './money'
 import { repairFields, repairIssue, repairSpending, repairStatuses, type Repair, type RepairFields } from './repairs'
 import { saveRepair } from './repository'
@@ -120,8 +121,8 @@ export function RepairSpending({ entries }: { entries: Repair[] }) {
   </section>
 }
 
-export default function Timeline({ itemId, entries, storage, refresh }: {
-  itemId: string; entries: Repair[]; storage?: Storage; refresh: () => void
+export default function Timeline({ item, today, entries, storage, refresh }: {
+  item: Item; today: string; entries: Repair[]; storage?: Storage; refresh: () => void
 }) {
   const [editor, setEditor] = useState<Repair | 'new' | null>(null)
   const [message, setMessage] = useState('')
@@ -141,10 +142,10 @@ export default function Timeline({ itemId, entries, storage, refresh }: {
     if (saved) { refresh(); setMessage('Repair saved.') }
     setEditor(null)
   }
-  return <section className="sheet timeline"><div className="section-head"><h2>Repair timeline</h2>
+  return <><section className="sheet timeline"><div className="section-head"><h2>Repair timeline</h2>
     <button className="secondary" disabled={editor !== null} onClick={e => open(e.currentTarget, 'new')}>Log repair</button></div>
     <p role="status">{message}</p>
-    {editor && <RepairEditor original={editor === 'new' ? undefined : editor} itemId={itemId} storage={storage} close={close} />}
+    {editor && <RepairEditor original={editor === 'new' ? undefined : editor} itemId={item.id} storage={storage} close={close} />}
     {entries.length ? <ol className="events">{entries.map(entry => <li key={entry.id}>
       <time dateTime={entry.eventDate}>{displayDate(entry.eventDate)}</time><h3 id={'repair-' + entry.id} tabIndex={-1}>{entry.issue}</h3>
       <dl>{[['Repair status', entry.status], ['Affected part', entry.part], ['Contact route', entry.contact], ['Ticket reference', entry.ticket],
@@ -155,4 +156,6 @@ export default function Timeline({ itemId, entries, storage, refresh }: {
         onClick={e => open(e.currentTarget, entry)}>Edit repair</button>
     </li>)}</ol> : !editor && <p className="hint">Log a fault or service call. You can add the outcome later.</p>}
   </section>
+    <MaintenancePanel items={[item]} detail={item} disabled={editor !== null} today={today} storage={storage} refresh={refresh} />
+  </>
 }

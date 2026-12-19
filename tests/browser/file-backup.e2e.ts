@@ -89,6 +89,21 @@ test('a connected file receives only the confirmed repair and keeps the current 
   await expect.poll(() => contents(page)).toBe(serializeRecord({ ...sample, repairs: [visit] }))
 })
 
+test('maintenance saves reach the connected file and keep repairs separate', async ({ page, browserName }) => {
+  await setup(page, browserName)
+  await link(page)
+  await page.goto('/#item/oven')
+  await page.getByRole('button', { name: 'Add task' }).click()
+  await page.getByLabel('Task name').fill('Inspect seal')
+  await page.getByLabel('Next due date').fill('2030-06-01')
+  await page.getByRole('button', { name: 'Save task' }).click()
+  await expect.poll(() => contents(page)).toContain('Inspect seal')
+  const saved = JSON.parse(await contents(page))
+  expect(saved.items[0].maintenance[0]).toMatchObject({ due: '2030-06-01', months: 1, paused: false })
+  expect(saved.repairs).toEqual([])
+  expect(saved).toEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!)))
+})
+
 test('automatic file backup survives reload, sibling saves and demo isolation', async ({ page, context, browserName }) => {
   await setup(page, browserName)
   await page.evaluate(() => sessionStorage.setItem('permission', 'prompt'))

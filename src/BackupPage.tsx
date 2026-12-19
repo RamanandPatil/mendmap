@@ -13,8 +13,10 @@ import type { useFileBackup } from './useFileBackup'
 
 function counts(collection: Collection) {
   const { items, repairs } = collection
+  const tasks = items.reduce((sum, item) => sum + (item.maintenance?.length ?? 0), 0)
   return items.length + (items.length === 1 ? ' item, ' : ' items, ') +
-    repairs.length + (repairs.length === 1 ? ' repair' : ' repairs')
+    repairs.length + (repairs.length === 1 ? ' repair' : ' repairs') +
+    (tasks ? ', ' + tasks + (tasks === 1 ? ' maintenance task' : ' maintenance tasks') : '')
 }
 
 type Preview = {
@@ -27,10 +29,18 @@ function RestoreChanges({ current, incoming, changes: { counts, records }, recov
 }) {
   const before = current.items.filter(item => item.archived).length
   const after = incoming.items.filter(item => item.archived).length
+  const lostTasks = records.items.reduce((count, pair) => {
+    if (!pair.before?.maintenance || pair.status === 'unchanged') return count
+    const retained = new Set(pair.after?.maintenance?.map(entry => entry.id))
+    return count + pair.before.maintenance.filter(entry => !retained.has(entry.id)).length
+  }, 0)
   return <>
     {counts.items.added + counts.repairs.added > 0 && <p className="hint">To keep your current records,
       choose <strong>View differences</strong> and open an added item or repair to review recovery options.</p>}
     <BackupComparison {...counts} records={records} recovery={recovery} />
+    {records.items.some(({ before, after }) => before?.maintenance || after?.maintenance) &&
+      <p className="hint">Maintenance schedules are included with their items. Review item differences before replacing schedules.</p>}
+    {lostTasks > 0 && <p className="error">Replacement will remove {lostTasks} maintenance {lostTasks === 1 ? 'task' : 'tasks'}.</p>}
     <p className="hint">Records match by ID, even if their names change. Item counts include archived items
       {' '}({before} now, {after} after replacement).</p>
     {counts.items.removed + counts.repairs.removed > 0 && incoming.items.length > 0 &&
@@ -115,7 +125,7 @@ export default function Backup({ storage, onRestore, fileBackup }: {
     {!storage && <FileBackupPanel backup={fileBackup} />}
     <div className="backup-grid">
       <section className="sheet"><h2>Export your records</h2>
-        <p className="hint">Download a readable JSON file with your items, archived passports, and repair history. Keep it somewhere private.</p>
+        <p className="hint">Download a readable JSON file with your items, archived passports, maintenance schedules and repair history. Keep it somewhere private.</p>
         <div className="file-actions">
           <button className="secondary" onClick={() => {
             try { downloadBackup(storage); setStatus('Backup download requested.'); setError('') }
