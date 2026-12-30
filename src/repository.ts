@@ -97,6 +97,11 @@ async function locked<T>(write: () => T | Promise<T>, signal?: AbortSignal) {
   })
 }
 
+export const commitHousehold = Symbol('commitHousehold')
+export type AccountStorage = Storage & {
+  [commitHousehold]: (next: Collection, signal?: AbortSignal) => Promise<void>
+}
+
 async function change(update: (current: Collection) => Collection, demo?: Storage, signal?: AbortSignal,
   prepare?: () => Promise<(() => Promise<void>) | undefined>) {
   function write() {
@@ -104,6 +109,10 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
     const { storage, legacy } = source
     const next = update(decodeHousehold(source).collection)
     validateCollection(next)
+    if (demo && commitHousehold in demo) {
+      signal?.throwIfAborted()
+      return (demo as AccountStorage)[commitHousehold](next, signal)
+    }
     const raw = serializeRecord(next)
     try {
       storage.setItem(collectionKey, raw)
@@ -121,7 +130,7 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
     if (!demo) window.dispatchEvent(new Event(householdSaved))
   }
   if (demo) return write()
-  await locked(async () => {
+  const commit = async () => {
     const undo = prepare && await prepare()
     try {
       // Re-read and check the household after any asynchronous snapshot work.
@@ -138,7 +147,20 @@ async function change(update: (current: Collection) => Collection, demo?: Storag
       throw cause
     }
     if (undo) notifyHistory()
-  }, signal)
+  }
+  if (!prepare || !navigator.locks) return locked(commit, signal)
+  // Never authorize a reviewed replacement with a lock acquired after
+  // contention. Another tab's storage notification can arrive after its lock releases.
+  // Web Locks disallows combining ifAvailable with an AbortSignal.
+  signal?.throwIfAborted()
+  return navigator.locks.request(collectionKey, { ifAvailable: true }, async lock => {
+    signal?.throwIfAborted()
+    if (lock !== null) return commit()
+    // Keep the waiting operation cancelable. This turn can only invalidate.
+    await locked(() => {
+      throw new StalePreviewError('Household changed since preview or was busy. Review the backup again.')
+    }, signal)
+  })
 }
 
 function notifyHistory() {

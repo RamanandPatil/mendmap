@@ -1,5 +1,11 @@
 # MendMap
 
+The [browser-only release candidate](docs/evidence-pack/browser-release.md) runs without
+sign-in. Open **Where are my records stored?** beside **Household backup**
+on the dashboard to review shared-profile access and data loss risks.
+Before moving devices, changing site addresses or clearing browser data,
+download and verify a backup. Keep readable copies private.
+
 MendMap helps you prepare a household repair request, even if all you know
 today is the item's name. MendMap saves records in this browser. The local
 build can also keep a private JSON file on your device up to date.

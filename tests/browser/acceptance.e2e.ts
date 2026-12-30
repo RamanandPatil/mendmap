@@ -734,6 +734,27 @@ test('keyboard add, edit, repair and comparison survive a real reload', async ({
   await expect(page.getByText('Handle secured')).toBeVisible()
 })
 
+test('a contended replacement needs fresh review even when stored bytes still match', async ({ page }) => {
+  await seed(page, 'backup')
+  const choose = page.getByLabel('Choose backup file')
+  const replace = page.getByRole('button', { name: 'Replace household' })
+  const select = () => choose.setInputFiles({
+    name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(emptyCollection())),
+  })
+  await select()
+  await holdHouseholdLock(page)
+  await replace.click()
+  await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.length)).toBe(1)
+  await releaseHouseholdLock(page)
+  await expect(page.getByRole('alert')).toContainText('Review the backup again')
+  await expect(choose).toBeFocused()
+  await expect(replace).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mendmap.collection')!))).toEqual(sample)
+  await select()
+  await replace.click()
+  await expect(page.getByText('Household backup restored.')).toBeVisible()
+})
+
 test('restore rechecks an equal-sized preview after a queued sibling edit and allows fresh review', async ({ page, context }) => {
   await seed(page, 'backup')
   const incoming = { ...sample, repairs: [{ ...sample.repairs[0], outcome: 'Seal replaced' }] }

@@ -40,7 +40,9 @@ export function serializeRecord(record: unknown) {
   return JSON.stringify(record, (key, value) => key === 'serial' && value === '' ? undefined : value)
 }
 
-export function decodeCollection(value: unknown): Collection {
+export type CaptureCollection = (json: string, bytes: Uint8Array<ArrayBuffer>) => void
+
+export function decodeCollection(value: unknown, capture?: CaptureCollection): Collection {
   if (object(value) && typeof value.version === 'number' && Number.isInteger(value.version) &&
     value.version >= 2 && value.version <= collectionVersion && Array.isArray(value.items)) {
     if (value.version < 4 && Array.isArray(value.repairs) &&
@@ -57,11 +59,11 @@ export function decodeCollection(value: unknown): Collection {
     })
     value = { ...value, version: collectionVersion, items }
   }
-  validateCollection(value)
+  validateCollection(value, capture)
   return value
 }
 
-export function validateCollection(value: unknown): asserts value is Collection {
+export function validateCollection(value: unknown, capture?: CaptureCollection): asserts value is Collection {
   shape(value, ['format', 'version', 'items', 'repairs'], 'collection')
   if (value.format !== 'MendMap' || value.version !== collectionVersion) throw new Error('Unsupported MendMap format or version.')
   if (!Array.isArray(value.items) || value.items.length > maxItems) throw new Error('Invalid item list or item limit exceeded.')
@@ -121,5 +123,8 @@ export function validateCollection(value: unknown): asserts value is Collection 
     const problem = validateRepair(repair as Repair)
     if (problem) throw new Error(problem)
   }
-  if (new Blob([serializeRecord(value)]).size > maxBytes) throw new Error('Collection exceeds the 2 MiB limit.')
+  const json = serializeRecord(value)
+  const bytes = capture ? new TextEncoder().encode(json) : undefined
+  if ((bytes?.length ?? new Blob([json]).size) > maxBytes) throw new Error('Collection exceeds the 2 MiB limit.')
+  if (bytes && capture) capture(json, bytes)
 }

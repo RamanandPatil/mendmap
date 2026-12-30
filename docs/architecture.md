@@ -1,5 +1,16 @@
 # MendMap architecture
 
+## Public static build
+
+The root entry renders App without an account adapter. Deploy only the
+root build output at the site origin. Vite skips the general public
+directory to exclude template assets and accidental loose files. The
+document readers use explicit local build targets. The page embeds its
+icon and requests no referrer when following links. The static build
+needs no hosted credentials or API route. Preserve the exact HTTPS origin
+to keep the browser storage namespace. A different address requires a
+user-managed backup transfer.
+
 MendMap is a static React and TypeScript app built with Vite. A household
 belongs to one browser profile and origin. Loading the page and document
 reader requires static assets. Reading and writing household records requires

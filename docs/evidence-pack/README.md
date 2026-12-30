@@ -1,5 +1,7 @@
 # MendMap Codex Evidence Pack
 
+- [Browser-only release candidate and rollback](browser-release.md)
+
 This pack records the real project lifecycle. Add evidence as each stage happens;
 do not reconstruct or invent it later.
 

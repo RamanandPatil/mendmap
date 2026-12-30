@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import Shell from './Shell'
 import { emptyFields, localDay } from './items'
 import { repairFields } from './repairs'
 
@@ -13,6 +14,13 @@ beforeEach(() => {
   history.replaceState(null, '', '/')
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+it('distinguishes private cloud records from local emulator records', () => {
+  const { rerender } = render(<Shell mainRef={null} demo account="hosted">Test</Shell>)
+  expect(screen.getByText('Private cloud household')).toBeTruthy()
+  rerender(<Shell mainRef={null} demo account="emulator">Test</Shell>)
+  expect(screen.getByText('Emulator household')).toBeTruthy()
+})
 
 it('keeps household spending filters and records isolated from the demo', async () => {
   const user = userEvent.setup()

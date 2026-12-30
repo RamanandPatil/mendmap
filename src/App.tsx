@@ -8,7 +8,7 @@ import Calculator from './Calculator'
 import MaintenancePanel from './MaintenancePanel'
 import RepairRequest from './RepairRequest'
 import Timeline, { RepairEditor, RepairSpending, type QuickAction } from './Timeline'
-import { HouseholdReadError, readHousehold, setArchived } from './repository'
+import { type AccountStorage, HouseholdReadError, readHousehold, setArchived } from './repository'
 import StorageRecovery from './StorageRecovery'
 import { createDemo } from './demo'
 import { dashboardRepairs, defaultSpendingFilters, itemRepairs, type Repair } from './repairs'
@@ -244,11 +244,11 @@ function load(storage?: Storage) {
   }
 }
 
-export default function App() {
-  const [view, setView] = useState<{ route: string; demo?: Storage }>(() => ({ route: location.hash }))
+export default function App({ account, hosted = false }: { account?: AccountStorage; hosted?: boolean } = {}) {
+  const [view, setView] = useState<{ route: string; demo?: Storage }>(() => ({ route: location.hash, demo: account }))
   const activeView = useRef(view)
   const { route, demo } = view
-  const [store, setStore] = useState(() => load())
+  const [store, setStore] = useState(() => load(account))
   const [spendingFilters, setSpendingFilters] = useState(defaultSpendingFilters)
   const fileBackup = useFileBackup(Boolean(demo || store.error))
   const [notice, setNotice] = useState({ route: '', text: '' })
@@ -269,6 +269,7 @@ export default function App() {
     }, link)
   }
   function switchHousehold() {
+    if (account) return
     setSpendingFilters(defaultSpendingFilters)
     setNotice({ route: '', text: '' })
     const next = demo ? undefined : createDemo()
@@ -354,7 +355,7 @@ export default function App() {
       onSave={savedId => afterWrite('#item/' + (screen === 'edit' ? itemPath : savedId), 'Item saved.')} />
   } else if (screen === 'spending') {
     page = <SpendingReport items={store.items} repairs={store.repairs} filters={spendingFilters} change={setSpendingFilters} />
-  } else if (screen === 'backup') {
+  } else if (screen === 'backup' && !account) {
     page = <Backup storage={demo} fileBackup={fileBackup} onRestore={result => {
       if (!result) return afterWrite('#home', 'Household backup restored.')
       const message = result.kind === 'Repair' ? 'Repair recovered.' : 'Item recovered with all linked repairs.'
@@ -380,12 +381,20 @@ export default function App() {
     page = <><Dashboard items={store.items} today={today} repairs={store.repairs} demo={demo} refresh={() => afterWrite()} enterDemo={switchHousehold}>
       {backupStatus}
     </Dashboard>
-      <div className="dashboard-tools"><Link href="#backup">Household backup</Link></div></>
+      {!account && <div className="dashboard-tools">
+        <Link href="#backup">Household backup</Link>
+        {!demo && <details>
+          <summary>Where are my records stored?</summary>
+          <p>Your household stays in this browser profile on this device. Anyone using this profile can see it.
+            Clearing site data can erase your records. Use Household backup to save a copy before switching
+            browsers or devices. Keep the file private because anyone with it can read it.</p>
+        </details>}
+      </div>}</>
   } else {
     page = <><h1 tabIndex={-1}>Page unavailable</h1><Link href="#home">Return to dashboard</Link></>
   }
   return <DraftGuard.Provider value={{ watch, confirm, follow }}>
-    <Shell mainRef={main} demo={Boolean(demo)}>{demo && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
+    <Shell mainRef={main} account={account && (hosted ? 'hosted' : 'emulator')} demo={Boolean(demo)}>{demo && !account && <aside className="demo-banner"><span><strong>Fictional demo</strong> · Changes last until you leave.</span>
       <button className="secondary" onClick={event => {
         if (!confirm(switchHousehold, event.currentTarget)) switchHousehold()
       }}>Exit demo</button></aside>}{store.legacy && <p className="legacy-note">Reload any other open MendMap tabs before saving. Your next save upgrades this household. Older versions of MendMap cannot open the upgraded records.</p>}
